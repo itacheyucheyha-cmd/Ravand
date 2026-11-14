@@ -1,0 +1,315 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ─────────────────────────────────────────────────────────────
+   فبلب روند — سیستم طراحی «کارگاه صنعتی»
+   قواعد (بریف ریدیزاین، بخش ۱۲):
+   · حداکثر ۲ خانواده رنگ: زغالی #111 + نارنجی ایمنی #E85D26 + خاکستری‌ها
+   · هیچ گرادیانی روی پس‌زمینه — رنگ تخت
+   · یک شعاع گوشه در کل سایت: ۴px
+   · بدون سایه — خطوط مرزی جای سایه
+   · حداکثر ۲ وزن فونت: ۴۰۰ و ۷۰۰ (وزیرمتن)
+   · بدون انیمیشن ورود
+   ───────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* سطح‌های صنعتی */
+  --color-line: var(--line);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line-strong: var(--line-strong);
+  --color-heading: var(--heading);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-err: var(--err);
+  --color-info: var(--info);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+
+  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, "Segoe UI", Tahoma, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* یک شعاع در کل سایت: ۴ پیکسل */
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+  --radius-xs: 4px;
+
+  /* بدون سایه — خط مرزی جای سایه */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+}
+
+:root,
+.dark {
+  --radius: 4px;
+
+  /* بوم تخت زغالی */
+  --background: #111111;
+  --foreground: #d9d6cf;
+  --heading: #f4f2ed;
+  --card: #171717;
+  --card-foreground: #d9d6cf;
+  --popover: #1a1a1a;
+  --popover-foreground: #e8e6e1;
+
+  /* نارنجی ایمنی — تنها رنگ برند */
+  --primary: #e85d26;
+  --primary-foreground: #180d06;
+  --brand: #e85d26;
+  --brand-strong: #f06a35;
+  --brand-subtle: rgba(232, 93, 38, 0.09);
+
+  --secondary: #212121;
+  --secondary-foreground: #e8e6e1;
+  --muted: #1c1c1c;
+  --muted-foreground: #98948c;
+  --accent: #232323;
+  --accent-foreground: #f4f2ed;
+
+  --surface-2: #1e1e1e;
+  --surface-3: #252525;
+  --line: #2a2a2a;
+  --line-strong: #3d3d3d;
+  --border: #2a2a2a;
+  --input: #333333;
+  --ring: #e85d26;
+
+  --ok: #6fa87f;
+  --warn: #d9a441;
+  --err: #c7504b;
+  --info: #8fa1ad;
+
+  --destructive: #c7504b;
+  --destructive-foreground: #f7f5f0;
+
+  --sidebar: #161616;
+  --sidebar-foreground: #d9d6cf;
+  --sidebar-primary: #e85d26;
+  --sidebar-primary-foreground: #180d06;
+  --sidebar-accent: #232323;
+  --sidebar-accent-foreground: #f4f2ed;
+  --sidebar-border: #2a2a2a;
+  --sidebar-ring: #e85d26;
+
+  --chart-1: #e85d26;
+  --chart-2: #98948c;
+  --chart-3: #6fa87f;
+  --chart-4: #d9a441;
+  --chart-5: #8fa1ad;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-heading;
+    line-height: 1.4;
+  }
+  ::selection {
+    background: var(--brand);
+    color: #180d06;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  /* اسکرول‌بار ظریف تیره */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a3a #161616;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #161616; }
+  ::-webkit-scrollbar-thumb { background: #333; border: 2px solid #161616; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #444; }
+}
+
+@layer components {
+  /* ── چیدمان ── */
+  .container-site {
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+  }
+  .section {
+    @apply py-14 md:py-24;
+  }
+
+  /* ── سربرگ بخش‌ها ── */
+  .kicker {
+    @apply inline-flex items-center gap-2.5 text-[13px] font-bold text-brand;
+  }
+  .kicker::before {
+    content: "";
+    @apply inline-block h-[2px] w-6 bg-brand;
+  }
+  .sec-title {
+    @apply text-[24px] font-bold leading-[1.5] text-heading md:text-[30px];
+  }
+  .sec-sub {
+    @apply mt-3 max-w-2xl text-[14px] leading-[1.9] text-muted-foreground md:text-[15px];
+  }
+
+  /* ── سربرگ صفحات داخلی ── */
+  .page-head {
+    @apply border-b border-line pb-8 pt-10 md:pb-10 md:pt-14;
+  }
+  .page-title {
+    @apply text-[28px] font-bold leading-[1.4] text-heading md:text-[36px];
+  }
+  .page-lead {
+    @apply mt-3 max-w-3xl text-[14px] text-muted-foreground md:text-[15px];
+  }
+
+  /* ── اجزای فنی ── */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface-2 px-2 py-[3px] text-[12px] font-medium text-muted-foreground;
+  }
+  .code-chip {
+    @apply inline-flex items-center rounded-sm border border-line bg-surface-2 px-1.5 py-[1px] font-mono text-[11.5px] tracking-wide text-foreground;
+    direction: ltr;
+    unicode-bidi: embed;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── جدول داده — زبان کاتالوگ صنعتی ── */
+  .data-table {
+    @apply w-full text-[13.5px];
+  }
+  .data-table thead th {
+    @apply border-b border-line-strong px-3 py-2.5 text-right align-bottom text-[12px] font-bold text-muted-foreground;
+    white-space: nowrap;
+  }
+  .data-table tbody td {
+    @apply border-b border-line px-3 py-2.5 align-middle;
+  }
+  .data-table tbody tr {
+    @apply transition-colors duration-100 hover:bg-surface-2/60;
+  }
+  .data-table .lnum {
+    @apply font-mono text-[12.5px];
+    direction: ltr;
+    unicode-bidi: embed;
+  }
+
+  /* ── جدول مشخصات (کاتالوگ) ── */
+  .spec-table {
+    @apply grid grid-cols-[130px_1fr] text-[13.5px] md:grid-cols-[170px_1fr];
+  }
+  .spec-table > dt {
+    @apply border-b border-line py-2.5 text-muted-foreground;
+  }
+  .spec-table > dd {
+    @apply border-b border-line py-2.5 font-medium text-foreground;
+  }
+
+  /* ── وضعیت با مربع (نه دایرهٔ چشمک‌زن) ── */
+  .status-sq {
+    @apply inline-block h-[7px] w-[7px] shrink-0;
+  }
+
+  /* ── دکمهٔ فرم فشرده ── */
+  .link-accent {
+    @apply font-medium text-brand transition-colors hover:text-brand-strong;
+  }
+
+  /* ── آیتم فرم ── */
+  .field-label {
+    @apply mb-1.5 block text-[13px] font-bold text-foreground;
+  }
+  .field-hint {
+    @apply mt-1 text-[12px] text-muted-foreground;
+  }
+  .field-error {
+    @apply mt-1 text-[12px] font-medium text-err;
+  }
+}
+
+@media print {
+  body { background: #fff !important; color: #111 !important; }
+  .no-print { display: none !important; }
+}

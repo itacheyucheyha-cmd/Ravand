@@ -1,0 +1,2002 @@
+     1→# فبلب روند — سند کامل تحویل پروژه
+     2→
+     3→> **RAVAND FabLab — Complete Project Handbook**  
+     4→> تولیدشده: 2026-11-14 · فایل خودکار از سورس واقعی · هیچ داده‌ای دستی تایپ نشده
+     5→
+     6→**این سند برای چیست؟**
+     7→یک بستهٔ کامل و خودکفا برای سپردن پروژه به یک ایجنت/طراح دیگر، تا
+     8→**ریدیزاین کامل بصری** انجام دهد — بدون آنکه منطق کسب‌وکار، مدل‌ها،
+     9→مسیرها یا جریان‌های پرداخت آسیب ببینند.
+    10→
+    11→**چطور از این سند استفاده کنم؟**
+    12→
+    13→| اگر می‌خواهی… | این بخش را بخوان |
+    14→|---|---|
+    15→| بفهمی پروژه چیست و چطور اجرا می‌شود | بخش ۱ و ۲ |
+    16→| بدانی چه چیزی نباید بشکند | بخش ۳ (قواعد مقدس) |
+    17→| معماری و جریان درخواست را بفهمی | بخش ۴ |
+    18→| بفهمی چه صفحاتی وجود دارد | بخش ۵ (نقشهٔ مسیرها) |
+    19→| قرارداد داده را ببینی | بخش ۶ و ۷ |
+    20→| بدانی مشکل طراحی فعلی چیست | بخش ۸ (تشخیص طراحی) |
+    21→| بدانی چه چیزی را نگه داری و چه را دور بریزی | بخش ۱۰ |
+    22→| فهرست فایل‌ها | بخش ۱۱ |
+    23→| **دستور دقیق ریدیزاین** | **بخش ۱۲ — از این شروع کن** |
+    24→| کد هر فایل را ببینی | بخش ۱۳ (پیوست کامل) |
+    25→
+    26→---
+    27→
+    28→## ۱) شناسنامه
+    29→
+    30→| مورد | مقدار |
+    31→|---|---|
+    32→| نام تجاری | فبلب روند — RAVAND FabLab |
+    33→| نوع محصول | وب‌سایت شرکتی + فروشگاه قطعات + پرتال مشتری + کنسول مدیریت |
+    34→| نام حقوقی (داده نمونه) | شرکت توسعه پردازان الکترونیک فیدار پارس راویس |
+    35→| دامنهٔ هدف | `ravandfablab.ir` |
+    36→| زبان | فارسی (fa) — RTL · چندزبانه: fa / en / ar |
+    37→| منطقهٔ زمانی | `Asia/Tehran` |
+    38→| چارچوب | Django 5.2.6 |
+    39→| اپلیکیشن | یک اپ: `core` |
+    40→| دیتابیس | SQLite (توسعه) · PostgreSQL (production) |
+    41→| CSS | Tailwind CSS via CDN (بدون build step) |
+    42→| آیکون | Material Symbols Outlined (گوگل) |
+    43→| حجم کد | 116 فایل · 52 پایتون · 52 قالب |
+    44→| مدل‌ها | 41 کلاس مدل |
+    45→| مسیرها | 68 روت |
+    46→| فرم‌ها | 27 کلاس فرم |
+    47→
+    48→### محل پروژه
+    49→
+    50→```
+    51→D:/ali/ravand-django/
+    52→```
+    53→
+    54→---
+    55→
+    56→## ۲) اجرا — دقیقاً این‌طور
+    57→
+    58→> ⚠️ روی این ماشین چند نسخه پایتون هست. مفسری که جنگو رویش نصب است:
+    59→
+    60→```bash
+    61→PY="/c/Users/esmail/AppData/Local/Programs/Python/Python313/python.exe"
+    62→
+    63→cd "D:/ali/ravand-django"
+    64→"$PY" -m pip install -r requirements.txt
+    65→"$PY" manage.py check
+    66→"$PY" manage.py runserver 127.0.0.1:8000
+    67→```
+    68→
+    69→| آدرس | توضیح |
+    70→|---|---|
+    71→| `http://127.0.0.1:8000/` | سایت اصلی |
+    72→| `http://127.0.0.1:8000/admin/` | پنل ادمین جنگو |
+    73→| `http://127.0.0.1:8000/console/` | کنسول مدیریت (فقط پرسنل) |
+    74→| `http://127.0.0.1:8000/portal/` | پرتال مشتری |
+    75→
+    76→**حساب‌های نمونه:**
+    77→
+    78→| کاربر | رمز | نقش |
+    79→|---|---|---|
+    80→| `admin` | `admin1234` | ADMIN (سوپریوزر) |
+    81→| `aliabed` | — | CUSTOMER |
+    82→| `abed` | — | CUSTOMER |
+    83→
+    84→**دستورهای کمکی:**
+    85→
+    86→```bash
+    87→"$PY" manage.py seed          # بازسازی داده نمونه
+    88→"$PY" manage.py test core.tests   # ۲۸ تست پرداخت
+    89→```
+    90→
+    91→---
+    92→
+    93→## ۳) قواعد مقدس — ریدیزاین نباید این‌ها را بشکند
+    94→
+    95→این پروژه اصول معماری عمدی دارد. **تغییر بصری آزاد است؛ این‌ها نه:**
+    96→
+    97→| # | قاعده | چرا |
+    98→|---|---|---|
+    99→| ۱ | ویوها نازک، منطق در `services.py` | تنها منبع منطق کسب‌وکار |
+   100→| ۲ | پول فقط از `compute_totals()` و `Order.recalculate()` | یک منبع حقیقت برای مالی |
+   101→| ۳ | شناسه‌ها فقط با `services.next_code()` | فرمت `ORD-1405-0001` |
+   102→| ۴ | لاگ با `services.log_action()` | هرگز exception پرتاب نمی‌کند |
+   103→| ۵ | دسترسی غیرمجاز = `Http404` نه `403` | جلوگیری از افشای وجود منبع |
+   104→| ۶ | هیچ لینک هاردکد — همیشه `{% url 'core:...' %}` | تغییر مسیر نباید لینک بشکند |
+   105→| ۷ | `Project` ≠ `CaseStudy` | پروژه محرمانه است، نمونه‌کار عمومی |
+   106→| ۸ | `Machine` ≠ `Product` | تجهیزات کارگاه هرگز فروخته نمی‌شوند |
+   107→| ۹ | فیلدهای درست: محصول `title`/`stock`/`unit` · خریدار `buyer_name` · لاگ `actor`/`actor_email`/`note` | نام‌های اشتباه = خطای ۵۰۰ |
+   108→| ۱۰ | چک‌اوت اتمیک با `select_for_update` | جلوگیری از فروش بیش از موجودی |
+   109→
+   110→### قراردادهای نام‌گذاری قالب
+   111→
+   112→- همهٔ قالب‌ها از `templates/base.html` ارث می‌برند
+   113→- بلوک‌ها: `title` · `meta_description` · `robots` · `content` · `extra_js`
+   114→- پارشال‌ها در `templates/partials/` — بدون بلوک، فقط include
+   115→
+   116→---
+   117→
+   118→## ۴) معماری کد
+   119→
+   120→```
+   121→ravand-django/
+   122→├── config/                    تنظیمات و مسیرهای ریشه
+   123→│   ├── settings.py            خواندن از env + امنیت production
+   124→│   ├── urls.py                admin + core
+   125→│   └── wsgi.py
+   126→├── core/                      تنها اپ پروژه
+   127→│   ├── models.py              مدل‌ها
+   128→│   ├── views.py               ویوهای نازک
+   129→│   ├── services.py            تمام منطق کسب‌وکار
+   130→│   ├── payment.py             آداپتور درگاه (mock · zarinpal)
+   131→│   ├── forms.py               فرم‌ها + اعتبارسنجی ایرانی
+   132→│   ├── permissions.py         نقش‌ها و قابلیت‌ها
+   133→│   ├── admin.py               ثبت ادمین با برندینگ فارسی
+   134→│   ├── context_processors.py  اطلاعات سایت، منو، تعداد سبد
+   135→│   └── management/commands/seed.py
+   136→├── templates/
+   137→│   ├── base.html              قالب پایه — همهٔ سیستم طراحی اینجاست
+   138→│   ├── pages/                 صفحات
+   139→│   └── partials/              پارشال‌ها
+   140→├── static/img/                logo.svg · ravand-logo.png
+   141→├── media/products/            تصاویر نمونه
+   142→└── db.sqlite3                 دیتابیس seed شده
+   143→```
+   144→
+   145→### جریان درخواست
+   146→
+   147→```
+   148→URL → views.py (نازک) → services.py (منطق) → models.py (داده) → template
+   149→```
+   150→
+   151→### احراز هویت و نقش‌ها
+   152→
+   153→```
+   154→User.role  →  CUSTOMER | STAFF | MANAGER | ADMIN
+   155→UserCapability  →  قابلیت‌های اضافی/کاسته per-user
+   156→permissions.py  →  can(user, 'capability_name')
+   157→```
+   158→
+   159→---
+   160→
+   161→## ۵) نقشهٔ کامل مسیرها (68 روت)
+   162→
+   163→| # | نام | مسیر | ویو |
+   164→|---|---|---|---|
+   165→| 1 | `home` | `/` | `views.home` |
+   166→| 2 | `about` | `/about/` | `views.about` |
+   167→| 3 | `contact` | `/contact/` | `views.contact` |
+   168→| 4 | `terms` | `/terms/` | `views.terms` |
+   169→| 5 | `services` | `/services/` | `views.service_list` |
+   170→| 6 | `service_detail` | `/services/<str:slug>/` | `views.service_detail` |
+   171→| 7 | `projects` | `/projects/` | `views.case_study_list` |
+   172→| 8 | `project_detail` | `/projects/<str:slug>/` | `views.case_study_detail` |
+   173→| 9 | `team` | `/team/` | `views.team` |
+   174→| 10 | `team_member` | `/team/<str:slug>/` | `views.team_member_detail` |
+   175→| 11 | `shop` | `/shop/` | `views.product_list` |
+   176→| 12 | `product_detail` | `/shop/<str:slug>/` | `views.product_detail` |
+   177→| 13 | `training` | `/training/` | `views.course_list` |
+   178→| 14 | `course_detail` | `/training/<str:slug>/` | `views.course_detail` |
+   179→| 15 | `course_register` | `/training/<str:slug>/register/` | `views.course_register` |
+   180→| 16 | `rnd` | `/rnd/` | `views.research` |
+   181→| 17 | `grant_request` | `/rnd/grant-request/` | `views.grant_request` |
+   182→| 18 | `knowledge` | `/knowledge/` | `views.article_list` |
+   183→| 19 | `article_detail` | `/knowledge/<str:slug>/` | `views.article_detail` |
+   184→| 20 | `newsletter_subscribe` | `/newsletter/subscribe/` | `views.newsletter_subscribe` |
+   185→| 21 | `project_request` | `/request/` | `views.project_request` |
+   186→| 22 | `request_success` | `/request/success/<str:code>/` | `views.request_success` |
+   187→| 23 | `request_track` | `/track/` | `views.request_track` |
+   188→| 24 | `request_track_detail` | `/track/<str:code>/` | `views.request_track_detail` |
+   189→| 25 | `request_pay` | `/track/<str:code>/pay/` | `views.request_pay` |
+   190→| 26 | `auth` | `/auth/` | `views.auth_page` |
+   191→| 27 | `login` | `/auth/login/` | `views.login_view` |
+   192→| 28 | `register` | `/auth/register/` | `views.register_view` |
+   193→| 29 | `logout` | `/auth/logout/` | `views.logout_view` |
+   194→| 30 | `profile` | `/profile/` | `views.profile` |
+   195→| 31 | `cart` | `/cart/` | `views.cart` |
+   196→| 32 | `cart_preview` | `/cart/preview/` | `views.cart_preview` |
+   197→| 33 | `cart_add` | `/cart/add/<int:pk>/` | `views.cart_add` |
+   198→| 34 | `cart_remove` | `/cart/remove/<int:pk>/` | `views.cart_remove` |
+   199→| 35 | `cart_update` | `/cart/update/<int:pk>/` | `views.cart_update` |
+   200→| 36 | `cart_toggle_addon` | `/cart/toggle-addon/<int:pk>/` | `views.cart_toggle_addon` |
+   201→| 37 | `checkout_legal` | `/checkout/legal/` | `views.checkout_legal` |
+   202→| 38 | `checkout_freight` | `/checkout/freight/` | `views.checkout_freight` |
+   203→| 39 | `checkout_payment` | `/checkout/payment/` | `views.checkout_payment` |
+   204→| 40 | `payment_start` | `/checkout/start/` | `views.payment_start` |
+   205→| 41 | `payment_callback` | `/checkout/callback/` | `views.payment_callback` |
+   206→| 42 | `payment_receipt` | `/checkout/receipt/<str:code>/` | `views.payment_receipt` |
+   207→| 43 | `formal_invoice` | `/checkout/invoice/<str:code>/` | `views.formal_invoice` |
+   208→| 44 | `portal` | `/portal/` | `views.portal_dashboard` |
+   209→| 45 | `portal_project` | `/portal/projects/<str:code>/` | `views.portal_project` |
+   210→| 46 | `portal_send_message` | `/portal/projects/<str:code>/message/` | `views.portal_send_message` |
+   211→| 47 | `portal_orders` | `/portal/orders/` | `views.portal_orders` |
+   212→| 48 | `download_project_file` | `/portal/files/<int:pk>/` | `views.download_project_file` |
+   213→| 49 | `console` | `/console/` | `views.management_console` |
+   214→| 50 | `inbox` | `/console/inbox/` | `views.inbox` |
+   215→| 51 | `work_item_claim` | `/console/inbox/<int:pk>/claim/` | `views.work_item_claim` |
+   216→| 52 | `work_item_answer` | `/console/inbox/<int:pk>/answer/` | `views.work_item_answer` |
+   217→| 53 | `work_item_hand_off` | `/console/inbox/<int:pk>/hand-off/` | `views.work_item_hand_off` |
+   218→| 54 | `console_requests` | `/console/requests/` | `views.console_requests` |
+   219→| 55 | `console_request_detail` | `/console/requests/<str:code>/` | `views.console_request_detail` |
+   220→| 56 | `request_advance` | `/console/requests/<str:code>/advance/` | `views.request_advance` |
+   221→| 57 | `request_add_note` | `/console/requests/<str:code>/note/` | `views.request_add_note` |
+   222→| 58 | `request_quote` | `/console/requests/<str:code>/quote/` | `views.request_quote` |
+   223→| 59 | `request_payment_create` | `/console/requests/<str:code>/payment/` | `views.request_payment_create` |
+   224→| 60 | `request_project_status` | `/console/requests/<str:code>/project-status/` | `views.request_project_status` |
+   225→| 61 | `console_workflow` | `/console/workflow/` | `views.console_workflow` |
+   226→| 62 | `workflow_repair` | `/console/workflow/repair/` | `views.workflow_repair` |
+   227→| 63 | `workflow_repair_one` | `/console/workflow/repair/<str:code>/` | `views.workflow_repair` |
+   228→| 64 | `access_management` | `/access/` | `views.access_management` |
+   229→| 65 | `update_role` | `/access/role/update/` | `views.update_role_view` |
+   230→| 66 | `assign_role` | `/access/assign-role/` | `views.assign_role_view` |
+   231→| 67 | `set_capability` | `/access/capability/set/` | `views.set_capability_view` |
+   232→| 68 | `clear_capability` | `/access/capability/clear/` | `views.clear_capability_view` |
+   233→
+   234→### گروه‌بندی عملکردی
+   235→
+   236→**عمومی** — `home` · `about` · `contact` · `terms`
+   237→
+   238→**خدمات** — `services` · `service_detail`
+   239→
+   240→**نمونه‌کار** — `projects` · `project_detail`
+   241→
+   242→**تیم** — `team` · `team_member`
+   243→
+   244→**فروشگاه** — `shop` · `product_detail`
+   245→
+   246→**آموزش** — `training` · `course_detail` · `course_register`
+   247→
+   248→**تحقیق و توسعه** — `rnd` · `grant_request`
+   249→
+   250→**دانش‌نامه** — `knowledge` · `article_detail` · `newsletter_subscribe`
+   251→
+   252→**درخواست پروژه** — `project_request` · `request_success` · `request_track` · `request_track_detail` · `request_pay`
+   253→
+   254→**احراز هویت** — `auth` · `login` · `register` · `logout` · `profile`
+   255→
+   256→**سبد خرید** — `cart` · `cart_preview` · `cart_add` · `cart_remove` · `cart_update` · `cart_toggle_addon`
+   257→
+   258→**چک‌اوت** — `checkout_legal` · `checkout_freight` · `checkout_payment` · `payment_start` · `payment_callback` · `payment_receipt` · `formal_invoice`
+   259→
+   260→**پرتال مشتری** — `portal` · `portal_project` · `portal_send_message` · `portal_orders` · `download_project_file`
+   261→
+   262→**کنسول مدیریت** — `console` · `inbox` · `work_item_claim` · `work_item_answer` · `work_item_hand_off` · `console_requests` · `console_request_detail` · `request_advance` · `request_add_note` · `request_quote` · `request_payment_create` · `request_project_status` · `console_workflow` · `workflow_repair` · `workflow_repair_one`
+   263→
+   264→**مدیریت دسترسی** — `access_management` · `update_role` · `assign_role` · `set_capability` · `clear_capability`
+   265→
+   266→---
+   267→
+   268→## ۶) مدل‌ها (41 کلاس)
+   269→
+   270→> این‌ها قرارداد داده‌اند. ریدیزاین می‌تواند برچسب و چیدمان را عوض کند،
+   271→> اما نام فیلدها را نه — قالب‌ها و ویوها به آن‌ها وابسته‌اند.
+   272→
+   273→### `TimeStamped`
+   274→
+   275→> کلاس پایه با زمان ایجاد و ویرایش.
+   276→
+   277→```python
+   278→class TimeStamped(models.Model):
+   279→    created_at = DateTimeField()
+   280→    updated_at = DateTimeField()
+   281→```
+   282→
+   283→### `Role`
+   284→
+   285→> نقش کاری — مجموعه‌ای از «توانایی‌ها».
+   286→
+   287→```python
+   288→class Role(TimeStamped):
+   289→    code = CharField(40)
+   290→    title = CharField(80)
+   291→    description = TextField()
+   292→    capabilities = JSONField()
+   293→    level = PositiveSmallIntegerField()
+   294→    is_system = BooleanField()
+   295→```
+   296→
+   297→### `User`
+   298→
+   299→> کاربر سیستم — هم مشتری و هم پرسنل.
+   300→
+   301→| فیلد | نوع | مرجع/طول |
+   302→|---|---|---|
+   303→| `role` | CharField | 40 |
+   304→| `full_name` | CharField | 150 |
+   305→| `mobile` | CharField | 11 |
+   306→| `job_title` | CharField | 120 |
+   307→
+   308→### `UserCapability`
+   309→
+   310→> استثنای دسترسی برای یک فرد خاص.
+   311→
+   312→| فیلد | نوع | مرجع/طول |
+   313→|---|---|---|
+   314→| `user` | ForeignKey | — |
+   315→| `capability` | CharField | 60 |
+   316→| `mode` | CharField | 10 |
+   317→| `note` | CharField | 250 |
+   318→| `granted_by` | ForeignKey | — |
+   319→
+   320→### `Customer`
+   321→
+   322→> پرونده مشتری — منبع واحد اطلاعات مشتری.
+   323→
+   324→| فیلد | نوع | مرجع/طول |
+   325→|---|---|---|
+   326→| `code` | CharField | 30 |
+   327→| `user` | OneToOneField | — |
+   328→| `display_name` | CharField | 200 |
+   329→| `kind` | CharField | 20 |
+   330→| `company_name` | CharField | 200 |
+   331→| `national_id` | CharField | 20 |
+   332→| `economic_code` | CharField | 30 |
+   333→| `registration_no` | CharField | 30 |
+   334→| `email` | EmailField | — |
+   335→| `phone` | CharField | 20 |
+   336→| `mobile` | CharField | 11 |
+   337→| `province` | CharField | 50 |
+   338→| `city` | CharField | 50 |
+   339→| `address` | TextField | — |
+   340→| `postal_code` | CharField | 10 |
+   341→| `nda_signed` | BooleanField | — |
+   342→| `notes` | TextField | — |
+   343→
+   344→### `ServiceCategory`
+   345→
+   346→> دسته خدمات: ساخت افزایشی، ساخت کاهشی، مترولوژی، مهندسی معکوس.
+   347→
+   348→| فیلد | نوع | مرجع/طول |
+   349→|---|---|---|
+   350→| `slug` | SlugField | 120 |
+   351→| `title` | CharField | 150 |
+   352→| `title_en` | CharField | 150 |
+   353→| `summary` | TextField | — |
+   354→| `icon` | CharField | 60 |
+   355→| `order` | PositiveIntegerField | — |
+   356→| `is_active` | BooleanField | — |
+   357→
+   358→### `Service`
+   359→
+   360→> خدمت تخصصی.
+   361→
+   362→| فیلد | نوع | مرجع/طول |
+   363→|---|---|---|
+   364→| `slug` | SlugField | 150 |
+   365→| `category` | ForeignKey | — |
+   366→| `title` | CharField | 200 |
+   367→| `title_en` | CharField | 200 |
+   368→| `summary` | TextField | — |
+   369→| `introduction` | TextField | — |
+   370→| `customer_problem` | TextField | — |
+   371→| `solution` | TextField | — |
+   372→| `process_steps` | TextField | — |
+   373→| `deliverables` | TextField | — |
+   374→| `target_customers` | TextField | — |
+   375→| `tolerance` | CharField | 60 |
+   376→| `max_dimensions` | CharField | 100 |
+   377→| `materials` | TextField | — |
+   378→| `lead_time` | CharField | 60 |
+   379→| `min_quantity` | PositiveIntegerField | — |
+   380→| `cover` | ImageField | services |
+   381→| `order` | PositiveIntegerField | — |
+   382→| `is_active` | BooleanField | — |
+   383→| `is_featured` | BooleanField | — |
+   384→| `meta_title` | CharField | 200 |
+   385→| `meta_description` | TextField | 300 |
+   386→
+   387→### `Machine`
+   388→
+   389→> ماشین‌آلات و تجهیزات کارگاه.
+   390→
+   391→| فیلد | نوع | مرجع/طول |
+   392→|---|---|---|
+   393→| `code` | CharField | 30 |
+   394→| `name` | CharField | 200 |
+   395→| `model_name` | CharField | 150 |
+   396→| `manufacturer` | CharField | 150 |
+   397→| `category` | ForeignKey | — |
+   398→| `work_envelope` | CharField | 100 |
+   399→| `axis_count` | PositiveSmallIntegerField | — |
+   400→| `accuracy` | CharField | 60 |
+   401→| `spec_notes` | TextField | — |
+   402→| `status` | CharField | 20 |
+   403→| `utilization_percent` | PositiveSmallIntegerField | — |
+   404→| `last_maintenance` | DateField | — |
+   405→| `next_maintenance` | DateField | — |
+   406→| `photo` | ImageField | machines |
+   407→| `is_active` | BooleanField | — |
+   408→| `show_publicly` | BooleanField | — |
+   409→| `order` | PositiveIntegerField | — |
+   410→
+   411→### `Project`
+   412→
+   413→> پروژه مشتری — نسخه داخلی و محرمانه.
+   414→
+   415→| فیلد | نوع | مرجع/طول |
+   416→|---|---|---|
+   417→| `code` | CharField | 30 |
+   418→| `customer` | ForeignKey | — |
+   419→| `service` | ForeignKey | — |
+   420→| `manager` | ForeignKey | — |
+   421→| `title` | CharField | 250 |
+   422→| `description` | TextField | — |
+   423→| `status` | CharField | 20 |
+   424→| `priority` | CharField | 10 |
+   425→| `material` | CharField | 150 |
+   426→| `dimensions` | CharField | 150 |
+   427→| `tolerance` | CharField | 60 |
+   428→| `quantity` | PositiveIntegerField | — |
+   429→| `start_date` | DateField | — |
+   430→| `deadline` | DateField | — |
+   431→| `delivered_at` | DateTimeField | — |
+   432→| `budget` | DecimalField | — |
+   433→| `progress_percent` | PositiveSmallIntegerField | — |
+   434→| `is_confidential` | BooleanField | — |
+   435→| `publish_consent` | BooleanField | — |
+   436→
+   437→### `ProjectUpdate`
+   438→
+   439→> گزارش مرحله‌ای پروژه — همین رکوردها Timeline مشتری را می‌سازند.
+   440→
+   441→| فیلد | نوع | مرجع/طول |
+   442→|---|---|---|
+   443→| `project` | ForeignKey | — |
+   444→| `author` | ForeignKey | — |
+   445→| `title` | CharField | 250 |
+   446→| `body` | TextField | — |
+   447→| `technical_notes` | TextField | — |
+   448→| `stage` | CharField | 20 |
+   449→| `progress_percent` | PositiveSmallIntegerField | — |
+   450→| `visible_to_customer` | BooleanField | — |
+   451→| `is_important` | BooleanField | — |
+   452→| `occurred_at` | DateTimeField | — |
+   453→
+   454→### `ProjectFile`
+   455→
+   456→> فایل پروژه با سه سطح دسترسی.
+   457→
+   458→| فیلد | نوع | مرجع/طول |
+   459→|---|---|---|
+   460→| `project` | ForeignKey | — |
+   461→| `uploaded_by` | ForeignKey | — |
+   462→| `file` | FileField | project_files |
+   463→| `original_name` | CharField | 255 |
+   464→| `label` | CharField | 200 |
+   465→| `visibility` | CharField | 20 |
+   466→| `version` | PositiveSmallIntegerField | — |
+   467→| `size_bytes` | BigIntegerField | — |
+   468→
+   469→### `ProjectMessage`
+   470→
+   471→> گفت‌وگوی پروژه. پیام داخلی را مشتری نمی‌بیند.
+   472→
+   473→| فیلد | نوع | مرجع/طول |
+   474→|---|---|---|
+   475→| `project` | ForeignKey | — |
+   476→| `author` | ForeignKey | — |
+   477→| `body` | TextField | — |
+   478→| `is_internal` | BooleanField | — |
+   479→| `read_at` | DateTimeField | — |
+   480→
+   481→### `CaseStudy`
+   482→
+   483→> نمونه‌کار عمومی.
+   484→
+   485→| فیلد | نوع | مرجع/طول |
+   486→|---|---|---|
+   487→| `slug` | SlugField | 200 |
+   488→| `project` | OneToOneField | — |
+   489→| `title` | CharField | 250 |
+   490→| `industry` | CharField | 120 |
+   491→| `service` | ForeignKey | — |
+   492→| `summary` | TextField | — |
+   493→| `problem` | TextField | — |
+   494→| `analysis` | TextField | — |
+   495→| `solution` | TextField | — |
+   496→| `result` | TextField | — |
+   497→| `material` | CharField | 150 |
+   498→| `tolerance` | CharField | 60 |
+   499→| `lead_time` | CharField | 60 |
+   500→| `customer_name_visible` | BooleanField | — |
+   501→| `customer_display_name` | CharField | 200 |
+   502→| `cover` | ImageField | case_studies |
+   503→| `is_published` | BooleanField | — |
+   504→| `published_at` | DateTimeField | — |
+   505→| `is_featured` | BooleanField | — |
+   506→| `order` | PositiveIntegerField | — |
+   507→| `meta_title` | CharField | 200 |
+   508→| `meta_description` | TextField | 300 |
+   509→
+   510→### `CaseStudyImage`
+   511→
+   512→> گالری تصاویر نمونه‌کار.
+   513→
+   514→| فیلد | نوع | مرجع/طول |
+   515→|---|---|---|
+   516→| `case_study` | ForeignKey | — |
+   517→| `image` | ImageField | case_studies |
+   518→| `caption` | CharField | 250 |
+   519→| `order` | PositiveIntegerField | — |
+   520→
+   521→### `ProductCategory`
+   522→
+   523→> دسته محصول: بیلت و شمش، پلیمر مهندسی، ابزار برش،
+   524→
+   525→| فیلد | نوع | مرجع/طول |
+   526→|---|---|---|
+   527→| `slug` | SlugField | 120 |
+   528→| `title` | CharField | 150 |
+   529→| `title_en` | CharField | 150 |
+   530→| `summary` | TextField | — |
+   531→| `icon` | CharField | 60 |
+   532→| `order` | PositiveIntegerField | — |
+   533→| `is_active` | BooleanField | — |
+   534→
+   535→### `Product`
+   536→
+   537→> محصول فروشگاه — متریال مهندسی، ابزار، قطعه، فایل دیجیتال.
+   538→
+   539→| فیلد | نوع | مرجع/طول |
+   540→|---|---|---|
+   541→| `slug` | SlugField | 200 |
+   542→| `sku` | CharField | 60 |
+   543→| `category` | ForeignKey | — |
+   544→| `kind` | CharField | 20 |
+   545→| `title` | CharField | 250 |
+   546→| `title_en` | CharField | 250 |
+   547→| `summary` | TextField | — |
+   548→| `description` | TextField | — |
+   549→| `grade` | CharField | 100 |
+   550→| `standard` | CharField | 150 |
+   551→| `dimensions` | CharField | 150 |
+   552→| `tensile_strength` | CharField | 60 |
+   553→| `hardness` | CharField | 60 |
+   554→| `density` | CharField | 60 |
+   555→| `spec_notes` | TextField | — |
+   556→| `has_material_certificate` | BooleanField | — |
+   557→| `certificate_notes` | CharField | 200 |
+   558→| `price` | DecimalField | — |
+   559→| `compare_price` | DecimalField | — |
+   560→| `unit` | CharField | 30 |
+   561→| `track_inventory` | BooleanField | — |
+   562→| `stock` | IntegerField | — |
+   563→| `low_stock_threshold` | IntegerField | — |
+   564→| `weight_gram` | PositiveIntegerField | — |
+   565→| `lead_time_days` | PositiveSmallIntegerField | — |
+   566→| `cover` | ImageField | products |
+   567→| `digital_file` | FileField | digital_products |
+   568→| `is_active` | BooleanField | — |
+   569→| `is_featured` | BooleanField | — |
+   570→| `requires_technical_review` | BooleanField | — |
+   571→| `meta_title` | CharField | 200 |
+   572→| `meta_description` | TextField | 300 |
+   573→
+   574→### `ProductImage`
+   575→
+   576→> گالری تصاویر محصول.
+   577→
+   578→| فیلد | نوع | مرجع/طول |
+   579→|---|---|---|
+   580→| `product` | ForeignKey | — |
+   581→| `image` | ImageField | products |
+   582→| `caption` | CharField | 200 |
+   583→| `order` | PositiveIntegerField | — |
+   584→
+   585→### `Order`
+   586→
+   587→> سفارش فروشگاه.
+   588→
+   589→| فیلد | نوع | مرجع/طول |
+   590→|---|---|---|
+   591→| `code` | CharField | 30 |
+   592→| `customer` | ForeignKey | — |
+   593→| `user` | ForeignKey | — |
+   594→| `status` | CharField | 20 |
+   595→| `buyer_name` | CharField | 200 |
+   596→| `buyer_phone` | CharField | 20 |
+   597→| `buyer_email` | EmailField | — |
+   598→| `buyer_type` | CharField | 20 |
+   599→| `company_name` | CharField | 200 |
+   600→| `national_id` | CharField | 20 |
+   601→| `economic_code` | CharField | 30 |
+   602→| `registration_no` | CharField | 30 |
+   603→| `taxpayer_id` | CharField | 50 |
+   604→| `needs_official_invoice` | BooleanField | — |
+   605→| `ship_province` | CharField | 50 |
+   606→| `ship_city` | CharField | 50 |
+   607→| `ship_address` | TextField | — |
+   608→| `ship_postal_code` | CharField | 10 |
+   609→| `freight_method` | CharField | 100 |
+   610→| `packaging_protocol` | CharField | 150 |
+   611→| `insurance_required` | BooleanField | — |
+   612→| `tracking_no` | CharField | 60 |
+   613→| `shipped_at` | DateTimeField | — |
+   614→| `delivered_at` | DateTimeField | — |
+   615→| `subtotal` | DecimalField | — |
+   616→| `services_total` | DecimalField | — |
+   617→| `shipping_cost` | DecimalField | — |
+   618→| `insurance_cost` | DecimalField | — |
+   619→| `discount` | DecimalField | — |
+   620→| `tax_percent` | DecimalField | — |
+   621→| `tax_amount` | DecimalField | — |
+   622→| `total` | DecimalField | — |
+   623→| `tax_invoice_id` | CharField | 60 |
+   624→| `notes` | TextField | — |
+   625→
+   626→### `OrderItem`
+   627→
+   628→> ردیف سفارش.
+   629→
+   630→| فیلد | نوع | مرجع/طول |
+   631→|---|---|---|
+   632→| `order` | ForeignKey | — |
+   633→| `product` | ForeignKey | — |
+   634→| `title_snapshot` | CharField | 250 |
+   635→| `sku_snapshot` | CharField | 60 |
+   636→| `unit_price` | DecimalField | — |
+   637→| `quantity` | PositiveIntegerField | — |
+   638→| `unit` | CharField | 30 |
+   639→| `line_total` | DecimalField | — |
+   640→| `is_digital` | BooleanField | — |
+   641→
+   642→### `AddonService`
+   643→
+   644→> خدمات تکمیلی سبد خرید — آزمون‌های NDT، آنالیز متالوگرافی،
+   645→
+   646→| فیلد | نوع | مرجع/طول |
+   647→|---|---|---|
+   648→| `title` | CharField | 200 |
+   649→| `description` | TextField | — |
+   650→| `price` | DecimalField | — |
+   651→| `icon` | CharField | 60 |
+   652→| `is_active` | BooleanField | — |
+   653→| `order` | PositiveIntegerField | — |
+   654→
+   655→### `OrderAddon`
+   656→
+   657→> خدمت تکمیلی انتخاب‌شده در یک سفارش.
+   658→
+   659→| فیلد | نوع | مرجع/طول |
+   660→|---|---|---|
+   661→| `order` | ForeignKey | — |
+   662→| `service` | ForeignKey | — |
+   663→| `price_snapshot` | DecimalField | — |
+   664→
+   665→### `Payment`
+   666→
+   667→> پرداخت.
+   668→
+   669→| فیلد | نوع | مرجع/طول |
+   670→|---|---|---|
+   671→| `code` | CharField | 30 |
+   672→| `order` | ForeignKey | — |
+   673→| `project` | ForeignKey | — |
+   674→| `request` | ForeignKey | — |
+   675→| `customer` | ForeignKey | — |
+   676→| `amount` | DecimalField | — |
+   677→| `status` | CharField | 20 |
+   678→| `method` | CharField | 20 |
+   679→| `milestone` | CharField | 100 |
+   680→| `provider` | CharField | 30 |
+   681→| `provider_ref` | CharField | 120 |
+   682→| `reference_id` | CharField | 60 |
+   683→| `card_mask` | CharField | 30 |
+   684→| `paid_at` | DateTimeField | — |
+   685→| `failed_at` | DateTimeField | — |
+   686→| `fail_reason` | CharField | 250 |
+   687→| `description` | CharField | 250 |
+   688→| `verification_code` | CharField | 40 |
+   689→
+   690→### `ArticleCategory`
+   691→
+   692→> دسته مقالات: متالورژی، DFM، ساخت افزایشی، CNC، مترولوژی.
+   693→
+   694→| فیلد | نوع | مرجع/طول |
+   695→|---|---|---|
+   696→| `slug` | SlugField | 120 |
+   697→| `title` | CharField | 150 |
+   698→| `summary` | TextField | — |
+   699→| `order` | PositiveIntegerField | — |
+   700→| `is_active` | BooleanField | — |
+   701→
+   702→### `Article`
+   703→
+   704→> مقاله دانش‌نامه.
+   705→
+   706→| فیلد | نوع | مرجع/طول |
+   707→|---|---|---|
+   708→| `slug` | SlugField | 250 |
+   709→| `category` | ForeignKey | — |
+   710→| `kind` | CharField | 20 |
+   711→| `title` | CharField | 300 |
+   712→| `subtitle` | CharField | 300 |
+   713→| `excerpt` | TextField | — |
+   714→| `body` | TextField | — |
+   715→| `author` | ForeignKey | — |
+   716→| `author_name` | CharField | 200 |
+   717→| `attachment` | FileField | articles |
+   718→| `cad_file` | FileField | articles |
+   719→| `cover` | ImageField | articles |
+   720→| `tags` | CharField | 300 |
+   721→| `is_published` | BooleanField | — |
+   722→| `published_at` | DateTimeField | — |
+   723→| `is_featured` | BooleanField | — |
+   724→| `read_minutes` | PositiveSmallIntegerField | — |
+   725→| `view_count` | PositiveIntegerField | — |
+   726→| `allow_comments` | BooleanField | — |
+   727→| `meta_title` | CharField | 250 |
+   728→| `meta_description` | TextField | 300 |
+   729→
+   730→### `ArticleComment`
+   731→
+   732→> نظر فنی روی مقاله.
+   733→
+   734→| فیلد | نوع | مرجع/طول |
+   735→|---|---|---|
+   736→| `article` | ForeignKey | — |
+   737→| `user` | ForeignKey | — |
+   738→| `name` | CharField | 150 |
+   739→| `email` | EmailField | — |
+   740→| `body` | TextField | — |
+   741→| `is_approved` | BooleanField | — |
+   742→| `reply` | TextField | — |
+   743→
+   744→### `NewsletterSubscriber`
+   745→
+   746→> عضویت در سامانه انتشار مقالات و هشدارهای فنی.
+   747→
+   748→| فیلد | نوع | مرجع/طول |
+   749→|---|---|---|
+   750→| `email` | EmailField | — |
+   751→| `full_name` | CharField | 150 |
+   752→| `is_active` | BooleanField | — |
+   753→| `confirmed_at` | DateTimeField | — |
+   754→
+   755→### `TeamMember`
+   756→
+   757→> عضو تیم — برای صفحه رزومه پرسنل.
+   758→
+   759→| فیلد | نوع | مرجع/طول |
+   760→|---|---|---|
+   761→| `slug` | SlugField | 150 |
+   762→| `user` | OneToOneField | — |
+   763→| `full_name` | CharField | 200 |
+   764→| `position` | CharField | 200 |
+   765→| `group` | CharField | 20 |
+   766→| `degree` | CharField | 200 |
+   767→| `specialty` | CharField | 250 |
+   768→| `bio` | TextField | — |
+   769→| `skills` | TextField | — |
+   770→| `publications_count` | PositiveSmallIntegerField | — |
+   771→| `patents_count` | PositiveSmallIntegerField | — |
+   772→| `certifications` | TextField | — |
+   773→| `email` | EmailField | — |
+   774→| `linkedin` | URLField | — |
+   775→| `orcid` | CharField | 40 |
+   776→| `photo` | ImageField | team |
+   777→| `resume_file` | FileField | team |
+   778→| `is_public` | BooleanField | — |
+   779→| `is_available_for_meeting` | BooleanField | — |
+   780→| `order` | PositiveIntegerField | — |
+   781→
+   782→### `Course`
+   783→
+   784→> دوره آموزشی — کارگاه، دوره تخصصی، بوت‌کمپ.
+   785→
+   786→| فیلد | نوع | مرجع/طول |
+   787→|---|---|---|
+   788→| `slug` | SlugField | 200 |
+   789→| `kind` | CharField | 20 |
+   790→| `level` | CharField | 20 |
+   791→| `title` | CharField | 250 |
+   792→| `summary` | TextField | — |
+   793→| `description` | TextField | — |
+   794→| `syllabus` | TextField | — |
+   795→| `prerequisites` | TextField | — |
+   796→| `audience` | CharField | 250 |
+   797→| `instructor` | ForeignKey | — |
+   798→| `instructor_name` | CharField | 200 |
+   799→| `capacity` | PositiveSmallIntegerField | — |
+   800→| `session_count` | PositiveSmallIntegerField | — |
+   801→| `duration_hours` | DecimalField | — |
+   802→| `start_date` | DateField | — |
+   803→| `end_date` | DateField | — |
+   804→| `schedule_note` | CharField | 250 |
+   805→| `location` | CharField | 250 |
+   806→| `price` | DecimalField | — |
+   807→| `status` | CharField | 20 |
+   808→| `cover` | ImageField | courses |
+   809→| `is_featured` | BooleanField | — |
+   810→| `meta_title` | CharField | 200 |
+   811→| `meta_description` | TextField | 300 |
+   812→
+   813→### `CourseRegistration`
+   814→
+   815→> ثبت‌نام دوره.
+   816→
+   817→| فیلد | نوع | مرجع/طول |
+   818→|---|---|---|
+   819→| `code` | CharField | 30 |
+   820→| `course` | ForeignKey | — |
+   821→| `user` | ForeignKey | — |
+   822→| `participant_name` | CharField | 200 |
+   823→| `participant_phone` | CharField | 11 |
+   824→| `participant_email` | EmailField | — |
+   825→| `organization` | CharField | 200 |
+   826→| `note` | TextField | — |
+   827→| `status` | CharField | 20 |
+   828→| `amount` | DecimalField | — |
+   829→| `payment` | OneToOneField | — |
+   830→
+   831→### `ResearchProject`
+   832→
+   833→> پروژه تحقیق و توسعه.
+   834→
+   835→| فیلد | نوع | مرجع/طول |
+   836→|---|---|---|
+   837→| `code` | CharField | 30 |
+   838→| `slug` | SlugField | 200 |
+   839→| `title` | CharField | 250 |
+   840→| `summary` | TextField | — |
+   841→| `description` | TextField | — |
+   842→| `research_area` | CharField | 200 |
+   843→| `stage` | CharField | 20 |
+   844→| `trl_level` | PositiveSmallIntegerField | — |
+   845→| `lead` | ForeignKey | — |
+   846→| `partners` | TextField | — |
+   847→| `start_date` | DateField | — |
+   848→| `target_date` | DateField | — |
+   849→| `progress_percent` | PositiveSmallIntegerField | — |
+   850→| `estimated_budget` | DecimalField | — |
+   851→| `actual_cost` | DecimalField | — |
+   852→| `cover` | ImageField | research |
+   853→| `is_public` | BooleanField | — |
+   854→| `order` | PositiveIntegerField | — |
+   855→
+   856→### `ResearchExperiment`
+   857→
+   858→> آزمایش در چرخه R&D.
+   859→
+   860→| فیلد | نوع | مرجع/طول |
+   861→|---|---|---|
+   862→| `project` | ForeignKey | — |
+   863→| `title` | CharField | 250 |
+   864→| `hypothesis` | TextField | — |
+   865→| `method` | TextField | — |
+   866→| `result` | TextField | — |
+   867→| `outcome` | CharField | 20 |
+   868→| `conclusion` | TextField | — |
+   869→| `conducted_by` | CharField | 200 |
+   870→| `conducted_at` | DateField | — |
+   871→| `report_file` | FileField | research |
+   872→
+   873→### `Laboratory`
+   874→
+   875→> آزمایشگاه و تجهیزات تست — بخش «آزمایشگاه‌های اختصاصی»
+   876→
+   877→| فیلد | نوع | مرجع/طول |
+   878→|---|---|---|
+   879→| `name` | CharField | 200 |
+   880→| `summary` | TextField | — |
+   881→| `equipment` | TextField | — |
+   882→| `capabilities` | TextField | — |
+   883→| `accreditation` | CharField | 250 |
+   884→| `photo` | ImageField | labs |
+   885→| `is_active` | BooleanField | — |
+   886→| `order` | PositiveIntegerField | — |
+   887→
+   888→### `GrantRequest`
+   889→
+   890→> درخواست حمایت پژوهشی و ساخت نمونه آزمایشگاهی.
+   891→
+   892→| فیلد | نوع | مرجع/طول |
+   893→|---|---|---|
+   894→| `code` | CharField | 30 |
+   895→| `applicant_name` | CharField | 200 |
+   896→| `affiliation` | CharField | 250 |
+   897→| `email` | EmailField | — |
+   898→| `phone` | CharField | 11 |
+   899→| `title` | CharField | 250 |
+   900→| `research_area` | CharField | 200 |
+   901→| `abstract` | TextField | — |
+   902→| `required_support` | TextField | — |
+   903→| `attachment` | FileField | grants |
+   904→| `status` | CharField | 20 |
+   905→| `review_note` | TextField | — |
+   906→
+   907→### `ProjectRequest`
+   908→
+   909→> درخواست پروژه از فرم عمومی سایت.
+   910→
+   911→| فیلد | نوع | مرجع/طول |
+   912→|---|---|---|
+   913→| `code` | CharField | 30 |
+   914→| `customer` | ForeignKey | — |
+   915→| `project` | OneToOneField | — |
+   916→| `owner` | ForeignKey | — |
+   917→| `contact_name` | CharField | 200 |
+   918→| `company_name` | CharField | 200 |
+   919→| `email` | EmailField | — |
+   920→| `phone` | CharField | 11 |
+   921→| `title` | CharField | 250 |
+   922→| `service` | ForeignKey | — |
+   923→| `problem` | TextField | — |
+   924→| `material` | CharField | 150 |
+   925→| `dimensions` | CharField | 150 |
+   926→| `tolerance` | CharField | 60 |
+   927→| `quantity` | PositiveIntegerField | — |
+   928→| `deadline` | DateField | — |
+   929→| `budget_estimate` | DecimalField | — |
+   930→| `notes` | TextField | — |
+   931→| `stage` | CharField | 20 |
+   932→| `dfm_note` | TextField | — |
+   933→| `lost_reason` | CharField | 250 |
+   934→| `last_contact_at` | DateTimeField | — |
+   935→| `next_action_at` | DateField | — |
+   936→
+   937→### `RequestFile`
+   938→
+   939→> فایل فنی پیوست درخواست — STEP، STL، DWG، PDF.
+   940→
+   941→| فیلد | نوع | مرجع/طول |
+   942→|---|---|---|
+   943→| `request` | ForeignKey | — |
+   944→| `file` | FileField | request_files |
+   945→| `original_name` | CharField | 255 |
+   946→| `size_bytes` | BigIntegerField | — |
+   947→| `uploaded_at` | DateTimeField | — |
+   948→
+   949→### `ContactMessage`
+   950→
+   951→> پیام فرم تماس و رزرو بازدید کارگاهی.
+   952→
+   953→| فیلد | نوع | مرجع/طول |
+   954→|---|---|---|
+   955→| `kind` | CharField | 20 |
+   956→| `name` | CharField | 200 |
+   957→| `email` | EmailField | — |
+   958→| `phone` | CharField | 11 |
+   959→| `company` | CharField | 200 |
+   960→| `subject` | CharField | 250 |
+   961→| `body` | TextField | — |
+   962→| `attachment` | FileField | contact |
+   963→| `preferred_date` | DateField | — |
+   964→| `team_member` | ForeignKey | — |
+   965→| `status` | CharField | 20 |
+   966→| `internal_note` | TextField | — |
+   967→| `handled_by` | ForeignKey | — |
+   968→| `handled_at` | DateTimeField | — |
+   969→
+   970→### `Certification`
+   971→
+   972→> گواهی‌نامه و اعتبارسنجی شرکت — بخش «زیرساخت‌های آزمایشگاهی
+   973→
+   974→| فیلد | نوع | مرجع/طول |
+   975→|---|---|---|
+   976→| `title` | CharField | 250 |
+   977→| `issuer` | CharField | 200 |
+   978→| `description` | TextField | — |
+   979→| `certificate_no` | CharField | 100 |
+   980→| `issued_date` | DateField | — |
+   981→| `expiry_date` | DateField | — |
+   982→| `logo` | ImageField | certifications |
+   983→| `document` | FileField | certifications |
+   984→| `is_active` | BooleanField | — |
+   985→| `order` | PositiveIntegerField | — |
+   986→
+   987→### `SiteSetting`
+   988→
+   989→> تنظیمات سایت — key/value تا مدیر بتواند اطلاعات تماس،
+   990→
+   991→| فیلد | نوع | مرجع/طول |
+   992→|---|---|---|
+   993→| `key` | CharField | 100 |
+   994→| `value` | TextField | — |
+   995→| `label` | CharField | 200 |
+   996→| `group` | CharField | 50 |
+   997→| `updated_at` | DateTimeField | — |
+   998→
+   999→### `AuditLog`
+  1000→
+  1001→> ثبت عملیات حساس: ورود، تغییر نقش، حذف، تغییر پرداخت،
+  1002→
+  1003→| فیلد | نوع | مرجع/طول |
+  1004→|---|---|---|
+  1005→| `actor` | ForeignKey | — |
+  1006→| `actor_email` | CharField | 254 |
+  1007→| `action` | CharField | 50 |
+  1008→| `entity_type` | CharField | 100 |
+  1009→| `entity_id` | CharField | 60 |
+  1010→| `note` | TextField | — |
+  1011→| `ip_address` | GenericIPAddressField | — |
+  1012→| `user_agent` | CharField | 350 |
+  1013→| `created_at` | DateTimeField | — |
+  1014→
+  1015→### `WorkItem`
+  1016→
+  1017→> کارتابل — یک کار مشخص که روی میز یک نفر است.
+  1018→
+  1019→| فیلد | نوع | مرجع/طول |
+  1020→|---|---|---|
+  1021→| `code` | CharField | 30 |
+  1022→| `title` | CharField | 250 |
+  1023→| `kind` | CharField | 20 |
+  1024→| `stage` | CharField | 30 |
+  1025→| `request` | ForeignKey | — |
+  1026→| `order` | ForeignKey | — |
+  1027→| `project` | ForeignKey | — |
+  1028→| `contact` | ForeignKey | — |
+  1029→| `payment` | ForeignKey | — |
+  1030→| `assignee` | ForeignKey | — |
+  1031→| `created_by` | ForeignKey | — |
+  1032→| `status` | CharField | 20 |
+  1033→| `priority` | CharField | 10 |
+  1034→| `instructions` | TextField | — |
+  1035→| `result_note` | TextField | — |
+  1036→| `due_at` | DateTimeField | — |
+  1037→| `opened_at` | DateTimeField | — |
+  1038→| `seen_at` | DateTimeField | — |
+  1039→| `answered_at` | DateTimeField | — |
+  1040→| `closed_at` | DateTimeField | — |
+  1041→
+  1042→### `WorkflowEvent`
+  1043→
+  1044→> تاریخچه‌ی گردش کار — یک ردیف برای هر اتفاق.
+  1045→
+  1046→| فیلد | نوع | مرجع/طول |
+  1047→|---|---|---|
+  1048→| `request` | ForeignKey | — |
+  1049→| `work_item` | ForeignKey | — |
+  1050→| `order` | ForeignKey | — |
+  1051→| `project` | ForeignKey | — |
+  1052→| `payment` | ForeignKey | — |
+  1053→| `actor` | ForeignKey | — |
+  1054→| `actor_name` | CharField | 200 |
+  1055→| `actor_role` | CharField | 60 |
+  1056→| `kind` | CharField | 20 |
+  1057→| `from_stage` | CharField | 30 |
+  1058→| `to_stage` | CharField | 30 |
+  1059→| `from_assignee_name` | CharField | 200 |
+  1060→| `to_assignee_name` | CharField | 200 |
+  1061→| `message` | TextField | — |
+  1062→| `payload` | JSONField | — |
+  1063→| `customer_visible` | BooleanField | — |
+  1064→| `internal` | BooleanField | — |
+  1065→| `ip_address` | GenericIPAddressField | — |
+  1066→| `user_agent` | CharField | 350 |
+  1067→| `created_at` | DateTimeField | — |
+  1068→
+  1069→---
+  1070→
+  1071→## ۷) فرم‌ها (27 کلاس)
+  1072→
+  1073→| کلاس | والد |
+  1074→|---|---|
+  1075→| `StyledForm` | forms.Form |
+  1076→| `StyledModelForm` | forms.ModelForm |
+  1077→| `ProfileForm` | StyledModelForm |
+  1078→| `LoginForm` | StyledForm |
+  1079→| `RegisterForm` | StyledForm |
+  1080→| `MultiFileInput` | forms.ClearableFileInput |
+  1081→| `MultiFileField` | forms.FileField |
+  1082→| `ProjectRequestForm` | StyledForm |
+  1083→| `LegalCheckoutForm` | StyledForm |
+  1084→| `ShippingForm` | StyledForm |
+  1085→| `ContactForm` | StyledModelForm |
+  1086→| `CourseRegistrationForm` | StyledForm |
+  1087→| `NewsletterForm` | StyledModelForm |
+  1088→| `GrantRequestForm` | StyledForm |
+  1089→| `ProjectMessageForm` | StyledForm |
+  1090→| `RoleAssignmentForm` | StyledForm |
+  1091→| `CapabilityOverrideForm` | StyledForm |
+  1092→| `RoleCapabilitiesForm` | StyledForm |
+  1093→| `RequestTrackForm` | StyledForm |
+  1094→| `AssigneeChoiceMixin` | — |
+  1095→| `WorkItemHandOffForm` | StyledForm, AssigneeChoiceMixin |
+  1096→| `WorkItemAnswerForm` | StyledForm |
+  1097→| `RequestAdvanceForm` | StyledForm, AssigneeChoiceMixin |
+  1098→| `RequestNoteForm` | StyledForm |
+  1099→| `RequestQuoteForm` | StyledForm |
+  1100→| `RequestPaymentForm` | StyledForm, AssigneeChoiceMixin |
+  1101→| `ProjectStatusForm` | StyledForm |
+  1102→
+  1103→> `StyledForm` و `StyledModelForm` پایه‌اند: همهٔ ویجت‌ها کلاس‌های
+  1104→> استایل را از این دو می‌گیرند. **تغییر ظاهر فرم‌ها = تغییر این دو کلاس**،
+  1105→> نه دست زدن به ۲۸ فرم.
+  1106→
+  1107→---
+  1108→
+  1109→## ۸) تشخیص طراحی — چرا «حس AI» می‌دهد
+  1110→
+  1111→این مهم‌ترین بخش برای طراح است. مشکلات زیر **عینی و قابل اندازه‌گیری‌اند**.
+  1112→
+  1113→### ۸-۱) علائم فعلی «AI-generated look»
+  1114→
+  1115→| علامت | شدت | چرا AI به نظر می‌رسد |
+  1116→|---|---|---|
+  1117→| گرادیان‌های چندلایه روی `body` (سه radial + یک linear) | بالا | هیچ برند واقعی پس‌زمینه‌اش را با ۴ گرادیان نمی‌سازد |
+  1118→| شبکهٔ نقطه‌ای (`dot grid`) پشت کل صفحه | بالا | الگوی پیش‌فرض قالب‌های SaaS |
+  1119→| `page-hero` با هالهٔ radial + گرید ماسک‌شده | بالا | کلیشهٔ لندینگ‌های تولیدشده |
+  1120→| همه‌چیز `rounded-2xl` / `rounded-3xl` | متوسط | گوشه‌های بزرگ = نشانهٔ قالب آماده |
+  1121→| برچسب‌های انگلیسی (`Case Files · 03`, `Capabilities · 02`) | بالا | تزئین بی‌معنا که هیچ کاربر ایرانی نمی‌خواند |
+  1122→| `Lab Status · Active` با نقطهٔ سبز چشمک‌زن | بالا | الگوی «داشبورد استارتاپ» |
+  1123→| اعداد تزئینی (`±۱۰ μm`, `FLANGE-042 / REV A`) به‌عنوان دکور | متوسط | حس «ما دقیقیم» بدون داده واقعی |
+  1124→| آیکون Material Symbols در همه‌جا | متوسط | آیکون عمومی گوگل = بی‌هویت |
+  1125→| ۲۹ گرادیان فقط در `base.html` | بالا | نشانهٔ «زیاد تزئین کردن» |
+  1126→
+  1127→### ۸-۲) اعداد واقعی سیستم طراحی فعلی
+  1128→
+  1129→- کلاس‌های کامپوننت در CSS پایه: **24**
+  1130→- رنگ‌های هگز در CSS پایه: **22**
+  1131→
+  1132→**کامپوننت‌های موجود:**
+  1133→
+  1134→```
+  1135→  animate-marquee         band-dark               btn                     btn-dark              
+  1136→  btn-ghost               btn-primary             btn-soft                card                  
+  1137→  chip                    data-table              kicker                  link-accent           
+  1138→  meta-row                page-crumb              page-hero               page-lead             
+  1139→  page-title              reveal                  rule-accent             sec-index             
+  1140→  sec-sub                 sec-title               site-header             tile                  
+  1141→```
+  1142→
+  1143→### ۸-۳) پالت فعلی (پس از یک پاس بازرنگی)
+  1144→
+  1145→| نقش | مقدار |
+  1146→|---|---|
+  1147→| پس‌زمینهٔ پایه | `#0A0A0A` |
+  1148→| سطح کارت | `#1A1A1A` |
+  1149→| سطح روشن‌تر | `#1E1E1E` |
+  1150→| elevated / chip | `#252525` |
+  1151→| تأکید (طلایی) | `#C9A84C` |
+  1152→| طلایی روشن | `#D4BA6A` |
+  1153→| طلایی تیره | `#8A7238` |
+  1154→| متن عنوان | `#F2F0EB` |
+  1155→| متن اصلی | `#E8E4DC` |
+  1156→| متن ثانویه | `#8A8A7A` |
+  1157→| حاشیه | `#2A2A2A` |
+  1158→| خطا | `#C0454A` |
+  1159→| موفقیت | `#7FB894` |
+  1160→
+  1161→> ⚠️ **این پالت یک تلاش نیمه‌کارهٔ «مینیمال لوکس» است.** رنگ‌ها عوض
+  1162→> شده‌اند اما ساختار بصری (گرادیان، گرید نقطه‌ای، برچسب‌های تزئینی)
+  1163→> دست‌نخورده مانده. برای همین هنوز «AI» به نظر می‌رسد.
+  1164→
+  1165→### ۸-۴) تایپوگرافی
+  1166→
+  1167→```
+  1168→فونت متن : Vazirmatn  (وزن ۳۰۰ تا ۹۰۰)
+  1169→فونت کد  : JetBrains Mono
+  1170→پایه     : 17px
+  1171→h1       : 2.625rem / 800
+  1172→بدنه     : line-height 1.9
+  1173→```
+  1174→
+  1175→> فونت وزیرمتن انتخاب درستی است — نگهش دار. مشکل فونت نیست،
+  1176→> **مقیاس و سلسله‌مراتب** است: عنوان‌ها به‌اندازهٔ کافی بزرگ نیستند
+  1177→> و همه‌چیز وزن ۸۰۰ دارد (تخت شدن سلسله‌مراتب).
+  1178→
+  1179→---
+  1180→
+  1181→## ۹) محتوا و دادهٔ نمونه
+  1182→
+  1183→> اعداد زیر از دیتابیس واقعی خوانده شده‌اند، نه تخمین.
+  1184→
+  1185→| موجودیت | تعداد |
+  1186→|---|---|
+  1187→| `Service` | 8 |
+  1188→| `ServiceCategory` | 4 |
+  1189→| `Machine` | 6 |
+  1190→| `Product` | 11 |
+  1191→| `ProductCategory` | 4 |
+  1192→| `CaseStudy` | 2 |
+  1193→| `Article` | 3 |
+  1194→| `TeamMember` | 8 |
+  1195→| `Course` | 3 |
+  1196→| `ResearchProject` | 2 |
+  1197→| `Laboratory` | 3 |
+  1198→| `Certification` | 3 |
+  1199→| `Order` | 89 |
+  1200→| `Payment` | 90 |
+  1201→| `Project` | 10 |
+  1202→| `ProjectRequest` | 8 |
+  1203→| `Customer` | 15 |
+  1204→| `User` | 8 |
+  1205→| `WorkItem` | 16 |
+  1206→
+  1207→### لحن نوشتاری فعلی
+  1208→
+  1209→نمونه‌هایی از متن‌های واقعی صفحهٔ خانه:
+  1210→
+  1211→```
+  1212→«از ایده تا واقعیت»
+  1213→«مهندسی‌شده در فبلب روند»
+  1214→«فرآیند شش‌مرحله‌ای تولید دیجیتال»
+  1215→«نتیجه‌ای که اندازه‌گیری شده است»
+  1216→«هفت خط خدمت فعال، از طراحی CAD/CAM تا ماشین‌کاری آلیاژهای مقاوم»
+  1217→```
+  1218→
+  1219→**تشخیص:** لحن «شعار تبلیغاتی» است، نه لحن کارگاه. کارگاه واقعی
+  1220→می‌گوید «قطعه را در ۳ روز تحویل می‌دهیم»، نه «از ایده تا واقعیت».
+  1221→
+  1222→---
+  1223→
+  1224→## ۱۰) چه چیزی را نگه دار، چه چیزی را دور بریز
+  1225→
+  1226→### ✅ نگه دار
+  1227→
+  1228→- **کل بک‌اند.** یک خط هم لازم نیست عوض شود.
+  1229→- فونت **وزیرمتن** (فونت درست فارسی).
+  1230→- ساختار `base.html` + بلوک‌ها + پارشال‌ها.
+  1231→- جهت RTL و همهٔ `{% url %}`ها.
+  1232→- دسترس‌پذیری: کف اندازهٔ فونت ۱۳px، حلقهٔ فوکوس، `prefers-reduced-motion`.
+  1233→- جدول‌های داده در کنسول (کاربردی‌اند).
+  1234→
+  1235→### ❌ دور بریز
+  1236→
+  1237→- پس‌زمینهٔ چندگرادیانی `body` → یک رنگ تخت.
+  1238→- `dot grid` پشت صفحه → حذف کامل.
+  1239→- برچسب‌های انگلیسی تزئینی (`Case Files · 03`) → فارسی و معنادار، یا حذف.
+  1240→- `Lab Status · Active` → حذف.
+  1241→- گوشه‌های `2xl`/`3xl` روی همه‌چیز → یک شعاع ثابت و کوچک (۶–۱۰px).
+  1242→- سایه‌های چندلایه → یک سایهٔ واحد و ملایم.
+  1243→- آیکون Material Symbols در همه‌جا → فقط جایی که معنا دارد.
+  1244→- انیمیشن‌های ورود (`reveal`, `fade-up`) روی همهٔ بخش‌ها.
+  1245→
+  1246→---
+  1247→
+  1248→## ۱۱) فهرست کامل فایل‌ها
+  1249→
+  1250→| فایل | خط |
+  1251→|---|---|
+  1252→| `.env.example` | 57 |
+  1253→| `.gitignore` | 41 |
+  1254→| `_disk_check.txt` | 7 |
+  1255→| `config/__init__.py` | 0 |
+  1256→| `config/settings.py` | 233 |
+  1257→| `config/urls.py` | 36 |
+  1258→| `config/wsgi.py` | 10 |
+  1259→| `core/__init__.py` | 0 |
+  1260→| `core/admin.py` | 1532 |
+  1261→| `core/admin_site.py` | 104 |
+  1262→| `core/apps.py` | 23 |
+  1263→| `core/context_processors.py` | 106 |
+  1264→| `core/decorators.py` | 71 |
+  1265→| `core/forms.py` | 1113 |
+  1266→| `core/management/commands/seed.py` | 1332 |
+  1267→| `core/migrations/0001_initial.py` | 1017 |
+  1268→| `core/migrations/0002_article_tags_projectupdate_is_important_and_more.py` | 38 |
+  1269→| `core/migrations/0003_role_alter_user_role_usercapability.py` | 57 |
+  1270→| `core/migrations/0004_seed_roles.py` | 55 |
+  1271→| `core/migrations/0005_payment_request_workitem_workflowevent_and_more.py` | 104 |
+  1272→| `core/migrations/0006_workflow_capabilities.py` | 58 |
+  1273→| `core/migrations/0007_fix_workflow_routing_roles.py` | 82 |
+  1274→| `core/migrations/0008_normalize_team_groups.py` | 54 |
+  1275→| `core/migrations/__init__.py` | 0 |
+  1276→| `core/models.py` | 2370 |
+  1277→| `core/payment.py` | 296 |
+  1278→| `core/permissions.py` | 285 |
+  1279→| `core/services.py` | 3255 |
+  1280→| `core/static/core/css/ravand_admin.css` | 380 |
+  1281→| `core/templatetags/__init__.py` | 0 |
+  1282→| `core/templatetags/access_extras.py` | 36 |
+  1283→| `core/templatetags/article_extras.py` | 60 |
+  1284→| `core/templatetags/ui_extras.py` | 171 |
+  1285→| `core/tests.py` | 255 |
+  1286→| `core/urls.py` | 145 |
+  1287→| `core/views.py` | 2213 |
+  1288→| `manage.py` | 20 |
+  1289→| `PROJECT_STATUS.md` | 276 |
+  1290→| `requirements.txt` | 22 |
+  1291→| `static/img/logo.svg` | 6 |
+  1292→| `templates/403.html` | 44 |
+  1293→| `templates/admin/base_site.html` | 28 |
+  1294→| `templates/admin/index.html` | 88 |
+  1295→| `templates/base.html` | 1170 |
+  1296→| `templates/pages/about.html` | 289 |
+  1297→| `templates/pages/access_management.html` | 293 |
+  1298→| `templates/pages/article_detail.html` | 215 |
+  1299→| `templates/pages/article_list.html` | 218 |
+  1300→| `templates/pages/auth.html` | 232 |
+  1301→| `templates/pages/cart.html` | 261 |
+  1302→| `templates/pages/case_study_detail.html` | 201 |
+  1303→| `templates/pages/case_study_list.html` | 182 |
+  1304→| `templates/pages/checkout_freight.html` | 235 |
+  1305→| `templates/pages/checkout_legal.html` | 299 |
+  1306→| `templates/pages/checkout_payment.html` | 189 |
+  1307→| `templates/pages/console_inbox.html` | 263 |
+  1308→| `templates/pages/console_request_detail.html` | 659 |
+  1309→| `templates/pages/console_requests.html` | 145 |
+  1310→| `templates/pages/console_workflow.html` | 349 |
+  1311→| `templates/pages/contact.html` | 326 |
+  1312→| `templates/pages/course_detail.html` | 213 |
+  1313→| `templates/pages/course_list.html` | 179 |
+  1314→| `templates/pages/formal_invoice.html` | 188 |
+  1315→| `templates/pages/home.html` | 1025 |
+  1316→| `templates/pages/management_console.html` | 355 |
+  1317→| `templates/pages/payment_receipt.html` | 188 |
+  1318→| `templates/pages/portal_dashboard.html` | 148 |
+  1319→| `templates/pages/portal_orders.html` | 134 |
+  1320→| `templates/pages/portal_project.html` | 238 |
+  1321→| `templates/pages/product_detail.html` | 248 |
+  1322→| `templates/pages/product_list.html` | 154 |
+  1323→| `templates/pages/profile.html` | 89 |
+  1324→| `templates/pages/project_request.html` | 198 |
+  1325→| `templates/pages/request_success.html` | 112 |
+  1326→| `templates/pages/request_track.html` | 92 |
+  1327→| `templates/pages/request_track_detail.html` | 218 |
+  1328→| `templates/pages/research.html` | 224 |
+  1329→| `templates/pages/service_detail.html` | 180 |
+  1330→| `templates/pages/service_list.html` | 173 |
+  1331→| `templates/pages/team.html` | 152 |
+  1332→| `templates/pages/team_member_detail.html` | 318 |
+  1333→| `templates/pages/terms.html` | 236 |
+  1334→| `templates/partials/brand_logo.html` | 17 |
+  1335→| `templates/partials/cart_slide.html` | 61 |
+  1336→| `templates/partials/checkout_steps.html` | 66 |
+  1337→| `templates/partials/form_field.html` | 72 |
+  1338→| `templates/partials/machine_card.html` | 47 |
+  1339→| `templates/partials/page_head.html` | 20 |
+  1340→| `templates/partials/product_card.html` | 57 |
+  1341→| `templates/partials/stat_chip.html` | 31 |
+  1342→| `templates/partials/status_badge.html` | 25 |
+  1343→| `templates/partials/workflow_timeline.html` | 89 |
+  1344→| `tools/access_test.py` | 177 |
+  1345→| `tools/admin_audit.py` | 121 |
+  1346→| `tools/admin_shot.mjs` | 101 |
+  1347→| `tools/admin_write_test.py` | 221 |
+  1348→| `tools/audit-report.txt` | 750 |
+  1349→| `tools/audit_templates.py` | 305 |
+  1350→| `tools/build_handbook.py` | 686 |
+  1351→| `tools/checkout_funnel_test.py` | 155 |
+  1352→| `tools/deep-report.txt` | 12 |
+  1353→| `tools/deep_audit.py` | 410 |
+  1354→| `tools/fix_fields.py` | 176 |
+  1355→| `tools/gateway_flow_test.py` | 220 |
+  1356→| `tools/journey_test.py` | 356 |
+  1357→| `tools/layout_probe.mjs` | 103 |
+  1358→| `tools/lifecycle_test.py` | 650 |
+  1359→| `tools/page_shot.mjs` | 123 |
+  1360→| `tools/perf_probe.py` | 115 |
+  1361→| `tools/post_test.py` | 206 |
+  1362→| `tools/query_patterns.py` | 76 |
+  1363→| `tools/recolor_luxury.py` | 201 |
+  1364→| `tools/smoke_test.py` | 154 |
+  1365→| `tools/template_lint.py` | 186 |
+  1366→| `tools/ui_form_test.py` | 197 |
+  1367→| `tools/workflow_test.py` | 480 |
+  1368→
+  1369→---
+  1370→
+  1371→## ۱۲) بریف ریدیزاین — دستور کار دقیق
+  1372→
+  1373→### هدف در یک جمله
+  1374→
+  1375→> سایت باید شبیه سایتِ یک **کارگاه مهندسی واقعی** باشد که ۱۰ سال است
+  1376→> کار می‌کند — نه شبیه یک قالب لندینگ که دیروز تولید شده.
+  1377→
+  1378→### تست طلایی
+  1379→
+  1380→قبل از تحویل، از خودت بپرس: **«اگر این صفحه را کنار ۲۰ سایت دیگر
+  1381→بگذارند، آیا می‌شود فهمید مال یک کارگاه فلزکاری/الکترونیک است، بدون
+  1382→خواندن متن؟»** اگر جواب نه است، طراحی هنوز عمومی است.
+  1383→
+  1384→### ۱۲-۱) قواعد سخت
+  1385→
+  1386→| # | قاعده | چرا |
+  1387→|---|---|---|
+  1388→| ۱ | **حداکثر ۲ خانواده رنگ** + خاکستری‌ها | بیش از ۲ رنگ = حس قالب آماده |
+  1389→| ۲ | **هیچ گرادیانی** روی پس‌زمینهٔ اصلی | رنگ تخت، بدون استثنا |
+  1390→| ۳ | **یک شعاع گوشه** در کل سایت (پیشنهاد: ۶px) | تنوع شعاع = بی‌نظمی |
+  1391→| ۴ | **یک سایه** در کل سایت، ملایم | سایه‌های چندلایه = AI |
+  1392→| ۵ | **بدون برچسب انگلیسی تزئینی** | کاربر ایرانی آن را نمی‌خواند |
+  1393→| ۶ | **بدون آیکون تزئینی** — آیکون فقط وقتی معنا اضافه کند | آیکون = پرکننده |
+  1394→| ۷ | **بدون انیمیشن ورود** روی بخش‌ها | حس «قالب نمایشی» |
+  1395→| ۸ | **حداکثر ۲ وزن فونت** (مثلاً ۴۰۰ و ۷۰۰) | وزن‌های زیاد = سلسله‌مراتب تخت |
+  1396→| ۹ | **فضای خالی سخاوتمندانه** — فاصله بخش‌ها ۹۶px+ | تراکم = اضطراب |
+  1397→| ۱۰ | **همهٔ متن‌ها فارسی و مشخص** — بدون شعار | لحن کارگاه، نه بروشور |
+  1398→
+  1399→### ۱۲-۲) سه جهت پیشنهادی (یکی را انتخاب کن)
+  1400→
+  1401→**الف) کارگاه صنعتی — Industrial Workshop**
+  1402→```
+  1403→رنگ  : مشکی زغالی #111  +  نارنجی ایمنی #E85D26  +  خاکستری #9A9A9A
+  1404→فونت : وزیرمتن ۴۰۰/۷۰۰ · عنوان‌ها چپ‌چین بزرگ
+  1405→حس   : کاتالوگ ابزارآلات صنعتی، برچسب‌های فنی، خطوط جدول واضح
+  1406→شعاع : ۴px · سایه: هیچ (خطوط مرزی جای سایه)
+  1407→```
+  1408→
+  1409→**ب) دقت مهندسی — Precision Engineering**
+  1410→```
+  1411→رنگ  : سفید استخوانی #F7F6F3  +  سرمه‌ای #14213D  +  خاکستری #6B7280
+  1412→فونت : وزیرمتن ۴۰۰/۶۰۰ · تیترهای بزرگ و کم‌وزن
+  1413→حس   : نقشهٔ فنی، جدول مشخصات، فضای سفید زیاد
+  1414→شعاع : ۰px (کاملاً تیز) · سایه: هیچ
+  1415→```
+  1416→
+  1417→**ج) کارگاه تاریک — Dark Atelier**
+  1418→```
+  1419→رنگ  : #0E0E0E  +  برنزی #B08D57  +  خاکستری گرم #8A8580
+  1420→فونت : وزیرمتن ۳۰۰/۶۰۰ · عنوان‌ها بزرگ و نازک
+  1421→حس   : استودیو طراحی صنعتی، عکس‌محور، بدون تزئین
+  1422→شعاع : ۸px · سایه: یک سایهٔ نرم
+  1423→```
+  1424→
+  1425→> ⚠️ **پالت فعلی (`#0A0A0A` + `#C9A84C` طلایی) را دوباره استفاده نکن.**
+  1426→> همان چیزی است که الان هست و کار نکرد — طلایی روی مشکی به‌سرعت
+  1427→> «لوکس ارزان» می‌شود.
+  1428→
+  1429→### ۱۲-۳) ترتیب کار پیشنهادی
+  1430→
+  1431→```
+  1432→۱. tokens   →  در tailwind.config داخل base.html: رنگ، فونت، شعاع، سایه
+  1433→۲. base     →  body، تایپوگرافی، هدر، فوتر  (بخش <style> را از نو بنویس)
+  1434→۳. کامپوننت →  .card  .btn-*  .chip  .kicker  .data-table  (۲۴ کلاس)
+  1435→۴. صفحه‌ها  →  home.html اول (الگو می‌شود)، بعد بقیه
+  1436→۵. کنسول   →  console_* و portal_* (کاربردی، نه تبلیغاتی)
+  1437→۶. تست     →  manage.py check + رندر همهٔ مسیرها + اسکرین‌شات
+  1438→```
+  1439→
+  1440→### ۱۲-۴) چیزی که نباید بزنی
+  1441→
+  1442→```
+  1443→core/models.py        ✗  فیلدها را عوض نکن
+  1444→core/services.py      ✗  منطق مالی را دست نزن
+  1445→core/views.py         ✗  منطق را نفهم، فقط context اضافه کن
+  1446→core/urls.py          ✗  مسیر و name را عوض نکن
+  1447→core/payment.py       ✗  کامل دست نزن
+  1448→migrations/           ✗  هرگز
+  1449→```
+  1450→
+  1451→### ۱۲-۵) معیار پذیرش
+  1452→
+  1453→- [ ] `manage.py check` صفر خطا
+  1454→- [ ] همهٔ ۶۸ مسیر با `200`/`302` رندر می‌شوند
+  1455→- [ ] فرم‌های ثبت‌نام و چک‌اوت کار می‌کنند (تست دستی)
+  1456→- [ ] هیچ متن انگلیسی تزئینی باقی نمانده
+  1457→- [ ] یک شعاع گوشه در کل سایت
+  1458→- [ ] اسکرین‌شات موبایل + دسکتاپ گرفته شده
+  1459→
+  1460→---
+  1461→
+  1462→## ۱۳) پیوست — کد کامل همهٔ فایل‌ها
+  1463→
+  1464→> این بخش خودکار از دیسک تولید شده. هر فایل متنی پروژه اینجاست.
+  1465→> برای ریدیزاین، مهم‌ترین فایل‌ها: `templates/base.html`،
+  1466→> `templates/pages/*.html`، `core/forms.py` (کلاس‌های Styled*).
+  1467→
+  1468→**فهرست پیوست** (با `grep '^### '` سریع پیدا می‌شوند):
+  1469→
+  1470→`.env.example` · `.gitignore`
+  1471→
+  1472→`_disk_check.txt` · `config/__init__.py`
+  1473→
+  1474→`config/settings.py` · `config/urls.py`
+  1475→
+  1476→`config/wsgi.py` · `core/__init__.py`
+  1477→
+  1478→`core/admin.py` · `core/admin_site.py`
+  1479→
+  1480→`core/apps.py` · `core/context_processors.py`
+  1481→
+  1482→`core/decorators.py` · `core/forms.py`
+  1483→
+  1484→`core/management/commands/seed.py` · `core/migrations/0001_initial.py`
+  1485→
+  1486→`core/migrations/0002_article_tags_projectupdate_is_important_and_more.py` · `core/migrations/0003_role_alter_user_role_usercapability.py`
+  1487→
+  1488→`core/migrations/0004_seed_roles.py` · `core/migrations/0005_payment_request_workitem_workflowevent_and_more.py`
+  1489→
+  1490→`core/migrations/0006_workflow_capabilities.py` · `core/migrations/0007_fix_workflow_routing_roles.py`
+  1491→
+  1492→`core/migrations/0008_normalize_team_groups.py` · `core/migrations/__init__.py`
+  1493→
+  1494→`core/models.py` · `core/payment.py`
+  1495→
+  1496→`core/permissions.py` · `core/services.py`
+  1497→
+  1498→`core/static/core/css/ravand_admin.css` · `core/templatetags/__init__.py`
+  1499→
+  1500→`core/templatetags/access_extras.py` · `core/templatetags/article_extras.py`
+  1501→
+  1502→`core/templatetags/ui_extras.py` · `core/tests.py`
+  1503→
+  1504→`core/urls.py` · `core/views.py`
+  1505→
+  1506→`manage.py` · `PROJECT_STATUS.md`
+  1507→
+  1508→`requirements.txt` · `static/img/logo.svg`
+  1509→
+  1510→`templates/403.html` · `templates/admin/base_site.html`
+  1511→
+  1512→`templates/admin/index.html` · `templates/base.html`
+  1513→
+  1514→`templates/pages/about.html` · `templates/pages/access_management.html`
+  1515→
+  1516→`templates/pages/article_detail.html` · `templates/pages/article_list.html`
+  1517→
+  1518→`templates/pages/auth.html` · `templates/pages/cart.html`
+  1519→
+  1520→`templates/pages/case_study_detail.html` · `templates/pages/case_study_list.html`
+  1521→
+  1522→`templates/pages/checkout_freight.html` · `templates/pages/checkout_legal.html`
+  1523→
+  1524→`templates/pages/checkout_payment.html` · `templates/pages/console_inbox.html`
+  1525→
+  1526→`templates/pages/console_request_detail.html` · `templates/pages/console_requests.html`
+  1527→
+  1528→`templates/pages/console_workflow.html` · `templates/pages/contact.html`
+  1529→
+  1530→`templates/pages/course_detail.html` · `templates/pages/course_list.html`
+  1531→
+  1532→`templates/pages/formal_invoice.html` · `templates/pages/home.html`
+  1533→
+  1534→`templates/pages/management_console.html` · `templates/pages/payment_receipt.html`
+  1535→
+  1536→`templates/pages/portal_dashboard.html` · `templates/pages/portal_orders.html`
+  1537→
+  1538→`templates/pages/portal_project.html` · `templates/pages/product_detail.html`
+  1539→
+  1540→`templates/pages/product_list.html` · `templates/pages/profile.html`
+  1541→
+  1542→`templates/pages/project_request.html` · `templates/pages/request_success.html`
+  1543→
+  1544→`templates/pages/request_track.html` · `templates/pages/request_track_detail.html`
+  1545→
+  1546→`templates/pages/research.html` · `templates/pages/service_detail.html`
+  1547→
+  1548→`templates/pages/service_list.html` · `templates/pages/team.html`
+  1549→
+  1550→`templates/pages/team_member_detail.html` · `templates/pages/terms.html`
+  1551→
+  1552→`templates/partials/brand_logo.html` · `templates/partials/cart_slide.html`
+  1553→
+  1554→`templates/partials/checkout_steps.html` · `templates/partials/form_field.html`
+  1555→
+  1556→`templates/partials/machine_card.html` · `templates/partials/page_head.html`
+  1557→
+  1558→`templates/partials/product_card.html` · `templates/partials/stat_chip.html`
+  1559→
+  1560→`templates/partials/status_badge.html` · `templates/partials/workflow_timeline.html`
+  1561→
+  1562→`tools/access_test.py` · `tools/admin_audit.py`
+  1563→
+  1564→`tools/admin_shot.mjs` · `tools/admin_write_test.py`
+  1565→
+  1566→`tools/audit-report.txt` · `tools/audit_templates.py`
+  1567→
+  1568→`tools/build_handbook.py` · `tools/checkout_funnel_test.py`
+  1569→
+  1570→`tools/deep-report.txt` · `tools/deep_audit.py`
+  1571→
+  1572→`tools/fix_fields.py` · `tools/gateway_flow_test.py`
+  1573→
+  1574→`tools/journey_test.py` · `tools/layout_probe.mjs`
+  1575→
+  1576→`tools/lifecycle_test.py` · `tools/page_shot.mjs`
+  1577→
+  1578→`tools/perf_probe.py` · `tools/post_test.py`
+  1579→
+  1580→`tools/query_patterns.py` · `tools/recolor_luxury.py`
+  1581→
+  1582→`tools/smoke_test.py` · `tools/template_lint.py`
+  1583→
+  1584→`tools/ui_form_test.py` · `tools/workflow_test.py`
+  1585→
+  1586→
+  1587→### `templates/base.html`
+  1588→
+  1589→_1170 خط_
+  1590→
+  1591→```html
+  1592→{% load static i18n %}
+  1593→<!DOCTYPE html>
+  1594→{% get_current_language as CURRENT_LANGUAGE %}
+  1595→<html dir="{% if CURRENT_LANGUAGE == 'en' %}ltr{% else %}rtl{% endif %}" lang="{{ CURRENT_LANGUAGE }}">
+  1596→<head>
+  1597→<meta charset="utf-8">
+  1598→<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  1599→<meta name="description" content="{% block meta_description %}مرکز تخصصی ساخت دیجیتال، مهندسی معکوس، طراحی مکانیکال و نمونه‌سازی سریع صنعتی{% endblock %}">
+  1600→<meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  1601→<title>{% block title %}فبلب روند{% endblock %} | فبلب روند — مرکز ساخت دیجیتال</title>
+  1602→
+  1603→{% comment %}
+  1604→  فونت‌ها — فونت «B Nazanin» عمداً حذف شده است: این فونت سیستمی در
+  1605→  اندازهٔ یکسان با وزیرمتن حدود ۳۰٪ کوچک‌تر رندر می‌شود و همین باعث
+  1606→  می‌شد متن‌های سایت «ریز» به نظر برسند. ترتیب پیش‌فرض اکنون وزیرمتن است.
+  1607→{% endcomment %}
+  1608→<link rel="preconnect" href="https://fonts.googleapis.com">
+  1609→<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  1610→<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  1611→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  1612→
+  1613→<!-- Tailwind -->
+  1614→<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  1615→<script>
+  1616→tailwind.config = {
+  1617→  darkMode: "class",
+  1618→  theme: {
+  1619→    extend: {
+  1620→      colors: {
+  1621→        // ── Minimal Luxury Palette ──────────────────────────
+  1622→        // Background surfaces
+  1623→        "carbon": "#0A0A0A",
+  1624→        "carbon-soft": "#111111",
+  1625→        "carbon-surface": "#1A1A1A",
+  1626→        "carbon-card": "#1E1E1E",
+  1627→        "carbon-elevated": "#252525",
+  1628→        // Gold accent
+  1629→        "gold": "#C9A84C",
+  1630→        "gold-light": "#D4BA6A",
+  1631→        "gold-muted": "#8A7238",
+  1632→        "gold-glow": "rgba(201,168,76,.15)",
+  1633→        // Neutrals
+  1634→        "off-white": "#F2F0EB",
+  1635→        "off-warm": "#E8E4DC",
+  1636→        "muted": "#8A8A7A",
+  1637→        "muted-dark": "#5C5C50",
+  1638→        // Borders
+  1639→        "carbon-border": "#2A2A2A",
+  1640→        "carbon-border-light": "#353535",
+  1641→        // Semantic
+  1642→        "luxury-error": "#C0454A",
+  1643→        "luxury-success": "#4A8C5C",
+  1644→      },
+  1645→      fontFamily: {
+  1646→        sans: ['"Vazirmatn"', '"Vazir"', '"IRANSans"', 'Tahoma', 'system-ui', 'sans-serif'],
+  1647→        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+  1648→      },
+  1649→      fontSize: {
+  1650→        // Upsized for luxury readability on dark bg
+  1651→        xs: ['0.8125rem', { lineHeight: '1.4rem' }],
+  1652→        sm: ['0.9375rem', { lineHeight: '1.6rem' }],
+  1653→        base: ['1.0625rem', { lineHeight: '1.9rem' }],
+  1654→        lg: ['1.25rem', { lineHeight: '2.1rem' }],
+  1655→        xl: ['1.4375rem', { lineHeight: '2.2rem' }],
+  1656→        '2xl': ['1.75rem', { lineHeight: '2.4rem' }],
+  1657→        '3xl': ['2.0625rem', { lineHeight: '2.6rem' }],
+  1658→        '4xl': ['2.625rem', { lineHeight: '3rem' }],
+  1659→        '5xl': ['3.25rem', { lineHeight: '3.6rem' }],
+  1660→      },
+  1661→      borderRadius: {
+  1662→        '4xl': '1.5rem',
+  1663→      },
+  1664→      boxShadow: {
+  1665→        // Refined — no more brutalist 4px offset
+  1666→        'lux': '0 2px 8px rgba(0,0,0,.45), 0 12px 36px rgba(0,0,0,.5)',
+  1667→        'lux-sm': '0 1px 3px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.45)',
+  1668→        'gold-glow': '0 0 0 1px rgba(201,168,76,.25), 0 4px 20px rgba(201,168,76,.18)',
+  1669→        'gold-glow-strong': '0 0 0 1px rgba(201,168,76,.4), 0 8px 32px rgba(201,168,76,.25)',
+  1670→      },
+  1671→      keyframes: {
+  1672→        'fade-up': {
+  1673→          '0%': { opacity: '0', transform: 'translateY(20px)' },
+  1674→          '100%': { opacity: '1', transform: 'translateY(0)' },
+  1675→        },
+  1676→        'float-slow': {
+  1677→          '0%,100%': { transform: 'translateY(0)' },
+  1678→          '50%': { transform: 'translateY(-8px)' },
+  1679→        },
+  1680→        'gold-pulse': {
+  1681→          '0%,100%': { boxShadow: '0 0 0 0 rgba(201,168,76,.4)' },
+  1682→          '50%': { boxShadow: '0 0 0 6px rgba(201,168,76,0)' },
+  1683→        },
+  1684→      },
+  1685→      animation: {
+  1686→        'fade-up': 'fade-up .65s cubic-bezier(.22,1,.36,1) both',
+  1687→        'float-slow': 'float-slow 6s ease-in-out infinite',
+  1688→        'gold-pulse': 'gold-pulse 2.5s ease-in-out infinite',
+  1689→      },
+  1690→    },
+  1691→  },
+  1692→};
+  1693→</script>
+  1694→
+  1695→<style>
+  1696→  @layer base {
+  1697→    html, body {
+  1698→      margin: 0;
+  1699→      padding: 0;
+  1700→      font-family: 'Vazirmatn', 'Vazir', 'IRANSans', Tahoma, system-ui, sans-serif;
+  1701→      font-size: 17px;            /* پایهٔ کل سایت — یک پله بزرگ‌تر از ۱۶px پیش‌فرض */
+  1702→      font-weight: 400;
+  1703→      -webkit-font-smoothing: antialiased;
+  1704→      -moz-osx-font-smoothing: grayscale;
+  1705→      text-rendering: optimizeLegibility;
+  1706→    }
+  1707→    /* اعداد فارسی همیشه با فونت متنی رندر شوند تا با لاتین قاطی نشوند. */
+  1708→    body, button, input, select, textarea { font-family: inherit; }
+  1709→    body {
+  1710→      overscroll-behavior: none;
+  1711→      /* Minimal Luxury: near-black carbon with subtle gold radial glows */
+  1712→      background:
+  1713→        radial-gradient(circle at 15% 8%, rgba(201,168,76,.07), transparent 40rem),
+  1714→        radial-gradient(circle at 85% 18%, rgba(201,168,76,.04), transparent 36rem),
+  1715→        radial-gradient(circle at 50% 105%, rgba(201,168,76,.05), transparent 44rem),
+  1716→        linear-gradient(175deg, #0D0D0D 0%, #0A0A0A 45%, #0F0F0F 100%);
+  1717→      background-attachment: fixed;
+  1718→    }
+  1719→    main { position: relative; }
+  1720→    main::before {
+  1721→      content: "";
+  1722→      position: fixed;
+  1723→      inset: 76px 0 0;
+  1724→      pointer-events: none;
+  1725→      background-image: radial-gradient(rgba(201,168,76,.07) 1px, transparent 1px);
+  1726→      background-size: 30px 30px;
+  1727→      mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent 80%);
+  1728→      z-index: -1;
+  1729→    }
+  1730→    main > :first-child { margin-top: 0 !important; }
+  1731→    main > :last-child { margin-bottom: 0 !important; }
+  1732→
+  1733→    /* ── سرصفحه‌ها ── */
+  1734→    h1, h2, h3, h4 {
+  1735→      font-weight: 800;
+  1736→      letter-spacing: -.015em;
+  1737→      line-height: 1.45;
+  1738→      color: #F2F0EB;
+  1739→    }
+  1740→    h1 { font-size: 2rem; }
+  1741→    h2 { font-size: 1.5rem; }
+  1742→    h3 { font-size: 1.1875rem; }
+  1743→    @media (min-width: 640px) {
+  1744→      h1 { font-size: 2.625rem; }
+  1745→      h2 { font-size: 1.875rem; }
+  1746→    }
+  1747→    p { line-height: 1.9; color: #C8C4BC; }
+  1748→    label { font-weight: 600; color: #F2F0EB; }
+  1749→
+  1750→    /* ── کف خوانایی ────────────────────────────────────────────
+  1751→       بیش از ۵۰۰ کلاس text-[10px]/text-[11px] در قالب‌ها وجود داشت که
+  1752→       متن را غیرقابل‌خوان می‌کرد. هر اندازهٔ زیر ۱۳px به کف مجاز ارتقا
+  1753→       می‌یابد. هیچ‌کدام از این کلاس‌ها همراه با واریانت واکنش‌گرا
+  1754→       (sm:text-*) استفاده نشده‌اند، پس !important اینجا ایمن است. */
+  1755→    [class*="text-[9px]"]  { font-size: .8125rem !important; line-height: 1.4 !important; }
+  1756→    [class*="text-[10px]"] { font-size: .8125rem !important; line-height: 1.45 !important; }
+  1757→    [class*="text-[11px]"] { font-size: .875rem !important;  line-height: 1.6 !important; }
+  1758→    [class*="text-[12px]"] { font-size: .875rem !important;  line-height: 1.6 !important; }
+  1759→    /* آیکون‌های متریال از قاعدهٔ بالا مستثنا هستند — بزرگ‌شدن آن‌ها به
+  1760→       اندازهٔ متن، چیدمان دکمه‌ها و برچسب‌های فشرده را می‌شکند. در عوض
+  1761→       یک پلهٔ ملایم و قابل‌پیش‌بینی برایشان تعریف می‌شود. */
+  1762→    [class*="text-[9px]"].material-symbols-outlined,
+  1763→    .material-symbols-outlined[class*="text-[9px]"] {
+  1764→      font-size: 11px !important;
+  1765→      line-height: 1 !important;
+  1766→    }
+  1767→    [class*="text-[10px]"].material-symbols-outlined,
+  1768→    .material-symbols-outlined[class*="text-[10px]"] {
+  1769→      font-size: 12px !important;
+  1770→      line-height: 1 !important;
+  1771→    }
+  1772→    [class*="text-[11px]"].material-symbols-outlined,
+  1773→    .material-symbols-outlined[class*="text-[11px]"] {
+  1774→      font-size: 13px !important;
+  1775→      line-height: 1 !important;
+  1776→    }
+  1777→    [class*="text-[12px]"].material-symbols-outlined,
+  1778→    .material-symbols-outlined[class*="text-[12px]"] {
+  1779→      font-size: 14px !important;
+  1780→      line-height: 1 !important;
+  1781→    }
+  1782→  }
+  1783→  ::-webkit-scrollbar { display: none; }
+  1784→
+  1785→  /* پیمایش نرم و جبران ارتفاع هدر ثابت (۷۶px) هنگام پرش به لنگرها.
+  1786→     بدون این مقدار، عنوان‌های بخش‌های مقاله زیر هدر پنهان می‌شدند. */
+  1787→  html { scroll-behavior: smooth; }
+  1788→  [id] { scroll-margin-top: 96px; }
+  1789→  @media (prefers-reduced-motion: reduce) {
+  1790→    html { scroll-behavior: auto; }
+  1791→  }
+  1792→
+  1793→  /* Focus ring — gold accent */
+  1794→  a:focus-visible, button:focus-visible, select:focus-visible,
+  1795→  input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  1796→    outline: 2px solid #C9A84C;
+  1797→    outline-offset: 2px;
+  1798→    border-radius: .5rem;
+  1799→  }
+  1800→
+  1801→  /* پنل‌های بازشو (details/summary) در کارتابل و گردش کار: مثلث
+  1802→     پیش‌فرض مرورگر باید حذف شود. کلاس list-none فقط در فایرفاکس و
+  1803→     کروم کافی است؛ سافاری به شبه‌عنصر وب‌کیت نیاز دارد. */
+  1804→  summary { list-style: none; cursor: pointer; }
+  1805→  summary::-webkit-details-marker { display: none; }
+  1806→  summary::marker { content: ''; }
+  1807→  html.dark a:focus-visible, html.dark button:focus-visible,
+  1808→  html.dark select:focus-visible, html.dark input:focus-visible,
+  1809→  html.dark textarea:focus-visible, html.dark [tabindex]:focus-visible {
+  1810→    outline-color: #1E1E1E;
+  1811→  }
+  1812→
+  1813→  @keyframes marquee { 0% { transform: translateX(0%); } 100% { transform: translateX(50%); } }
+  1814→  .animate-marquee { display: flex; width: max-content; animation: marquee 32s linear infinite; }
+  1815→  .animate-marquee:hover { animation-play-state: paused; }
+  1816→
+  1817→  /* Dark mode — intentionally overrides the existing Tailwind utility palette so
+  1818→     existing pages do not need to be rewritten one by one. */
+  1819→  html.dark body {
+  1820→    background:
+  1821→      radial-gradient(circle at 12% 6%, rgba(201,168,106,.07), transparent 30rem),
+  1822→      radial-gradient(circle at 88% 18%, rgba(45,104,77,.16), transparent 32rem),
+  1823→      linear-gradient(160deg, #C9A84C 0%, #C9A84C 50%, #C9A84C 100%) !important;
+  1824→    background-attachment: fixed !important;
+  1825→    color: #F2F0EB !important;
+  1826→  }
+  1827→  html.dark main { background: transparent !important; color: #F2F0EB !important; }
+  1828→  html.dark [class*="bg-[#C9A84C]"], html.dark [class*="bg-[#C9A84C]"], html.dark [class*="bg-[#C9A84C]"] { background-color: #C9A84C !important; }
+  1829→  html.dark [class*="bg-[#C9A84C]"] { background-color: #8A7238 !important; }
+  1830→  html.dark [class*="bg-[#2A1518]"], html.dark [class*="bg-[#2A1518]"] { background-color: #C0454A !important; }
+  1831→  html.dark [class*="bg-[#14261C]"] { background-color: #C9A84C !important; }
+  1832→  html.dark [class*="bg-[#1E1E1E]"], html.dark [class*="bg-[#1E1E1E]"], html.dark [class*="bg-[#1A1A1A]"] { background-color: #C9A84C !important; }
+  1833→  html.dark [class*="bg-[#1E1E1E]"] { background-color: #C9A84C !important; }
+  1834→  html.dark header { background: rgba(16,23,20,.94) !important; border-color: rgba(160,184,169,.28) !important; }
+  1835→  html.dark header .group > span:first-child { background: #F2F0EB !important; border-color: #1E1E1E !important; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.28) !important; }
+  1836→  html.dark [class*="bg-[#1A1A1A]"], html.dark [class*="bg-[#1A1A1A]"], html.dark [class*="bg-[#1A1A1A]"] { background-color: #C9A84C !important; }
+  1837→  html.dark [class*="bg-[#1A1A1A]"], html.dark [class*="bg-[#1E1E1E]"], html.dark [class*="bg-[#1E1E1E]"] { background-color: #C9A84C !important; }
+  1838→  html.dark [class*="bg-[#1A1A1A]"] { background-color: #C9A84C !important; }
+  1839→  html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#C9A84C]"] { color: #F2F0EB !important; }
+  1840→  html.dark [class*="text-[#E8E4DC]"], html.dark [class*="text-[#E8E4DC]"], html.dark [class*="text-[#8A8A7A]"] { color: #1E1E1E !important; }
+  1841→  html.dark [class*="text-[#C9A84C]"] { color: #F2F0EB !important; }
+  1842→  html.dark [class*="text-[#C9A84C]"] { color: #F2F0EB !important; }
+  1843→  html.dark [class*="text-[#E88A8E]"] { color: #2A1518 !important; }
+  1844→  html.dark [class*="text-[#C9A84C]"] { color: #C9A84C !important; }
+  1845→
+  1846→  /* ── توکن‌های روشنی که در دارک‌مود جا مانده بودند ──
+  1847→     این رنگ‌ها فقط در چند قالب خاص استفاده می‌شوند (چیپ آماری، کارت
+  1848→     ماشین، هشدارها) و در فهرست بالا نبودند؛ نتیجه این بود که در
+  1849→     دارک‌مود پس‌زمینه روشن می‌ماند ولی متن آن با قواعد بالا روشن
+  1850→     می‌شد → متن ناخوانا. اکنون هر دو سمت با هم هماهنگ می‌شوند. */
+  1851→  html.dark [class*="bg-[#C9A84C]"], html.dark [class*="bg-[#C9A84C]"] { background-color: #8A7238 !important; }
+  1852→  html.dark [class*="bg-[#1A1F26]"] { background-color: #C9A84C !important; }
+  1853→  html.dark [class*="bg-[#1A1A1A]"], html.dark [class*="bg-[#1A1A1A]"], html.dark [class*="bg-[#1E1E1E]"] { background-color: #C9A84C !important; }
+  1854→  html.dark [class*="bg-[#1A1A1A]"] { background-color: #C9A84C !important; }
+  1855→  html.dark [class*="bg-[#2A1518]"] { background-color: #C0454A !important; }
+  1856→  html.dark [class*="bg-[#1E1E1E]"], html.dark [class*="bg-[#1E1E1E]"] { background-color: #C9A84C !important; }
+  1857→
+  1858→  html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#C9A84C]"],
+  1859→  html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#C9A84C]"] { color: #C9A84C !important; }
+  1860→  html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#8A8A7A]"] { color: #1E1E1E !important; }
+  1861→  html.dark [class*="text-[#C9A84C]"] { color: #1E1E1E !important; }
+  1862→  html.dark [class*="text-[#E88A8E]"], html.dark [class*="text-[#E88A8E]"] { color: #2A1518 !important; }
+  1863→  html.dark [class*="text-[#C9A84C]"] { color: #F2F0EB !important; }
+  1864→  html.dark [class*="text-[#C9A84C]"] { color: #C9A84C !important; }
+  1865→  html.dark [class*="text-[#C9A84C]"], html.dark [class*="text-[#E8E4DC]"] { color: #1E1E1E !important; }
+  1866→  html.dark [class*="text-[#8A8A7A]"] { color: #1E1E1E !important; }
+  1867→  html.dark [class*="border-[#2A2A2A]"] { border-color: #C9A84C !important; }
+  1868→  html.dark input, html.dark textarea, html.dark select { background-color: #C9A84C !important; color: #F2F0EB !important; border-color: #C9A84C !important; }
+  1869→  html.dark input::placeholder, html.dark textarea::placeholder { color: #252525 !important; }
+  1870→  html.dark .saved-address-banner { background: #C9A84C !important; border-color: #C9A84C !important; color: #F2F0EB !important; }
+  1871→  html.dark .new-address-banner { background: #C9A84C !important; border-color: #C9A84C !important; color: #1E1E1E !important; }
+  1872→  html.dark .choice-card, html.dark .toggle-card { background: #C9A84C !important; border-color: #C9A84C !important; }
+  1873→  html.dark .choice-card.selected { background: #C9A84C !important; border-color: #252525 !important; }
+  1874→  html.dark .cost-row { border-color: #C9A84C !important; }
+  1875→  html.dark .step-pill.muted { background: #C9A84C !important; color: #1E1E1E !important; }
+  1876→  /* Global select fix: remove the native RTL arrow from sitting on top of the text.
+  1877→     A single custom arrow is placed in the free side of the control. */
+  1878→  html select {
+  1879→    -webkit-appearance: none !important;
+  1880→    -moz-appearance: none !important;
+  1881→    appearance: none !important;
+  1882→  }
+  1883→  html[dir="rtl"] select {
+  1884→    padding-left: 2.7rem !important;
+  1885→    padding-right: .85rem !important;
+  1886→    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23194230' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  1887→    background-repeat: no-repeat !important;
+  1888→    background-position: left .8rem center !important;
+  1889→    background-size: 1rem !important;
+  1890→  }
+  1891→  html[dir="ltr"] select {
+  1892→    padding-right: 2.7rem !important;
+  1893→    padding-left: .85rem !important;
+  1894→    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23194230' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  1895→    background-repeat: no-repeat !important;
+  1896→    background-position: right .8rem center !important;
+  1897→    background-size: 1rem !important;
+  1898→  }
+  1899→  html select::-ms-expand { display: none !important; }
+  1900→  html.dark select {
+  1901→    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23DCE9DF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  1902→  }
+  1903→  html.dark select option {
+  1904→    background: #C9A84C !important;
+  1905→    color: #F2F0EB !important;
+  1906→  }
+  1907→  /* Readability pass for dark mode: keep muted text readable without changing the
+  1908→     semantic colors of errors/success states. */
+  1909→  html.dark p, html.dark label, html.dark small, html.dark figcaption,
+  1910→  html.dark dt, html.dark dd, html.dark li {
+  1911→    color: #F2F0EB;
+  1912→  }
+  1913→  html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6 {
+  1914→    color: #F2F0EB;
+  1915→  }
+  1916→  /* ⚠️ لینک‌های بدون کلاس رنگ در حالت تاریک روشن می‌شوند، اما نباید
+  1917→     روی عناصری که خودشان کلاس ظاهری دارند (دکمه، چیپ، کاشی) اثر بگذارند.
+  1918→     دلیلش specificity است: `html.dark a:not([class*="text-"])` وزن
+  1919→     (0,2,2) دارد و `html.dark .btn-primary` وزن (0,2,1)؛ پس رنگ لینک
+  1920→     بر رنگ دکمه غلبه می‌کرد و متن دکمهٔ روشن در حالت تاریک ناخوانا
+  1921→     می‌شد. با استثنا کردن این کلاس‌ها، هر کامپوننت رنگ خودش را نگه
+  1922→     می‌دارد. */
+  1923→  html.dark a:not([class*="text-"]):not(.btn):not(.chip):not(.tile):not(.card):not(.kicker) {
+  1924→    color: #1E1E1E;
+  1925→  }
+  1926→  html.dark .text-\[\#252525\], html.dark .text-\[\#1E1E1E\],
+  1927→  html.dark .text-\[\#252525\], html.dark .text-\[\#C9A84C\] {
+  1928→    color: #1E1E1E !important;
+  1929→  }
+  1930→  html.dark .text-\[\#C9A84C\], html.dark .text-\[\#C9A84C\] {
+  1931→    color: #F2F0EB !important;
+  1932→  }
+  1933→  html.dark main::before { opacity: .18; }
+  1934→
+  1935→  /* ══════════════════════════════════════════════════════════════
+  1936→     لایهٔ طراحی مشترک (Design System)
+  1937→     کلاس‌های زیر در همهٔ صفحه‌ها قابل استفاده‌اند تا ظاهر سایت
+  1938→     یکدست باشد و هر صفحه دکمه/کارت خودش را از صفر نسازد.
+  1939→     ══════════════════════════════════════════════════════════════ */
+  1940→
+  1941→  /* برچسب کوچک بالای عنوان بخش‌ها — Minimal Luxury */
+  1942→  .kicker {
+  1943→    display: inline-flex;
+  1944→    align-items: center;
+  1945→    gap: .5rem;
+  1946→    padding: .3rem .8rem;
+  1947→    border-radius: 999px;
+  1948→    background: rgba(201,168,76,.1);
+  1949→    border: 1px solid rgba(201,168,76,.3);
+  1950→    color: #C9A84C;
+  1951→    font-size: .75rem;
+  1952→    font-weight: 800;
+  1953→    letter-spacing: .04em;
+  1954→  }
+  1955→
+  1956→  /* کارت پایه */
+  1957→  .card {
+  1958→    background: #1A1A1A;
+  1959→    border: 1px solid #2A2A2A;
+  1960→    border-radius: 1.25rem;
+  1961→    box-shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.45);
+  1962→    transition: transform .28s cubic-bezier(.22,1,.36,1),
+  1963→                box-shadow .28s ease,
+  1964→                border-color .28s ease;
+  1965→  }
+  1966→  .card-hover:hover {
+  1967→    transform: translateY(-4px);
+  1968→    border-color: rgba(201,168,76,.4);
+  1969→    box-shadow: 0 4px 12px rgba(0,0,0,.5), 0 20px 48px rgba(0,0,0,.55), 0 0 0 1px rgba(201,168,76,.2);
+  1970→  }
+  1971→
+  1972→  /* دکمه‌ها */
+  1973→  .btn {
+  1974→    display: inline-flex;
+  1975→    align-items: center;
+  1976→    justify-content: center;
+  1977→    gap: .5rem;
+  1978→    padding: .75rem 1.4rem;
+  1979→    border-radius: .85rem;
+  1980→    font-size: .9375rem;
+  1981→    font-weight: 800;
+  1982→    line-height: 1.2;
+  1983→    cursor: pointer;
+  1984→    transition: transform .18s ease, box-shadow .18s ease,
+  1985→                background-color .18s ease, color .18s ease, border-color .18s ease;
+  1986→  }
+  1987→  .btn:active { transform: translateY(1px) scale(.99); }
+  1988→
+  1989→  .btn-primary {
+  1990→    background: #C9A84C;
+  1991→    color: #0A0A0A;
+  1992→    box-shadow: 0 4px 16px rgba(201,168,76,.35);
+  1993→  }
+  1994→  .btn-primary:hover { background: #D4BA6A; box-shadow: 0 8px 24px rgba(201,168,76,.45); }
+  1995→
+  1996→  .btn-ghost {
+  1997→    background: transparent;
+  1998→    color: #C9A84C;
+  1999→    border: 1.5px solid rgba(201,168,76,.4);
+  2000→  }
+
+[showing lines 1-2000 of 35735; use offset=2001 with limit to continue reading]
