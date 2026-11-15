@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { api } from "@/lib/client";
 import { Section, Figure, Money, StatusChip, A, LinkButton, Loading, Empty, Reveal, Stagger, StaggerItem, Counter, LiveBar, BlueprintDraw, TechCorners } from "@/components/site/ui";
+import { LocationBand } from "@/components/site/map";
 import { formatDate } from "@/lib/format";
 import { COURSE_KIND, COURSE_LEVEL } from "@/lib/labels";
 import {
@@ -512,6 +513,11 @@ export function HomePage() {
           </p>
         </div>
       </section>
+
+      {/* ═══ موقعیت کارگاه — نقشهٔ زاهدان ═══ */}
+      <Reveal>
+        <LocationBand />
+      </Reveal>
     </>
   );
 }

@@ -8,7 +8,6 @@ import { usePaletteStore } from "@/store/theme";
 import { useRoute, href, navigate } from "@/lib/router";
 import { BrandMark } from "@/components/site/brand";
 import { A } from "@/components/site/ui";
-import { LocationBand } from "@/components/site/map";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ROLE_TITLES, isStaff } from "@/lib/permissions";
@@ -574,9 +573,6 @@ export function SiteFooter() {
   const SETTINGS = useSettings();
   return (
     <footer className="noise relative mt-auto overflow-hidden border-t border-line bg-surface-2/60 no-print">
-      {/* ── نوار موقعیت مکانی — نقشهٔ زاهدان ── */}
-      <LocationBand />
-
       {/* ── ستون‌های اصلی ── */}
       <div className="relative">
         <div className="stripes-bg absolute inset-0 opacity-60" aria-hidden="true" />

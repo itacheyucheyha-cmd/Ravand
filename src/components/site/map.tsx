@@ -287,7 +287,7 @@ export function DirectionsButtons({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/* ───────────────────────── نوار موقعیت — بالای پابرگ ───────────────────────── */
+/* ───────────────────────── نوار موقعیت — فقط صفحات مرتبط (خانه / تماس) ───────────────────────── */
 export function LocationBand() {
   const FACTS: { icon: typeof Plane; label: string }[] = [
     { icon: Landmark, label: "هم‌جوار دانشگاه سیستان و بلوچستان" },
@@ -295,7 +295,7 @@ export function LocationBand() {
     { icon: Compass, label: "شرق ایران — چهارراه راه‌آهن شرق" },
   ];
   return (
-    <section className="relative border-b border-line" aria-label="موقعیت مکانی کارگاه">
+    <section className="relative border-t border-line" aria-label="موقعیت مکانی کارگاه">
       <div className="contour-bg absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="hero-glow-b -top-24 start-[-80px] h-64 w-64 opacity-50" aria-hidden="true" />
       <div className="container-site relative grid items-center gap-8 py-10 md:py-12 lg:grid-cols-[1fr_1.1fr]">
