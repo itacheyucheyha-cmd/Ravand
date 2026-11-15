@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { PageHead, Section, Field, CodeChip, LinkButton, ErrorBox } from "@/components/site/ui";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api, post } from "@/lib/client";
 import { navigate } from "@/lib/router";
 import { useToast } from "@/hooks/use-toast";
+import { CheckCircle, FileText, Paperclip, Send } from "@/components/site/icons";
 
 type ServicesData = { services: { slug: string; title: string }[] };
 
@@ -48,11 +50,11 @@ const EMPTY_FORM: FormState = {
 };
 
 const FieldsetTitle = ({ n, children }: { n: string; children: string }) => (
-  <legend className="flex items-center gap-3 px-1 md:px-6">
-    <span className="flex h-7 w-7 items-center justify-center rounded-[4px] border border-line bg-surface-2 text-[13px] font-bold text-brand">
+  <legend className="flex items-center gap-3 px-1">
+    <span className="num flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-[14px] font-black text-primary-foreground shadow-md">
       {n}
     </span>
-    <span className="text-[15px] font-bold text-heading">{children}</span>
+    <span className="text-[15.5px] font-extrabold text-heading">{children}</span>
   </legend>
 );
 
@@ -131,19 +133,18 @@ export function RequestPage() {
 
       <Section>
         {services.isError ? (
-          <div className="max-w-3xl">
+          <div className="mx-auto mb-6 max-w-3xl">
             <ErrorBox
               message="فهرست خدمات بارگذاری نشد؛ می‌توانید فرم را بدون انتخاب خدمت بفرستید."
               retry={() => services.refetch()}
             />
-            <div className="mt-6" />
           </div>
         ) : null}
 
         <form onSubmit={submit} noValidate className="mx-auto max-w-3xl">
-          <div className="rounded-[4px] border border-line bg-card">
+          <div className="card-base overflow-hidden shadow-md">
             {/* ── الف) اطلاعات تماس ── */}
-            <fieldset className="space-y-5 p-4 md:p-6" disabled={pending}>
+            <fieldset className="space-y-5 p-5 md:p-7" disabled={pending}>
               <FieldsetTitle n={"۱"}>اطلاعات تماس</FieldsetTitle>
               <div className="grid gap-5 md:grid-cols-2">
                 <Field label="نام و نام خانوادگی" required error={errors.contactName}>
@@ -151,7 +152,7 @@ export function RequestPage() {
                     value={form.contactName}
                     onChange={(e) => set("contactName")(e.target.value)}
                     placeholder="مثلاً: علی رضایی"
-                    className="h-11"
+                    className="h-11 rounded-xl"
                     autoComplete="name"
                   />
                 </Field>
@@ -162,7 +163,7 @@ export function RequestPage() {
                     placeholder="09xxxxxxxxx"
                     inputMode="tel"
                     dir="ltr"
-                    className="h-11 text-start"
+                    className="h-11 rounded-xl text-start"
                     autoComplete="tel"
                   />
                 </Field>
@@ -173,7 +174,7 @@ export function RequestPage() {
                     onChange={(e) => set("email")(e.target.value)}
                     placeholder="name@example.ir"
                     dir="ltr"
-                    className="h-11 text-start"
+                    className="h-11 rounded-xl text-start"
                     autoComplete="email"
                   />
                 </Field>
@@ -182,7 +183,7 @@ export function RequestPage() {
                     value={form.companyName}
                     onChange={(e) => set("companyName")(e.target.value)}
                     placeholder="اختیاری"
-                    className="h-11"
+                    className="h-11 rounded-xl"
                     autoComplete="organization"
                   />
                 </Field>
@@ -190,8 +191,8 @@ export function RequestPage() {
             </fieldset>
 
             {/* ── ب) مشخصات قطعه ── */}
-            <fieldset className="divide-y divide-line" disabled={pending}>
-              <div className="space-y-5 p-4 md:p-6">
+            <fieldset className="divide-y divide-line border-t border-line" disabled={pending}>
+              <div className="space-y-5 p-5 md:p-7">
                 <FieldsetTitle n={"۲"}>مشخصات قطعه</FieldsetTitle>
                 <div className="grid gap-5 md:grid-cols-2">
                   <Field label="عنوان قطعه یا نیاز" required error={errors.title}>
@@ -199,12 +200,12 @@ export function RequestPage() {
                       value={form.title}
                       onChange={(e) => set("title")(e.target.value)}
                       placeholder="مثلاً: فلنج شفت پمپ"
-                      className="h-11"
+                      className="h-11 rounded-xl"
                     />
                   </Field>
                   <Field label="خدمت موردنیاز">
                     <Select value={form.serviceSlug} onValueChange={set("serviceSlug")}>
-                      <SelectTrigger className="h-11 w-full">
+                      <SelectTrigger className="h-11 w-full rounded-xl">
                         <SelectValue placeholder="انتخاب خدمت (اختیاری)" />
                       </SelectTrigger>
                       <SelectContent>
@@ -224,7 +225,7 @@ export function RequestPage() {
                     onChange={(e) => set("problem")(e.target.value)}
                     placeholder="مثلاً: ساخت ۵ عدد فلنج از آلومینیوم ۷۰۷۵ با تلرانس ±۰٫۰۵"
                     rows={4}
-                    className="min-h-24"
+                    className="min-h-24 rounded-xl"
                   />
                 </Field>
 
@@ -234,7 +235,7 @@ export function RequestPage() {
                       value={form.material}
                       onChange={(e) => set("material")(e.target.value)}
                       placeholder="مثلاً: آلومینیوم ۷۰۷۵"
-                      className="h-11"
+                      className="h-11 rounded-xl"
                     />
                   </Field>
                   <Field label="ابعاد قطعه">
@@ -242,7 +243,7 @@ export function RequestPage() {
                       value={form.dimensions}
                       onChange={(e) => set("dimensions")(e.target.value)}
                       placeholder="مثلاً: ۱۲۰×۸۰×۲۰ میلیمتر"
-                      className="h-11"
+                      className="h-11 rounded-xl"
                     />
                   </Field>
                   <Field label="تلرانس">
@@ -250,7 +251,7 @@ export function RequestPage() {
                       value={form.tolerance}
                       onChange={(e) => set("tolerance")(e.target.value)}
                       placeholder="مثلاً: ±۰٫۰۵ میلیمتر"
-                      className="h-11"
+                      className="h-11 rounded-xl"
                     />
                   </Field>
                   <Field label="تعداد">
@@ -261,7 +262,7 @@ export function RequestPage() {
                       onChange={(e) => set("quantity")(e.target.value)}
                       placeholder="مثلاً: ۵"
                       dir="ltr"
-                      className="h-11 text-start"
+                      className="h-11 rounded-xl text-start"
                     />
                   </Field>
                   <Field label="مهلت تحویل">
@@ -270,7 +271,7 @@ export function RequestPage() {
                       value={form.deadline}
                       onChange={(e) => set("deadline")(e.target.value)}
                       dir="ltr"
-                      className="h-11 text-start"
+                      className="h-11 rounded-xl text-start"
                     />
                   </Field>
                   <Field label="بودجهٔ حدودی" hint="تومان — اختیاری">
@@ -281,7 +282,7 @@ export function RequestPage() {
                       onChange={(e) => set("budgetEstimate")(e.target.value)}
                       placeholder="50000000"
                       dir="ltr"
-                      className="h-11 text-start"
+                      className="h-11 rounded-xl text-start"
                     />
                   </Field>
                 </div>
@@ -292,25 +293,37 @@ export function RequestPage() {
                     onChange={(e) => set("notes")(e.target.value)}
                     placeholder="هر نکته‌ای که کارشناس باید بداند — مثلاً شرایط بازرسی یا بسته‌بندی."
                     rows={3}
-                    className="min-h-20"
+                    className="min-h-20 rounded-xl"
                   />
                 </Field>
               </div>
 
               {/* ── یادداشت فایل‌های فنی ── */}
-              <div className="p-4 md:p-6">
-                <p className="rounded-[4px] border border-dashed border-line-strong bg-surface-2/50 px-4 py-3 text-[13px] leading-[1.9] text-muted-foreground">
-                  فایل‌های فنی (STEP، STL، DWG یا PDF) را می‌توانید پس از تماس اولیه ارسال کنید یا به
-                  <span className="font-mono text-[12px] text-foreground" dir="ltr"> info@ravandfablab.ir </span>
-                  ایمیل کنید.
-                </p>
+              <div className="p-5 md:p-7">
+                <div className="group flex items-start gap-4 rounded-2xl border border-dashed border-line-strong bg-surface-2/40 px-5 py-6 transition-colors hover:border-brand">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-subtle text-brand">
+                    <FileText size={22} />
+                  </span>
+                  <div>
+                    <p className="flex items-center gap-2 text-[13.5px] font-extrabold text-heading">
+                      فایل‌های فنی قطعه
+                      <Paperclip size={14} className="text-brand" />
+                    </p>
+                    <p className="mt-1.5 text-[13px] leading-[1.95] text-muted-foreground">
+                      فایل‌های فنی (STEP، STL، DWG یا PDF) را می‌توانید پس از تماس اولیه ارسال کنید یا به
+                      <span className="font-mono text-[12px] text-foreground" dir="ltr"> info@ravandfablab.ir </span>
+                      ایمیل کنید.
+                    </p>
+                  </div>
+                </div>
               </div>
             </fieldset>
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Button type="submit" disabled={pending} className="h-11 w-full px-6 text-[14px] font-bold sm:w-auto">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button type="submit" disabled={pending} className="btn-primary h-12 w-full px-8 text-[14.5px] sm:w-auto">
               {pending ? "در حال ثبت…" : "ثبت درخواست ساخت"}
+              {!pending && <Send size={16} />}
             </Button>
             <p className="flex items-center text-[12.5px] leading-6 text-muted-foreground sm:ps-2">
               پس از ثبت، یک کد پیگیری می‌گیرید و همهٔ مراحل با همان کد قابل دنبال‌کردن است.
@@ -331,12 +344,24 @@ export function RequestSuccessPage({ code }: { code: string }) {
   return (
     <Section>
       <div className="mx-auto max-w-xl">
-        <div className="rounded-[4px] border border-line bg-card p-6 text-center md:p-10">
-          <p className="kicker justify-center">ثبت شد</p>
-          <h1 className="mt-3 text-[22px] font-bold text-heading">درخواست شما ثبت شد</h1>
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="card-base p-6 text-center shadow-md md:p-10"
+        >
+          <motion.span
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 16 }}
+            className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-ok/25 bg-ok-subtle text-ok shadow-md"
+          >
+            <CheckCircle size={40} />
+          </motion.span>
+          <h1 className="mt-5 text-[22px] font-black text-heading">درخواست شما ثبت شد</h1>
           <p className="mt-2 text-[13.5px] text-muted-foreground">کد پیگیری درخواست شما:</p>
           <div className="mt-3 flex justify-center">
-            <span className="code-chip px-4 py-2 text-[18px] font-bold">{code}</span>
+            <CodeChip code={code} className="px-4 py-2 text-[18px] font-bold" />
           </div>
           <p className="mt-3 text-[12.5px] leading-6 text-muted-foreground">
             این کد را نگه دارید؛ با آن می‌توانید وضعیت درخواست را بدون ورود به حساب دنبال کنید.
@@ -345,11 +370,11 @@ export function RequestSuccessPage({ code }: { code: string }) {
           <ol className="mt-8 space-y-4 border-t border-line pt-8 text-start">
             {steps.map(([n, title, desc]) => (
               <li key={n} className="flex gap-4">
-                <span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-line bg-surface-2 text-[13px] font-bold text-brand">
+                <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-[14px] font-black text-primary-foreground shadow-sm">
                   {n}
                 </span>
                 <div>
-                  <p className="text-[14px] font-bold text-heading">{title}</p>
+                  <p className="text-[14px] font-extrabold text-heading">{title}</p>
                   <p className="mt-1 text-[12.5px] leading-6 text-muted-foreground">{desc}</p>
                 </div>
               </li>
@@ -357,10 +382,10 @@ export function RequestSuccessPage({ code }: { code: string }) {
           </ol>
 
           <div className="mt-8 flex flex-col justify-center gap-3 border-t border-line pt-8 sm:flex-row">
-            <LinkButton to={`/track/${code}`} className="sm:w-auto">پیگیری این درخواست</LinkButton>
-            <LinkButton to="/" variant="outline" className="sm:w-auto">صفحهٔ اصلی</LinkButton>
+            <LinkButton to={`/track/${code}`} className="!min-h-12 px-7 sm:w-auto">پیگیری این درخواست</LinkButton>
+            <LinkButton to="/" variant="outline" className="!min-h-12 px-7 sm:w-auto">صفحهٔ اصلی</LinkButton>
           </div>
-        </div>
+        </motion.div>
 
         <p className="mt-4 text-center text-[12px] text-muted-foreground">
           عجله دارید؟ با شمارهٔ

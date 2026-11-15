@@ -1,0 +1,562 @@
+   441→          <div className="space-y-4">
+   442→            <Field label="پرسنل مقصد" required>
+   443→              <Select value={handoffTo} onValueChange={setHandoffTo}>
+   444→                <SelectTrigger className="h-11 w-full">
+   445→                  <SelectValue placeholder="انتخاب همکار" />
+   446→                </SelectTrigger>
+   447→                <SelectContent>
+   448→                  {staff.filter((s) => s.id !== myId).map((s) => (
+   449→                    <SelectItem key={s.id} value={s.id}>
+   450→                      {s.fullName} — {ROLE_TITLES[s.role] ?? s.role}
+   451→                    </SelectItem>
+   452→                  ))}
+   453→                </SelectContent>
+   454→              </Select>
+   455→            </Field>
+   456→            <Field label="یادداشت ارجاع" hint="اختیاری — دلیل یا توضیح ارجاع.">
+   457→              <Input value={handoffNote} onChange={(e) => setHandoffNote(e.target.value)} placeholder="مثلاً: بررسی DFM نیازمند تخصص ساخت است." className="h-11 rounded-xl" />
+   458→            </Field>
+   459→          </div>
+   460→          <div className="mt-5 flex justify-start gap-3">
+   461→            <Button
+   462→              disabled={!handoffTo || pending === "handoff"}
+   463→              onClick={() => void run({ action: "handoff", assigneeId: handoffTo, note: handoffNote.trim() }, "handoff")}
+   464→              className="btn-primary font-bold"
+   465→            >
+   466→              {pending === "handoff" ? "در حال ارجاع…" : "ارجاع"}
+   467→            </Button>
+   468→            <Button variant="outline" onClick={() => setHandoffOpen(false)} className="font-bold">انصراف</Button>
+   469→          </div>
+   470→        </DialogContent>
+   471→      </Dialog>
+   472→    </article>
+   473→  );
+   474→}
+   475→
+   476→export function InboxPage() {
+   477→  const [scope, setScope] = useState<"mine" | "all">("mine");
+   478→  const queryClient = useQueryClient();
+   479→  const g = useStaffGuard();
+   480→
+   481→  const { data, isLoading, isError, error, refetch } = useQuery({
+   482→    queryKey: ["inbox", scope],
+   483→    queryFn: () => api<{ items: WorkItem[]; staff: StaffMember[] }>(`/api/console/inbox?scope=${scope}`),
+   484→    enabled: g.state === "ok",
+   485→  });
+   486→
+   487→  const refresh = () => {
+   488→    void refetch();
+   489→    void queryClient.invalidateQueries({ queryKey: ["inbox"] });
+   490→    void queryClient.invalidateQueries({ queryKey: ["console"] });
+   491→  };
+   492→
+   493→  return (
+   494→    <>
+   495→      <PageHead kicker="کنسول مدیریت" title="کارتابل" lead="کارهای باز روی میز شما و صف عمومی کارگاه. کار را بردارید، نتیجه را ثبت کنید یا به همکار ارجاع دهید." />
+   496→      <Guarded>
+   497→        <Section className="pt-8">
+   498→          <ScopeToggle
+   499→            value={scope}
+   500→            onChange={(v) => setScope(v as "mine" | "all")}
+   501→            options={[["mine", "میز من"], ["all", "صف عمومی"]]}
+   502→          />
+   503→
+   504→          {isLoading ? (
+   505→            <Loading />
+   506→          ) : isError ? (
+   507→            <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری کارتابل."} retry={() => refetch()} />
+   508→          ) : !data || data.items.length === 0 ? (
+   509→            <Empty
+   510→              title={scope === "mine" ? "میز شما خالی است" : "صف عمومی خالی است"}
+   511→              sub={scope === "mine" ? "کارهای جدید را از صف عمومی بردارید." : "کار بازی در انتظار رسیدگی نیست."}
+   512→            />
+   513→          ) : (
+   514→            <div className="grid gap-4 lg:grid-cols-2">
+   515→              {data.items.map((item) => (
+   516→                <InboxCard
+   517→                  key={item.id}
+   518→                  item={item}
+   519→                  staff={data.staff}
+   520→                  myId={g.state === "ok" ? g.user.id : ""}
+   521→                  onDone={refresh}
+   522→                />
+   523→              ))}
+   524→            </div>
+   525→          )}
+   526→        </Section>
+   527→      </Guarded>
+   528→    </>
+   529→  );
+   530→}
+   531→
+   532→/* ───────────────────────── فهرست درخواست‌ها ───────────────────────── */
+   533→
+   534→type RequestRow = {
+   535→  code: string; title: string; stage: string; createdAt: string; deadline: string | null;
+   536→  contactName: string; companyName: string; quantity: number; material: string;
+   537→  service: { title: string } | null;
+   538→  customer: { displayName: string; companyName: string } | null;
+   539→  workItems: { code: string; title: string; status: string; assignee: { fullName: string } | null }[];
+   540→};
+   541→
+   542→export function ConsoleRequestsPage() {
+   543→  const [scope, setScope] = useState<"assigned" | "all">("assigned");
+   544→  const [stage, setStage] = useState("ALL");
+   545→  const g = useStaffGuard();
+   546→
+   547→  const { data, isLoading, isError, error, refetch } = useQuery({
+   548→    queryKey: ["console-requests", scope, stage],
+   549→    queryFn: () =>
+   550→      api<{ items: RequestRow[]; counts: Record<string, number>; scope: string }>(
+   551→        `/api/console/requests?scope=${scope}${stage !== "ALL" ? `&stage=${stage}` : ""}`,
+   552→      ),
+   553→    enabled: g.state === "ok",
+   554→  });
+   555→
+   556→  const stageChips = ["ALL", ...REQUEST_STAGE_ORDER, "LOST", "ON_HOLD"];
+   557→
+   558→  return (
+   559→    <>
+   560→      <PageHead kicker="کنسول مدیریت" title="درخواست‌های ساخت" lead="فهرست درخواست‌های رسیده از فرم سایت؛ با فیلتر مرحله و مسئول پیگیری." />
+   561→      <Guarded>
+   562→        <Section className="pt-8">
+   563→          <div className="space-y-5">
+   564→            <ScopeToggle
+   565→              value={scope}
+   566→              onChange={(v) => setScope(v as "assigned" | "all")}
+   567→              options={[["assigned", "درخواست‌های من"], ["all", "همهٔ درخواست‌ها"]]}
+   568→            />
+   569→
+   570→            {/* فیلتر مرحله */}
+   571→            <div className="flex flex-wrap gap-2">
+   572→              {stageChips.map((k) => {
+   573→                const count = k === "ALL" ? Object.values(data?.counts ?? {}).reduce((s, n) => s + n, 0) : (data?.counts[k] ?? 0);
+   574→                const active = stage === k;
+   575→                return (
+   576→                  <button
+   577→                    key={k}
+   578→                    type="button"
+   579→                    onClick={() => setStage(k)}
+   580→                    className={`chip transition-colors ${
+   581→                      active ? "border-brand bg-brand-subtle text-brand" : "hover:border-line-strong hover:text-foreground"
+   582→                    }`}
+   583→                  >
+   584→                    {k === "ALL" ? "همه" : REQUEST_STAGES[k]}
+   585→                    <span className={`num font-bold ${active ? "text-brand" : "text-foreground"}`}>{fa(count)}</span>
+   586→                  </button>
+   587→                );
+   588→              })}
+   589→            </div>
+   590→
+   591→            {isLoading ? (
+   592→              <Loading />
+   593→            ) : isError ? (
+   594→              <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری درخواست‌ها."} retry={() => refetch()} />
+   595→            ) : !data || data.items.length === 0 ? (
+   596→              <Empty title="درخواستی در این نما نیست" sub="فیلتر مرحله یا دامنه را تغییر دهید." />
+   597→            ) : (
+   598→              <div className="card-base overflow-x-auto">
+   599→                <table className="data-table min-w-[820px]">
+   600→                  <thead>
+   601→                    <tr>
+   602→                      <th>کد</th>
+   603→                      <th className="text-start">عنوان</th>
+   604→                      <th className="text-start">متقاضی</th>
+   605→                      <th className="text-start">خدمت</th>
+   606→                      <th>مرحله</th>
+   607→                      <th>کارِ باز</th>
+   608→                      <th>تاریخ</th>
+   609→                    </tr>
+   610→                  </thead>
+   611→                  <tbody>
+   612→                    {data.items.map((r) => {
+   613→                      const openItem = r.workItems[0];
+   614→                      return (
+   615→                        <tr key={r.code}>
+   616→                          <td>
+   617→                            <A to={`/console/requests/${r.code}`} className="link-accent">
+   618→                              <CodeChip code={r.code} />
+   619→                            </A>
+   620→                          </td>
+   621→                          <td className="max-w-64">
+   622→                            <A to={`/console/requests/${r.code}`} className="line-clamp-1 font-bold text-heading hover:text-brand">
+   623→                              {r.title}
+   624→                            </A>
+   625→                          </td>
+   626→                          <td>
+   627→                            <span className="block">{r.contactName}</span>
+   628→                            {(r.companyName || r.customer?.companyName) && (
+   629→                              <span className="block text-[11.5px] text-muted-foreground">{r.companyName || r.customer?.companyName}</span>
+   630→                            )}
+   631→                          </td>
+   632→                          <td className="max-w-44"><span className="line-clamp-1 text-muted-foreground">{r.service?.title ?? "—"}</span></td>
+   633→                          <td><StatusChip value={r.stage} kind="request" /></td>
+   634→                          <td>
+   635→                            {openItem ? (
+   636→                              openItem.assignee?.fullName ? <span className="text-[12.5px]">{openItem.assignee.fullName}</span> : <span className="text-[12.5px] font-bold text-warn">بی‌صاحب</span>
+   637→                            ) : (
+   638→                              <span className="text-[12.5px] text-muted-foreground">—</span>
+   639→                            )}
+   640→                          </td>
+   641→                          <td className="text-muted-foreground">{formatDate(r.createdAt)}</td>
+   642→                        </tr>
+   643→                      );
+   644→                    })}
+   645→                  </tbody>
+   646→                </table>
+   647→              </div>
+   648→            )}
+   649→          </div>
+   650→        </Section>
+   651→      </Guarded>
+   652→    </>
+   653→  );
+   654→}
+   655→
+   656→/* ───────────────────────── جزئیات درخواست ───────────────────────── */
+   657→
+   658→type ConsoleEvent = TrackEvent & {
+   659→  internal: boolean;
+   660→  actor: { fullName: string; role: string } | null;
+   661→};
+   662→
+   663→type RequestDetail = {
+   664→  code: string; title: string; stage: string;
+   665→  contactName: string; companyName: string; email: string; phone: string;
+   666→  problem: string; material: string; dimensions: string; tolerance: string;
+   667→  quantity: number; deadline: string | null; budgetEstimate: number;
+   668→  notes: string; dfmNote: string; lostReason: string;
+   669→  createdAt: string; lastContactAt: string | null;
+   670→  service: { title: string; slug: string } | null;
+   671→  customer: { code: string; displayName: string; companyName: string; kind: string } | null;
+   672→  project: { code: string; title: string; status: string; progressPercent: number } | null;
+   673→  payments: {
+   674→    code: string; amount: number; status: string; milestone: string; description: string;
+   675→    createdAt: string; paidAt: string | null; referenceId: string;
+   676→  }[];
+   677→  workItems: {
+   678→    code: string; title: string; kind: string; stage: string; status: string; priority: string;
+   679→    instructions: string; resultNote: string; openedAt: string; closedAt: string | null;
+   680→    assignee: { id: string; fullName: string; role: string } | null;
+   681→  }[];
+   682→};
+   683→
+   684→export function ConsoleRequestDetailPage({ code }: { code: string }) {
+   685→  const { toast } = useToast();
+   686→  const g = useStaffGuard();
+   687→
+   688→  const { data, isLoading, isError, error, refetch } = useQuery({
+   689→    queryKey: ["console-request", code],
+   690→    queryFn: () => api<{ request: RequestDetail; events: ConsoleEvent[]; staff: StaffMember[] }>(
+   691→      `/api/console/requests/${encodeURIComponent(code)}`,
+   692→    ),
+   693→    enabled: g.state === "ok",
+   694→  });
+   695→
+   696→  // ── فرم‌های اقدام ──
+   697→  const [adv, setAdv] = useState({ toStage: "", note: "", assigneeId: "none", taskTitle: "", priority: "NORMAL" });
+   698→  const [noteText, setNoteText] = useState("");
+   699→  const [quote, setQuote] = useState({ amount: "", validDays: "7", note: "" });
+   700→  const [proj, setProj] = useState({ status: "", progress: "", note: "" });
+   701→  const [pay, setPay] = useState({ amount: "", milestone: "", description: "" });
+   702→  const [pending, setPending] = useState<string | null>(null);
+   703→
+   704→  const runAction = async (action: string, body: Record<string, unknown>, okTitle: string) => {
+   705→    if (pending) return;
+   706→    setPending(action);
+   707→    try {
+   708→      const res = await post<{ ok: boolean; paymentCode?: string }>(`/api/console/requests/${encodeURIComponent(code)}/action`, {
+   709→        action,
+   710→        ...body,
+   711→      });
+   712→      toast({ title: res.paymentCode ? `${okTitle} ${res.paymentCode}` : okTitle });
+   713→      await refetch();
+   714→      return true;
+   715→    } catch (err) {
+   716→      toast({ title: "عملیات ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+   717→      return false;
+   718→    } finally {
+   719→      setPending(null);
+   720→    }
+   721→  };
+   722→
+   723→  if (g.state === "loading") return <Loading />;
+   724→  if (g.state === "login") return <LoginRequired />;
+   725→  if (g.state === "noaccess") return <NoAccess />;
+   726→  if (isLoading) return <Loading />;
+   727→  if (isError || !data) {
+   728→    return (
+   729→      <Section>
+   730→        <div className="mx-auto max-w-2xl">
+   731→          <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری پرونده."} retry={() => refetch()} />
+   732→          <div className="mt-6 text-center">
+   733→            <LinkButton to="/console/requests" variant="outline">بازگشت به فهرست</LinkButton>
+   734→          </div>
+   735→        </div>
+   736→      </Section>
+   737→    );
+   738→  }
+   739→
+   740→  const r = data.request;
+   741→  const stageOptions = Object.keys(REQUEST_STAGES).filter((k) => k !== r.stage);
+   742→  const projectStatusOptions = Object.keys(PROJECT_STATUS);
+   743→
+   744→  return (
+   745→    <>
+   746→      <PageHead kicker={`پروندهٔ ${r.code}`} title={r.title}>
+   747→        <div className="mt-4 flex flex-wrap items-center gap-2">
+   748→          <StatusChip value={r.stage} kind="request" />
+   749→          <CodeChip code={r.code} />
+   750→          {r.customer && (
+   751→            <A to="/console/requests" className="chip">
+   752→              {r.customer.displayName} · {r.customer.kind === "LEGAL" ? "حقوقی" : "حقیقی"}
+   753→            </A>
+   754→          )}
+   755→        </div>
+   756→      </PageHead>
+   757→
+   758→      <Guarded>
+   759→        <Section className="pt-8">
+   760→          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+   761→            {/* ── ستون اصلی ── */}
+   762→            <div className="space-y-6">
+   763→              {/* مشخصات تماس */}
+   764→              <div className="card-base p-5">
+   765→                <h2 className="text-[15px] font-extrabold text-heading">اطلاعات پرونده</h2>
+   766→                <div className="mt-4">
+   767→                  <SpecTable
+   768→                    rows={[
+   769→                      ["متقاضی", r.contactName],
+   770→                      ["شرکت", r.companyName || undefined],
+   771→                      ["تلفن", r.phone || undefined],
+   772→                      ["ایمیل", r.email || undefined],
+   773→                      ["خدمت", r.service?.title],
+   774→                      ["متریال", r.material],
+   775→                      ["ابعاد", r.dimensions],
+   776→                      ["تلرانس", r.tolerance],
+   777→                      ["تعداد", fa(r.quantity)],
+   778→                      ["بودجهٔ برآوردی", r.budgetEstimate ? formatToman(r.budgetEstimate) : undefined],
+   779→                      ["مهلت تحویل", formatDate(r.deadline)],
+   780→                      ["ثبت", formatDateTime(r.createdAt)],
+   781→                      ["آخرین تماس", r.lastContactAt ? formatDateTime(r.lastContactAt) : "—"],
+   782→                    ]}
+   783→                  />
+   784→                </div>
+   785→              </div>
+   786→
+   787→              {/* شرح نیاز */}
+   788→              <div className="card-base p-5">
+   789→                <h2 className="text-[15px] font-extrabold text-heading">شرح نیاز</h2>
+   790→                <p className="mt-3 whitespace-pre-line text-[13.5px] leading-8 text-foreground">{r.problem || "—"}</p>
+   791→                {r.notes && (
+   792→                  <div className="mt-4 border-t border-line pt-4">
+   793→                    <p className="text-[12.5px] font-bold text-muted-foreground">یادداشت مشتری</p>
+   794→                    <p className="mt-1.5 whitespace-pre-line text-[13px] leading-7 text-foreground">{r.notes}</p>
+   795→                  </div>
+   796→                )}
+   797→                {r.dfmNote && (
+   798→                  <div className="mt-4 border-t border-line pt-4">
+   799→                    <p className="text-[12.5px] font-bold text-muted-foreground">یادداشت DFM</p>
+   800→                    <p className="mt-1.5 whitespace-pre-line text-[13px] leading-7 text-foreground">{r.dfmNote}</p>
+   801→                  </div>
+   802→                )}
+   803→                {r.lostReason && (
+   804→                  <div className="mt-4 rounded-xl border border-err/30 bg-err-subtle px-4 py-3">
+   805→                    <p className="text-[12.5px] font-bold text-err">دلیل از دست رفتن: {r.lostReason}</p>
+   806→                  </div>
+   807→                )}
+   808→              </div>
+   809→
+   810→              {/* پروژهٔ متصل */}
+   811→              {r.project && (
+   812→                <div className="rounded-2xl border border-brand/40 bg-brand-subtle p-5">
+   813→                  <p className="text-[13px] font-bold text-brand">درخواست به پروژهٔ ساخت تبدیل شده است.</p>
+   814→                  <div className="mt-3 flex flex-wrap items-center gap-3">
+   815→                    <span className="text-[14.5px] font-bold text-heading">{r.project.title}</span>
+   816→                    <CodeChip code={r.project.code} />
+   817→                    <StatusChip value={r.project.status} kind="project" />
+   818→                    <span className="num chip">پیشرفت {fa(r.project.progressPercent)}٪</span>
+   819→                  </div>
+   820→                </div>
+   821→              )}
+   822→
+   823→              {/* تب‌های اصلی */}
+   824→              <div>
+   825→                <Tabs defaultValue="events">
+   826→                  <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-2 p-1">
+   827→                    {[
+   828→                      ["events", `گردش کار (${fa(data.events.length)})`],
+   829→                      ["tasks", `کارتابل‌ها (${fa(r.workItems.length)})`],
+   830→                      ["payments", `پرداخت‌ها (${fa(r.payments.length)})`],
+   831→                    ].map(([v, label]) => (
+   832→                      <TabsTrigger
+   833→                        key={v}
+   834→                        value={v}
+   835→                        className="h-9 flex-1 rounded-lg px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+   836→                      >
+   837→                        {label}
+   838→                      </TabsTrigger>
+   839→                    ))}
+   840→                  </TabsList>
+   841→
+   842→                  {/* ── گردش کار ── */}
+   843→                  <TabsContent value="events">
+   844→                    {data.events.length === 0 ? (
+   845→                      <p className="text-[13px] text-muted-foreground">رویدادی ثبت نشده است.</p>
+   846→                    ) : (
+   847→                      <div className="card-base p-5">
+   848→                        <Timeline>
+   849→                          {[...data.events].reverse().map((ev, i) => (
+   850→                            <TimelineItem key={ev.id} accent={i === 0}>
+   851→                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+   852→                                <span className="text-[12px] text-muted-foreground">{formatDateTime(ev.createdAt)}</span>
+   853→                                <span className="chip">{EVENT_KIND[ev.kind] ?? ev.kind}</span>
+   854→                                {ev.internal && <span className="chip bg-surface-3">داخلی</span>}
+   855→                              </div>
+   856→                              {(ev.actorName || ev.actor?.fullName) && (
+   857→                                <p className="mt-1 text-[12.5px] font-bold text-heading">
+   858→                                  {ev.actor?.fullName ?? ev.actorName}
+   859→                                  {(ev.actorRole || ev.actor?.role) && (
+   860→                                    <span className="ms-2 font-normal text-muted-foreground">
+   861→                                      {ROLE_TITLES[ev.actor?.role ?? ev.actorRole] ?? ev.actor?.role ?? ev.actorRole}
+   862→                                    </span>
+   863→                                  )}
+   864→                                </p>
+   865→                              )}
+   866→                              <EventBody ev={ev} />
+   867→                            </TimelineItem>
+   868→                          ))}
+   869→                        </Timeline>
+   870→                      </div>
+   871→                    )}
+   872→                  </TabsContent>
+   873→
+   874→                  {/* ── کارتابل‌ها ── */}
+   875→                  <TabsContent value="tasks">
+   876→                    {r.workItems.length === 0 ? (
+   877→                      <Empty title="کارتابلی ساخته نشده" sub="از پنل اقدامات، با ارجاع به پرسنل، کارتابل بسازید." />
+   878→                    ) : (
+   879→                      <ul className="divide-y divide-line card-base">
+   880→                        {r.workItems.map((w) => (
+   881→                          <li key={w.code} className="p-4 transition-colors hover:bg-surface-2/60">
+   882→                            <div className="flex flex-wrap items-center gap-2">
+   883→                              <CodeChip code={w.code} />
+   884→                              <span className="text-[13.5px] font-bold text-heading">{w.title}</span>
+   885→                              <StatusChip value={w.status} kind="work" />
+   886→                              <StatusChip value={w.priority} kind="priority" />
+   887→                              <span className="chip">{KIND_LABEL[w.kind] ?? w.kind}</span>
+   888→                            </div>
+   889→                            {w.instructions && <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">دستور کار: {w.instructions}</p>}
+   890→                            {w.resultNote && <p className="mt-1.5 text-[12.5px] leading-6 text-ok">نتیجه: {w.resultNote}</p>}
+   891→                            <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-muted-foreground">
+   892→                              <span>مسئول: <span className="font-bold text-foreground">{w.assignee?.fullName ?? "بی‌صاحب"}</span></span>
+   893→                              <span>باز شدن: {formatDateTime(w.openedAt)}</span>
+   894→                              {w.closedAt && <span>بسته شدن: {formatDateTime(w.closedAt)}</span>}
+   895→                            </p>
+   896→                          </li>
+   897→                        ))}
+   898→                      </ul>
+   899→                    )}
+   900→                  </TabsContent>
+   901→
+   902→                  {/* ── پرداخت‌ها ── */}
+   903→                  <TabsContent value="payments">
+   904→                    <div className="space-y-5">
+   905→                      {r.payments.length === 0 ? (
+   906→                        <Empty title="پرداختی ثبت نشده" sub="برای پیش‌پرداخت یا اقساط، از فرم پایین درخواست پرداخت صادر کنید." />
+   907→                      ) : (
+   908→                        <div className="card-base overflow-x-auto">
+   909→                          <table className="data-table min-w-[620px]">
+   910→                            <thead>
+   911→                              <tr>
+   912→                                <th>کد</th>
+   913→                                <th className="text-start">شرح</th>
+   914→                                <th>مبلغ</th>
+   915→                                <th>وضعیت</th>
+   916→                                <th>تاریخ</th>
+   917→                                <th>مرجع</th>
+   918→                              </tr>
+   919→                            </thead>
+   920→                            <tbody>
+   921→                              {r.payments.map((p) => (
+   922→                                <tr key={p.code}>
+   923→                                  <td><CodeChip code={p.code} /></td>
+   924→                                  <td className="max-w-56">{p.milestone || p.description || "—"}</td>
+   925→                                  <td><Money value={p.amount} className="font-bold" /></td>
+   926→                                  <td><StatusChip value={p.status} kind="payment" /></td>
+   927→                                  <td className="text-muted-foreground">{formatDate(p.paidAt ?? p.createdAt)}</td>
+   928→                                  <td>{p.referenceId ? <span className="lnum">{p.referenceId}</span> : "—"}</td>
+   929→                                </tr>
+   930→                              ))}
+   931→                            </tbody>
+   932→                          </table>
+   933→                        </div>
+   934→                      )}
+   935→
+   936→                      {/* صدور درخواست پرداخت */}
+   937→                      <form
+   938→                        onSubmit={(e) => {
+   939→                          e.preventDefault();
+   940→                          if (!pay.amount || Number(pay.amount) < 1000) {
+   941→                            toast({ title: "مبلغ پرداخت را وارد کنید.", description: "حداقل ۱٬۰۰۰ تومان." });
+   942→                            return;
+   943→                          }
+   944→                          void runAction("payment", {
+   945→                            amount: Number(pay.amount),
+   946→                            milestone: pay.milestone.trim() || undefined,
+   947→                            description: pay.description.trim() || undefined,
+   948→                          }, "درخواست پرداخت صادر شد:").then((ok) => {
+   949→                            if (ok) setPay({ amount: "", milestone: "", description: "" });
+   950→                          });
+   951→                        }}
+   952→                        noValidate
+   953→                        className="card-base p-5"
+   954→                      >
+   955→                        <h3 className="text-[14px] font-extrabold text-heading">صدور درخواست پرداخت</h3>
+   956→                        <div className="mt-4 grid gap-4 md:grid-cols-2">
+   957→                          <Field label="مبلغ (تومان)" required hint="حداقل ۱٬۰۰۰ تومان">
+   958→                            <Input
+   959→                              type="number"
+   960→                              min={1000}
+   961→                              value={pay.amount}
+   962→                              onChange={(e) => setPay({ ...pay, amount: e.target.value })}
+   963→                              placeholder="48000000"
+   964→                              dir="ltr"
+   965→                              className="h-11 rounded-xl text-start"
+   966→                            />
+   967→                          </Field>
+   968→                          <Field label="عنوان مرحله">
+   969→                            <Input
+   970→                              value={pay.milestone}
+   971→                              onChange={(e) => setPay({ ...pay, milestone: e.target.value })}
+   972→                              placeholder="مثلاً: پیش‌پرداخت مهندسی"
+   973→                              className="h-11 rounded-xl"
+   974→                            />
+   975→                          </Field>
+   976→                          <div className="md:col-span-2">
+   977→                            <Field label="توضیح">
+   978→                              <Input
+   979→                                value={pay.description}
+   980→                                onChange={(e) => setPay({ ...pay, description: e.target.value })}
+   981→                                placeholder="اختیاری — در صفحهٔ پیگیری مشتری دیده می‌شود."
+   982→                                className="h-11 rounded-xl"
+   983→                              />
+   984→                            </Field>
+   985→                          </div>
+   986→                        </div>
+   987→                        <Button type="submit" disabled={pending === "payment"} className="btn-primary mt-4 h-11 px-6 text-[13.5px] font-bold">
+   988→                          {pending === "payment" ? "در حال صدور…" : "صدور درخواست پرداخت"}
+   989→                        </Button>
+   990→                      </form>
+   991→                    </div>
+   992→                  </TabsContent>
+   993→                </Tabs>
+   994→              </div>
+   995→            </div>
+   996→
+   997→            {/* ── ستون اقدامات ── */}
+   998→            <aside className="space-y-5">
+   999→              {/* جلو بردن مرحله */}
+  1000→              <form
+
+[showing lines 441-1000 of 2029; use offset=1001 with limit to continue reading]

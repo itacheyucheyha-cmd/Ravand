@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PageHead, Section, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A, Field } from "@/components/site/ui";
+import { PageHead, Section, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A, Field, Counter, LiveBar } from "@/components/site/ui";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useApp } from "@/store/app";
 import { formatDate, formatDateTime, formatToman, timeAgo, fileSize } from "@/lib/format";
 import { ROLE_TITLES } from "@/lib/permissions";
+import { Cog, Box, CreditCard, Receipt, Download, Send, UserRound, Truck, PackageSearch } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -45,17 +46,7 @@ type PortalData = {
 };
 
 function ProgressBar({ percent }: { percent: number }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between text-[12px] text-muted-foreground">
-        <span>درصد پیشرفت</span>
-        <span className="num font-bold text-foreground">{fa(percent)}٪</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-[4px] border border-line bg-surface-2">
-        <div className="h-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
-      </div>
-    </div>
-  );
+  return <LiveBar label="درصد پیشرفت" value={percent} />;
 }
 
 export function PortalPage() {
@@ -81,6 +72,15 @@ export function PortalPage() {
   }
 
   const { customer, projects, orders, payments } = data;
+  const activeProjects = projects.filter((p) => p.status !== "DELIVERED" && p.status !== "CANCELED").length;
+  const pendingPayments = payments.filter((p) => p.status === "PENDING").length;
+
+  const stats: { label: string; value: number; unit: string; icon: typeof Cog }[] = [
+    { label: "سفارش‌های فروشگاه", value: orders.length, unit: "سفارش", icon: Box },
+    { label: "پروژه‌های فعال", value: activeProjects, unit: "پروژه", icon: Cog },
+    { label: "پرداخت‌های در انتظار", value: pendingPayments, unit: "پرداخت", icon: CreditCard },
+    { label: "کل پرداخت‌ها", value: payments.length, unit: "پرداخت", icon: Receipt },
+  ];
 
   return (
     <>
@@ -99,6 +99,24 @@ export function PortalPage() {
 
       <Section>
         <div className="space-y-14">
+          {/* ── نمای کلی ── */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="card-base flex items-center gap-4 p-5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+                  <s.icon size={20} />
+                </span>
+                <div>
+                  <p className="text-[24px] font-black leading-none text-heading">
+                    <Counter value={s.value} />
+                    <span className="ms-1.5 text-[12px] font-medium text-muted-foreground">{s.unit}</span>
+                  </p>
+                  <p className="mt-1.5 text-[12.5px] text-muted-foreground">{s.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {/* ── پروژه‌ها ── */}
           <div>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -117,7 +135,7 @@ export function PortalPage() {
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
                 {projects.map((p) => (
-                  <article key={p.code} className="flex flex-col rounded-[4px] border border-line bg-card p-5 transition-colors hover:border-line-strong">
+                  <article key={p.code} className="card-hover flex flex-col bg-card p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <h3 className="text-[15.5px] font-bold leading-7 text-heading">{p.title}</h3>
                       <StatusChip value={p.status} kind="project" />
@@ -166,8 +184,8 @@ export function PortalPage() {
             {orders.length === 0 ? (
               <Empty title="سفارشی ثبت نشده" sub="محصولات فروشگاه متریال و ابزار اینجا جمع می‌شوند." action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>} />
             ) : (
-              <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
-                <table className="data-table min-w-[640px]">
+              <div className="card-base overflow-x-auto">
+                <table className="data-table min-w-[680px]">
                   <thead>
                     <tr>
                       <th>کد</th>
@@ -181,7 +199,11 @@ export function PortalPage() {
                   <tbody>
                     {orders.map((o) => (
                       <tr key={o.code}>
-                        <td><A to="/portal/orders" className="link-accent"><CodeChip code={o.code} /></A></td>
+                        <td>
+                          <A to={`/track/${o.code}`} className="link-accent" aria-label={`پیگیری سفارش ${o.code}`}>
+                            <CodeChip code={o.code} />
+                          </A>
+                        </td>
                         <td><StatusChip value={o.status} kind="order" /></td>
                         <td className="max-w-72">
                           <span className="line-clamp-1">
@@ -208,7 +230,7 @@ export function PortalPage() {
             {payments.length === 0 ? (
               <Empty title="پرداختی ثبت نشده" sub="پیش‌پرداخت و اقساط پروژه‌ها و پرداخت سفارش‌های فروشگاه اینجا دیده می‌شود." />
             ) : (
-              <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
+              <div className="card-base overflow-x-auto">
                 <table className="data-table min-w-[560px]">
                   <thead>
                     <tr>
@@ -314,13 +336,13 @@ export function PortalProjectPage({ code }: { code: string }) {
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div>
             {/* پیشرفت */}
-            <div className="rounded-[4px] border border-line bg-card p-5">
+            <div className="card-base p-5">
               <ProgressBar percent={p.progressPercent} />
             </div>
 
             <div className="mt-6">
               <Tabs defaultValue="updates">
-                <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-[4px] border border-line bg-surface-2 p-1">
+                <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-2 p-1">
                   {[
                     ["updates", `گزارش‌های پیشرفت (${fa(p.updates.length)})`],
                     ["files", `فایل‌ها (${fa(p.files.length)})`],
@@ -329,7 +351,7 @@ export function PortalProjectPage({ code }: { code: string }) {
                     <TabsTrigger
                       key={v}
                       value={v}
-                      className="h-9 flex-1 rounded-[4px] px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-[#180d06]"
+                      className="h-9 flex-1 rounded-lg px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
                     >
                       {label}
                     </TabsTrigger>
@@ -342,9 +364,14 @@ export function PortalProjectPage({ code }: { code: string }) {
                     <Empty title="هنوز گزارشی ثبت نشده" sub="تیم ساخت پس از هر مرحله، گزارش پیشرفت را اینجا می‌نویسد." />
                   ) : (
                     <ol className="border-s-2 border-line">
-                      {[...p.updates].reverse().map((u) => (
-                        <li key={u.id} className="relative ps-5 pb-7 last:pb-0">
-                          <span className="absolute -start-[7px] top-[7px] h-[10px] w-[10px] border-2 border-background bg-line-strong" aria-hidden="true" />
+                      {[...p.updates].reverse().map((u, i) => (
+                        <li key={u.id} className="relative ps-6 pb-8 last:pb-0">
+                          <span
+                            className={`absolute -start-[9px] top-[7px] h-4 w-4 rounded-full border-2 border-background ${
+                              i === 0 ? "bg-brand shadow-[0_0_0_4px_var(--brand-subtle)]" : "bg-line-strong"
+                            }`}
+                            aria-hidden="true"
+                          />
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <span className="text-[12px] text-muted-foreground">{formatDateTime(u.occurredAt)}</span>
                             <StatusChip value={u.stage} kind="project" />
@@ -364,9 +391,12 @@ export function PortalProjectPage({ code }: { code: string }) {
                   {p.files.length === 0 ? (
                     <Empty title="فایلی بارگذاری نشده" sub="نقشه‌ها، گزارش‌های اندازه‌گیری و فایل‌های نهایی پروژه اینجا قرار می‌گیرند." />
                   ) : (
-                    <ul className="divide-y divide-line rounded-[4px] border border-line bg-card">
+                    <ul className="divide-y divide-line card-base">
                       {p.files.map((f) => (
-                        <li key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
+                        <li key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-surface-2/60">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+                            <Download size={17} />
+                          </span>
                           <div className="min-w-0 flex-1">
                             <p className="text-[13.5px] font-bold text-heading">{f.label}</p>
                             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
@@ -377,7 +407,7 @@ export function PortalProjectPage({ code }: { code: string }) {
                             </p>
                           </div>
                           <a href={f.file} target="_blank" rel="noopener noreferrer" download>
-                            <Button variant="outline" size="sm" className="h-9 px-4 text-[12.5px] font-bold">دریافت</Button>
+                            <Button variant="outline" size="sm" className="h-9 rounded-xl px-4 text-[12.5px] font-bold">دریافت</Button>
                           </a>
                         </li>
                       ))}
@@ -388,18 +418,19 @@ export function PortalProjectPage({ code }: { code: string }) {
                 {/* ── گفت‌وگو ── */}
                 <TabsContent value="messages">
                   <div className="space-y-4">
-                    <form onSubmit={sendMessage} noValidate className="rounded-[4px] border border-line bg-card p-5">
+                    <form onSubmit={sendMessage} noValidate className="card-base p-5">
                       <Field label="پیام جدید">
                         <Textarea
                           value={message}
                           onChange={(e) => setMessage(e.target.value)}
                           placeholder="سؤال یا توضیح خود را بنویسید؛ تیم پروژه پاسخ می‌دهد."
                           rows={3}
-                          className="min-h-20"
+                          className="min-h-20 rounded-xl"
                         />
                       </Field>
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <Button type="submit" disabled={sending || !message.trim()} className="h-10 px-5 text-[13px] font-bold">
+                        <Button type="submit" disabled={sending || !message.trim()} className="btn-primary h-10 px-5 text-[13px]">
+                          <Send size={15} />
                           {sending ? "در حال ارسال…" : "ارسال پیام"}
                         </Button>
                         <p className="text-[11.5px] text-muted-foreground">یادداشت‌های داخلی تیم برای شما نمایش داده نمی‌شود.</p>
@@ -411,9 +442,12 @@ export function PortalProjectPage({ code }: { code: string }) {
                     ) : (
                       <ol className="space-y-3">
                         {[...p.messages].reverse().map((m) => (
-                          <li key={m.id} className={`rounded-[4px] border p-4 ${m.author.role === "CUSTOMER" ? "border-line bg-card" : "border-line bg-surface-2/60"}`}>
+                          <li key={m.id} className={`rounded-2xl border p-4 ${m.author.role === "CUSTOMER" ? "border-line bg-card" : "border-line bg-surface-2/60"}`}>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                              <span className="text-[13px] font-bold text-heading">{m.author.fullName}</span>
+                              <span className="flex items-center gap-1.5 text-[13px] font-bold text-heading">
+                                <UserRound size={14} className="text-brand" />
+                                {m.author.fullName}
+                              </span>
                               <span className="chip">{ROLE_TITLES[m.author.role] ?? m.author.role}</span>
                               <span className="text-[11.5px] text-muted-foreground">{timeAgo(m.createdAt)}</span>
                             </div>
@@ -430,8 +464,8 @@ export function PortalProjectPage({ code }: { code: string }) {
 
           {/* ── مشخصات پروژه ── */}
           <aside className="space-y-6">
-            <div className="rounded-[4px] border border-line bg-card p-5">
-              <h2 className="text-[14px] font-bold text-heading">مشخصات پروژه</h2>
+            <div className="card-base p-5">
+              <h2 className="text-[14px] font-extrabold text-heading">مشخصات پروژه</h2>
               <div className="mt-3">
                 <SpecTable
                   rows={[
@@ -448,8 +482,8 @@ export function PortalProjectPage({ code }: { code: string }) {
               </div>
             </div>
 
-            <div className="rounded-[4px] border border-line bg-card p-5">
-              <h2 className="text-[14px] font-bold text-heading">مسئول پروژه</h2>
+            <div className="card-base p-5">
+              <h2 className="text-[14px] font-extrabold text-heading">مسئول پروژه</h2>
               {p.manager ? (
                 <div className="mt-3 text-[13px]">
                   <p className="font-bold text-heading">{p.manager.fullName}</p>
@@ -511,13 +545,15 @@ export function PortalOrdersPage() {
             {orders.map((o) => {
               const paid = o.payments.find((p) => p.status === "PAID") ?? null;
               return (
-                <article key={o.code} className="rounded-[4px] border border-line bg-card">
+                <article key={o.code} className="card-base">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CodeChip code={o.code} />
+                      <A to={`/track/${o.code}`} className="link-accent" aria-label={`پیگیری سفارش ${o.code}`}>
+                        <CodeChip code={o.code} />
+                      </A>
                       <StatusChip value={o.status} kind="order" />
                     </div>
-                    <div className="flex items-center gap-4 text-[12.5px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-muted-foreground">
                       <span>{formatDate(o.createdAt)}</span>
                       <Money value={o.total} className="text-[14px] font-bold text-heading" />
                     </div>
@@ -547,10 +583,15 @@ export function PortalOrdersPage() {
                     )}
                     {o.trackingNo && (
                       <span className="flex items-center gap-2">
+                        <Truck size={14} className="text-muted-foreground" />
                         <span className="text-muted-foreground">کد رهگیری پست:</span>
                         <span className="lnum">{o.trackingNo}</span>
                       </span>
                     )}
+                    <A to={`/track/${o.code}`} className="link-accent ms-auto inline-flex items-center gap-1 text-[12.5px]">
+                      <PackageSearch size={14} />
+                      پیگیری سفارش
+                    </A>
                   </div>
                 </article>
               );

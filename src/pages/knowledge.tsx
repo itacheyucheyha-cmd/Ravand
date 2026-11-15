@@ -5,9 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client";
 import {
   PageHead, Section, Figure, RichText, A, Loading, ErrorBox, Empty,
+  Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { formatDate, timeAgo } from "@/lib/format";
 import { ARTICLE_KIND } from "@/lib/labels";
+import { UserRound, Eye, Clock } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -106,32 +108,35 @@ export function KnowledgePage() {
                 <Empty title="مطلبی در این دسته نیست" sub="دستهٔ دیگری را انتخاب کنید." />
               </div>
             ) : (
-              <div className="mt-6 grid gap-4">
+              <Stagger className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {filtered.map((a) => (
-                  <A
-                    key={a.slug}
-                    to={`/knowledge/${a.slug}`}
-                    className="group grid overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong md:grid-cols-[240px_1fr]"
-                  >
-                    <div className="aspect-[4/3] overflow-hidden border-b border-line md:border-b-0 md:border-e">
-                      <img src={a.cover} alt={a.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                    </div>
-                    <div className="flex flex-col p-5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[11.5px] text-muted-foreground">{a.category?.title ?? "یادداشت"}</span>
-                        <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
-                        <span className="chip">{ARTICLE_KIND[a.kind] ?? a.kind}</span>
+                  <StaggerItem key={a.slug}>
+                    <A
+                      to={`/knowledge/${a.slug}`}
+                      className="card-hover group flex h-full flex-col overflow-hidden"
+                    >
+                      <div className="relative aspect-[16/8] overflow-hidden bg-surface-2">
+                        <img src={a.cover} alt={a.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
                       </div>
-                      <h3 className="mt-2 text-[16.5px] font-bold leading-7 text-heading">{a.title}</h3>
-                      <p className="mt-1.5 line-clamp-2 text-[13px] leading-7 text-muted-foreground">{a.excerpt}</p>
-                      <p className="mt-auto pt-4 text-[12px] leading-6 text-muted-foreground">
-                        {a.authorName} · {formatDate(a.publishedAt)} · <span className="num">{fa(a.readMinutes)}</span> دقیقه مطالعه ·{" "}
-                        <span className="num">{fa(a.viewCount)}</span> بازدید
-                      </p>
-                    </div>
-                  </A>
+                      <div className="flex flex-1 flex-col p-5">
+                        <div className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                          <span className="font-semibold text-brand-2">{a.category?.title ?? "یادداشت"}</span>
+                          <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
+                          <span className="chip !gap-1 !px-2 !py-0.5 !text-[10.5px]">{ARTICLE_KIND[a.kind] ?? a.kind}</span>
+                        </div>
+                        <h3 className="mt-2 text-[15.5px] font-extrabold leading-7 text-heading">{a.title}</h3>
+                        <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{a.excerpt}</p>
+                        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3.5 text-[11px] text-muted-foreground">
+                          <span className="flex items-center gap-1.5"><UserRound size={13} className="text-brand" />{a.authorName}</span>
+                          <span className="flex items-center gap-1.5"><Clock size={13} className="text-brand" /><span className="num">{fa(a.readMinutes)}</span> دقیقه</span>
+                          <span className="flex items-center gap-1.5"><Eye size={13} className="text-brand" /><span className="num">{fa(a.viewCount)}</span></span>
+                          <span className="ms-auto">{formatDate(a.publishedAt)}</span>
+                        </div>
+                      </div>
+                    </A>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             )}
           </>
         )}
@@ -169,32 +174,39 @@ export function ArticleDetailPage({ slug }: { slug: string }) {
       </div>
 
       <div className="container-site max-w-3xl pb-4 pt-6 md:pt-8">
-        <div className="flex flex-wrap gap-1.5">
-          {a.category && <span className="chip">{a.category.title}</span>}
-          <span className="chip">{ARTICLE_KIND[a.kind] ?? a.kind}</span>
-        </div>
+        <Reveal>
+          <div className="flex flex-wrap gap-2">
+            {a.category && <span className="chip">{a.category.title}</span>}
+            <span className="chip">{ARTICLE_KIND[a.kind] ?? a.kind}</span>
+          </div>
 
-        <h1 className="mt-4 text-[26px] font-bold leading-[1.5] text-heading md:text-[32px]">{a.title}</h1>
-        {a.subtitle && <p className="mt-3 text-[15px] leading-[1.9] text-muted-foreground">{a.subtitle}</p>}
+          <h1 className="mt-4 text-[26px] font-black leading-[1.5] text-heading md:text-[32px]">{a.title}</h1>
+          {a.subtitle && <p className="mt-3 text-[15px] leading-[1.9] text-muted-foreground">{a.subtitle}</p>}
 
-        <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
-          <span>نویسنده: <span className="text-foreground">{a.authorName}</span></span>
-          <span aria-hidden="true">·</span>
-          <span>{formatDate(a.publishedAt)}</span>
-          <span aria-hidden="true">·</span>
-          <span><span className="num">{fa(a.readMinutes)}</span> دقیقه مطالعه</span>
-          <span aria-hidden="true">·</span>
-          <span><span className="num">{fa(a.viewCount)}</span> بازدید</span>
-        </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3 text-[12px] text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <UserRound size={14} className="text-brand" />
+              <span className="text-foreground font-bold">{a.authorName}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{formatDate(a.publishedAt)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="flex items-center gap-1"><Clock size={13} className="text-brand" /><span className="num">{fa(a.readMinutes)}</span> دقیقه مطالعه</span>
+            <span aria-hidden="true">·</span>
+            <span className="flex items-center gap-1"><Eye size={13} className="text-brand" /><span className="num">{fa(a.viewCount)}</span> بازدید</span>
+          </div>
+        </Reveal>
 
-        <Figure src={a.cover} alt={a.title} ratio="aspect-[16/8]" className="mt-6" />
+        <Reveal delay={0.1} className="mt-6">
+          <Figure src={a.cover} alt={a.title} ratio="aspect-[16/8]" />
+        </Reveal>
 
         <div className="mt-8">
           <RichText body={a.body} />
         </div>
 
         {tags.length > 0 && (
-          <div className="mt-10 flex flex-wrap gap-1.5 border-t border-line pt-6">
+          <div className="mt-10 flex flex-wrap gap-2 border-t border-line pt-6">
             {tags.map((t) => <span key={t} className="chip">#{t}</span>)}
           </div>
         )}
@@ -202,56 +214,62 @@ export function ArticleDetailPage({ slug }: { slug: string }) {
 
       {/* ── نظرات ── */}
       <div className="container-site max-w-3xl py-10 md:py-14">
-        <h2 className="text-[18px] font-bold text-heading">نظرات فنی</h2>
-        <p className="mt-2 text-[12.5px] text-muted-foreground">
-          نظرات پس از بازبینی فنی منتشر می‌شوند؛ پرسش‌های تخصصی را مطرح کنید.
-        </p>
+        <Reveal>
+          <h2 className="text-[18px] font-extrabold text-heading">نظرات فنی</h2>
+          <p className="mt-2 text-[12.5px] text-muted-foreground">
+            نظرات پس از بازبینی فنی منتشر می‌شوند؛ پرسش‌های تخصصی را مطرح کنید.
+          </p>
+        </Reveal>
         {a.comments.length === 0 ? (
           <p className="mt-5 text-[13px] text-muted-foreground">هنوز نظری ثبت نشده است.</p>
         ) : (
-          <ul className="mt-5 space-y-3">
+          <Stagger className="mt-5 space-y-3">
             {a.comments.map((c) => (
-              <li key={c.id} className="rounded-[4px] border border-line bg-card p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[13.5px] font-bold text-heading">{c.name}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{timeAgo(c.createdAt)}</p>
-                </div>
-                <p className="mt-2 text-[13.5px] leading-[1.9] text-foreground">{c.body}</p>
-                {c.reply && (
-                  <div className="mt-3 border-s-2 border-brand bg-surface-2/50 px-4 py-3">
-                    <p className="text-[12px] font-bold text-heading">پاسخ کارگاه</p>
-                    <p className="mt-1 text-[13px] leading-[1.9] text-foreground">{c.reply}</p>
+              <StaggerItem key={c.id}>
+                <div className="card-base p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[13.5px] font-bold text-heading">{c.name}</p>
+                    <p className="text-[11.5px] text-muted-foreground">{timeAgo(c.createdAt)}</p>
                   </div>
-                )}
-              </li>
+                  <p className="mt-2 text-[13.5px] leading-[1.9] text-foreground">{c.body}</p>
+                  {c.reply && (
+                    <div className="mt-3 rounded-e-2xl border-s-2 border-brand bg-brand-subtle/50 px-4 py-3">
+                      <p className="text-[12px] font-bold text-heading">پاسخ کارگاه</p>
+                      <p className="mt-1 text-[13px] leading-[1.9] text-foreground">{c.reply}</p>
+                    </div>
+                  )}
+                </div>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         )}
       </div>
 
       {/* ── مطالب دیگر ── */}
       {data.more.length > 0 && (
-        <div className="border-t border-line bg-surface-2/30">
+        <div className="border-t border-line bg-surface-2/40">
           <Section kicker="دانش‌نامه" title="یادداشت‌های دیگر">
-            <div className="grid gap-4 md:grid-cols-3">
+            <Stagger className="grid gap-5 md:grid-cols-3">
               {data.more.map((m) => (
-                <A
-                  key={m.slug}
-                  to={`/knowledge/${m.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-                >
-                  <div className="aspect-[16/8] overflow-hidden border-b border-line">
-                    <img src={m.cover} alt={m.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="text-[14.5px] font-bold leading-7 text-heading">{m.title}</h3>
-                    <p className="mt-auto pt-3 text-[11.5px] text-muted-foreground">
-                      <span className="num">{fa(m.readMinutes)}</span> دقیقه مطالعه
-                    </p>
-                  </div>
-                </A>
+                <StaggerItem key={m.slug}>
+                  <A
+                    to={`/knowledge/${m.slug}`}
+                    className="card-hover group flex h-full flex-col overflow-hidden"
+                  >
+                    <div className="relative aspect-[16/8] overflow-hidden bg-surface-2">
+                      <img src={m.cover} alt={m.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="text-[14.5px] font-extrabold leading-7 text-heading">{m.title}</h3>
+                      <p className="mt-auto flex items-center gap-1.5 pt-3 text-[11.5px] text-muted-foreground">
+                        <Clock size={13} className="text-brand" />
+                        <span className="num">{fa(m.readMinutes)}</span> دقیقه مطالعه
+                      </p>
+                    </div>
+                  </A>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </Section>
         </div>
       )}

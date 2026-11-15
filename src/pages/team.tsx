@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client";
 import {
   PageHead, Section, SpecTable, Monogram, RichText, A, LinkButton, Loading, ErrorBox, Empty,
+  Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { TEAM_GROUPS } from "@/lib/labels";
+import { ArrowLeft, GraduationCap, Award } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -79,46 +81,58 @@ export function TeamPage() {
               if (members.length === 0) return null;
               return (
                 <section key={g} aria-labelledby={`group-${g}`}>
-                  <div className="mb-5 flex items-baseline gap-3">
-                    <h2 id={`group-${g}`} className="text-[15px] font-bold text-heading">{TEAM_GROUPS[g] ?? g}</h2>
+                  <Reveal className="mb-5 flex items-baseline gap-3">
+                    <h2 id={`group-${g}`} className="flex items-center gap-2.5 text-[16px] font-extrabold text-heading">
+                      <span className="inline-block h-5 w-1 rounded-full bg-brand" aria-hidden="true" />
+                      {TEAM_GROUPS[g] ?? g}
+                    </h2>
                     <span className="num text-[12px] text-muted-foreground">{fa(members.length)} نفر</span>
-                  </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  </Reveal>
+                  <Stagger className="grid gap-5 md:grid-cols-2">
                     {members.map((m) => {
                       const skills = m.skills.split("\n").map((s) => s.trim()).filter(Boolean);
                       return (
-                        <article key={m.slug} className="flex flex-col rounded-[4px] border border-line bg-card p-5">
-                          <div className="flex items-start gap-4">
-                            <Monogram name={m.fullName} size={56} />
-                            <div className="min-w-0">
-                              <h3 className="text-[15.5px] font-bold leading-7 text-heading">{m.fullName}</h3>
-                              <p className="mt-0.5 text-[12.5px] leading-6 text-muted-foreground">{m.position}</p>
+                        <StaggerItem key={m.slug}>
+                          <article className="card-hover flex h-full flex-col p-5">
+                            <div className="flex items-start gap-4">
+                              <Monogram name={m.fullName} size={56} />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="text-[15.5px] font-extrabold leading-7 text-heading">{m.fullName}</h3>
+                                  {m.isAvailableForMeeting && (
+                                    <span className="chip !border-ok/25 !bg-ok-subtle !text-[10.5px] !text-ok">آمادهٔ جلسهٔ فنی</span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[12.5px] leading-6 text-muted-foreground">{m.position}</p>
+                                <span className="chip mt-2 !bg-brand-subtle !text-brand">{TEAM_GROUPS[m.group] ?? m.group}</span>
+                              </div>
                             </div>
-                          </div>
-                          <p className="mt-4 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{m.degree}</p>
-                          <p className="mt-2 text-[13px] leading-7 text-foreground">{m.specialty}</p>
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {skills.slice(0, 3).map((s) => <span key={s} className="chip">{s}</span>)}
-                            {skills.length > 3 && <span className="chip">و <span className="num">{fa(skills.length - 3)}</span> مهارت دیگر</span>}
-                          </div>
-                          <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 text-[12px] text-muted-foreground">
-                            <p>
-                              {m.publicationsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.publicationsCount)}</span> مقاله</>}
-                              {m.publicationsCount > 0 && m.patentsCount > 0 && " · "}
-                              {m.patentsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.patentsCount)}</span> پتنت</>}
-                              {m.publicationsCount === 0 && m.patentsCount === 0 && "—"}
-                            </p>
-                            <A
-                              to={`/team/${m.slug}`}
-                              className="font-bold text-brand transition-colors hover:text-brand-strong"
-                            >
-                              جزئیات ←
-                            </A>
-                          </div>
-                        </article>
+                            <p className="mt-4 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{m.degree}</p>
+                            <p className="mt-2 text-[13px] leading-7 text-foreground">{m.specialty}</p>
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              {skills.slice(0, 3).map((s) => <span key={s} className="chip">{s}</span>)}
+                              {skills.length > 3 && <span className="chip">و <span className="num">{fa(skills.length - 3)}</span> مهارت دیگر</span>}
+                            </div>
+                            <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 text-[12px] text-muted-foreground">
+                              <p>
+                                {m.publicationsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.publicationsCount)}</span> مقاله</>}
+                                {m.publicationsCount > 0 && m.patentsCount > 0 && " · "}
+                                {m.patentsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.patentsCount)}</span> پتنت</>}
+                                {m.publicationsCount === 0 && m.patentsCount === 0 && "—"}
+                              </p>
+                              <A
+                                to={`/team/${m.slug}`}
+                                className="group/link flex items-center gap-1.5 font-bold text-brand transition-colors hover:text-brand-strong"
+                              >
+                                جزئیات
+                                <ArrowLeft size={14} className="transition-transform duration-300 group-hover/link:-translate-x-0.5" />
+                              </A>
+                            </div>
+                          </article>
+                        </StaggerItem>
                       );
                     })}
-                  </div>
+                  </Stagger>
                 </section>
               );
             })}
@@ -155,27 +169,37 @@ export function TeamDetailPage({ slug }: { slug: string }) {
       <Crumbs items={[{ label: "خانه", to: "/" }, { label: "تیم", to: "/team" }, { label: m.fullName }]} />
 
       {/* سربرگ */}
-      <div className="mt-8 flex flex-wrap items-start gap-5">
-        <Monogram name={m.fullName} size={72} />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold leading-[1.4] text-heading">{m.fullName}</h1>
-            {m.isAvailableForMeeting && <span className="chip border-ok/40 text-ok">آمادهٔ جلسهٔ فنی</span>}
+      <Reveal>
+        <div className="mt-8 flex flex-wrap items-start gap-5">
+          <Monogram name={m.fullName} size={72} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-black leading-[1.4] text-heading">{m.fullName}</h1>
+              {m.isAvailableForMeeting && <span className="chip border-ok/25 bg-ok-subtle text-ok">آمادهٔ جلسهٔ فنی</span>}
+            </div>
+            <p className="mt-1 text-[14px] text-muted-foreground">{m.position}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <span className="chip bg-brand-subtle text-brand">{TEAM_GROUPS[m.group] ?? m.group}</span>
+              {m.publicationsCount > 0 && (
+                <span className="chip"><GraduationCap size={13} className="text-brand" /><span className="num">{fa(m.publicationsCount)}</span> مقاله</span>
+              )}
+              {m.patentsCount > 0 && (
+                <span className="chip"><Award size={13} className="text-brand-2" /><span className="num">{fa(m.patentsCount)}</span> پتنت</span>
+              )}
+            </div>
           </div>
-          <p className="mt-1 text-[14px] text-muted-foreground">{m.position}</p>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">{TEAM_GROUPS[m.group] ?? m.group}</p>
         </div>
-      </div>
+      </Reveal>
 
       {/* زندگینامه */}
-      <div className="mt-8 max-w-3xl">
+      <Reveal className="mt-8 max-w-3xl">
         <RichText body={m.bio} />
-      </div>
+      </Reveal>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[340px_1fr]">
         {/* مشخصات */}
-        <div className="self-start rounded-[4px] border border-line bg-card p-5">
-          <h2 className="text-[14px] font-bold text-heading">مشخصات</h2>
+        <div className="card-base self-start p-5">
+          <h2 className="text-[14px] font-extrabold text-heading">مشخصات</h2>
           <div className="mt-3">
             <SpecTable
               rows={[
@@ -202,25 +226,29 @@ export function TeamDetailPage({ slug }: { slug: string }) {
         {/* مهارت‌ها و مدارک */}
         <div className="space-y-10">
           {skills.length > 0 && (
-            <section>
-              <h2 className="text-[16px] font-bold text-heading">مهارت‌ها</h2>
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {skills.map((s) => <span key={s} className="chip">{s}</span>)}
-              </div>
-            </section>
+            <Reveal>
+              <section>
+                <h2 className="text-[16px] font-extrabold text-heading">مهارت‌ها</h2>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {skills.map((s) => <span key={s} className="chip">{s}</span>)}
+                </div>
+              </section>
+            </Reveal>
           )}
           {certifications.length > 0 && (
-            <section>
-              <h2 className="text-[16px] font-bold text-heading">مدارک و گواهی‌ها</h2>
-              <ul className="mt-4 space-y-2">
-                {certifications.map((c, i) => (
-                  <li key={i} className="flex items-start gap-3 border-b border-line pb-2.5 text-[13.5px] leading-7 text-foreground last:border-b-0">
-                    <span className="num mt-1 text-[11.5px] font-bold text-brand">{String(i + 1).padStart(2, "0")}</span>
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <Reveal delay={0.08}>
+              <section>
+                <h2 className="text-[16px] font-extrabold text-heading">مدارک و گواهی‌ها</h2>
+                <ul className="mt-4 space-y-2.5">
+                  {certifications.map((c, i) => (
+                    <li key={i} className="flex items-start gap-3 border-b border-line pb-2.5 text-[13.5px] leading-7 text-foreground last:border-b-0">
+                      <span className="num mt-1 text-[11.5px] font-bold text-brand">{String(i + 1).padStart(2, "۰")}</span>
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </Reveal>
           )}
         </div>
       </div>

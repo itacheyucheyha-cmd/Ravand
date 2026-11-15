@@ -9,6 +9,7 @@ import { api, post } from "@/lib/client";
 import { navigate } from "@/lib/router";
 import { useToast } from "@/hooks/use-toast";
 import { useApp } from "@/store/app";
+import { ShoppingCart, Plus, Minus, Trash, Sparkles, Box, ArrowLeft, Info } from "@/components/site/icons";
 
 type CartItem = {
   id: string;
@@ -128,97 +129,94 @@ export function CartPage() {
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           <div className="space-y-6">
             {/* ── اقلام سبد ── */}
-            <div className="rounded-[4px] border border-line bg-card">
-              <div className="flex items-center justify-between border-b border-line px-5 py-4">
-                <h2 className="text-[15px] font-bold text-heading">
-                  اقلام سفارش <span className="num text-[13px] font-normal text-muted-foreground">({fa(cart.items.length)} قلم)</span>
+            <div>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2.5 text-[16px] font-extrabold text-heading">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+                    <ShoppingCart size={18} />
+                  </span>
+                  اقلام سفارش
+                  <span className="num text-[12.5px] font-medium text-muted-foreground">({fa(cart.items.length)} قلم)</span>
                 </h2>
                 <CodeChip code={cart.code} />
               </div>
-              <div className="overflow-x-auto">
-                <table className="data-table min-w-[720px]">
-                  <thead>
-                    <tr>
-                      <th className="text-start">محصول</th>
-                      <th>قیمت واحد</th>
-                      <th>تعداد</th>
-                      <th>مبلغ کل</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cart.items.map((item) => (
-                      <tr key={item.id}>
-                        <td>
-                          <div className="flex items-center gap-3">
-                            {item.cover ? (
-                              <img
-                                src={item.cover}
-                                alt={item.title}
-                                className="h-12 w-12 shrink-0 rounded-[4px] border border-line object-cover"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <span className="h-12 w-12 shrink-0 rounded-[4px] border border-line bg-surface-2" aria-hidden="true" />
-                            )}
-                            <div className="min-w-0">
-                              <p className="max-w-64 truncate font-bold text-heading">{item.title}</p>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
-                                <CodeChip code={item.sku} />
-                                {item.isDigital ? <span className="chip">فایل دیجیتال</span> : <span>هر {item.unit}</span>}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td><Money value={item.unitPrice} /></td>
-                        <td>
-                          <div className="inline-flex items-stretch overflow-hidden rounded-[4px] border border-line">
-                            <button
-                              type="button"
-                              className="flex h-9 w-9 items-center justify-center text-[16px] text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
-                              onClick={() => setQty(item, item.quantity - 1)}
-                              disabled={item.quantity <= 1}
-                              aria-label={`کاهش تعداد ${item.title}`}
-                            >
-                              −
-                            </button>
-                            <span className="num flex h-9 w-12 items-center justify-center border-x border-line text-[13px] font-medium">
-                              {fa(item.quantity)}
-                            </span>
-                            <button
-                              type="button"
-                              className="flex h-9 w-9 items-center justify-center text-[16px] text-foreground transition-colors hover:bg-surface-2 disabled:opacity-40"
-                              onClick={() => setQty(item, item.quantity + 1)}
-                              disabled={item.stock > 0 && item.quantity >= item.stock}
-                              aria-label={`افزایش تعداد ${item.title}`}
-                            >
-                              +
-                            </button>
-                          </div>
-                        </td>
-                        <td><Money value={item.lineTotal} className="font-bold" /></td>
-                        <td>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-9 w-9 px-0 text-muted-foreground hover:text-err"
-                            onClick={() => void mutate("/api/cart/remove", { itemId: item.id }, "حذف قلم ناموفق بود.")}
-                            aria-label={`حذف ${item.title} از سبد`}
-                          >
-                            ✕
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+
+              <ul className="space-y-3">
+                {cart.items.map((item) => (
+                  <li key={item.id} className="card-base flex flex-wrap items-center gap-x-5 gap-y-4 p-4 transition-colors hover:border-line-strong">
+                    {item.cover ? (
+                      <img
+                        src={item.cover}
+                        alt={item.title}
+                        className="h-16 w-16 shrink-0 rounded-xl border border-line object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-muted-foreground" aria-hidden="true">
+                        <Box size={22} />
+                      </span>
+                    )}
+
+                    <div className="min-w-[160px] flex-1">
+                      <p className="font-bold leading-7 text-heading">{item.title}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
+                        <CodeChip code={item.sku} />
+                        {item.isDigital ? <span className="chip">فایل دیجیتال</span> : <span>هر {item.unit}</span>}
+                        <span className="num">فی واحد: <Money value={item.unitPrice} /></span>
+                      </div>
+                    </div>
+
+                    {/* تعداد */}
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-surface-2/60 p-1" role="group" aria-label={`تعداد ${item.title}`}>
+                      <button
+                        type="button"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-card hover:text-brand disabled:opacity-40"
+                        onClick={() => setQty(item, item.quantity - 1)}
+                        disabled={item.quantity <= 1}
+                        aria-label={`کاهش تعداد ${item.title}`}
+                      >
+                        <Minus size={15} />
+                      </button>
+                      <span className="num w-10 text-center text-[13.5px] font-bold text-heading">
+                        {fa(item.quantity)}
+                      </span>
+                      <button
+                        type="button"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-card hover:text-brand disabled:opacity-40"
+                        onClick={() => setQty(item, item.quantity + 1)}
+                        disabled={item.stock > 0 && item.quantity >= item.stock}
+                        aria-label={`افزایش تعداد ${item.title}`}
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+
+                    {/* مبلغ قلم */}
+                    <div className="min-w-28 text-end">
+                      <p className="text-[11px] text-muted-foreground">مبلغ کل</p>
+                      <Money value={item.lineTotal} className="text-[14.5px] font-extrabold text-heading" />
+                    </div>
+
+                    {/* حذف */}
+                    <button
+                      type="button"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-err transition-colors hover:bg-err-subtle"
+                      onClick={() => void mutate("/api/cart/remove", { itemId: item.id }, "حذف قلم ناموفق بود.")}
+                      aria-label={`حذف ${item.title} از سبد`}
+                    >
+                      <Trash size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* ── خدمات تکمیلی ── */}
-            <div className="rounded-[4px] border border-line bg-card">
+            <div className="card-base">
               <div className="border-b border-line px-5 py-4">
-                <h2 className="text-[15px] font-bold text-heading">خدمات تکمیلی سفارش</h2>
+                <h2 className="flex items-center gap-2 text-[15.5px] font-extrabold text-heading">
+                  <Sparkles size={17} className="text-brand-2" /> خدمات تکمیلی سفارش
+                </h2>
                 <p className="mt-1 text-[12px] text-muted-foreground">در صورت نیاز، به کل سفارش اضافه می‌شوند و در فاکتور جدا دیده می‌شوند.</p>
               </div>
               {addons.isLoading ? (
@@ -253,8 +251,8 @@ export function CartPage() {
 
           {/* ── جمع‌بندی ── */}
           <aside className="lg:sticky lg:top-32 lg:self-start">
-            <div className="rounded-[4px] border border-line bg-card p-5">
-              <h2 className="text-[15px] font-bold text-heading">جمع سفارش</h2>
+            <div className="card-base p-5 shadow-md">
+              <h2 className="text-[15.5px] font-extrabold text-heading">جمع سفارش</h2>
               <dl className="mt-4 space-y-2.5 text-[13px]">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-muted-foreground">جمع اقلام</dt>
@@ -288,23 +286,25 @@ export function CartPage() {
                     <dd><Money value={cart.taxAmount} /></dd>
                   </div>
                 )}
-                <div className="mt-2 flex items-center justify-between gap-3 border-t border-line-strong pt-3.5">
-                  <dt className="font-bold text-heading">جمع کل</dt>
-                  <dd><Money value={cart.total} className="text-[17px] font-bold text-heading" /></dd>
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-brand-subtle px-3.5 py-3">
+                  <dt className="text-[13.5px] font-extrabold text-heading">جمع کل</dt>
+                  <dd><Money value={cart.total} className="text-[16px] font-black text-brand" /></dd>
                 </div>
               </dl>
 
               <div className="mt-5 space-y-3">
                 <Button
-                  className="h-11 w-full text-[14px] font-bold"
+                  className="btn-primary h-12 w-full text-[14.5px]"
                   onClick={() => navigate("/checkout")}
                   disabled={cart.items.length === 0}
                 >
                   ادامهٔ ثبت سفارش
+                  <ArrowLeft size={17} />
                 </Button>
-                <LinkButton to="/shop" variant="outline" className="h-11 w-full">ادامهٔ خرید</LinkButton>
+                <LinkButton to="/shop" variant="outline" className="w-full">ادامهٔ خرید</LinkButton>
               </div>
-              <p className="mt-4 text-[11.5px] leading-6 text-muted-foreground">
+              <p className="mt-4 flex items-start gap-1.5 text-[11.5px] leading-6 text-muted-foreground">
+                <Info size={13} className="mt-1 shrink-0" />
                 مبلغ نهایی پس از انتخاب روش ارسال و محاسبهٔ مالیات مشخص می‌شود.
               </p>
             </div>

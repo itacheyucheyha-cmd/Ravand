@@ -1,0 +1,1141 @@
+     1→@import "tailwindcss";
+     2→@import "tw-animate-css";
+     3→
+     4→/* ═══════════════════════════════════════════════════════════════
+     5→   فبلب روند — سیستم طراحی «روند» نسخهٔ ۲
+     6→   رنگ سازمانی: سبز جنگلی + کارامل (استخراج از لوگوی رسمی)
+     7→   · ۵ پالت × روشن/تاریک — همه از همان توکن‌ها، هیچ چیز نمی‌شکند
+     8→   · همهٔ اجزا فقط از متغیرها استفاده می‌کنند
+     9→   ═══════════════════════════════════════════════════════════════ */
+    10→
+    11→/* ── فونت وزیرمتن (۷ وزن، لوکال) ── */
+    12→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+    13→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    14→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+    15→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+    16→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+    17→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-ExtraBold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+    18→@font-face { font-family: "Vazirmatn"; src: url("/fonts/Vazirmatn-Black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+    19→
+    20→@custom-variant dark (&:is(.dark *));
+    21→
+    22→@theme inline {
+    23→  --color-background: var(--background);
+    24→  --color-foreground: var(--foreground);
+    25→  --color-card: var(--card);
+    26→  --color-card-foreground: var(--card-foreground);
+    27→  --color-popover: var(--popover);
+    28→  --color-popover-foreground: var(--popover-foreground);
+    29→  --color-primary: var(--primary);
+    30→  --color-primary-foreground: var(--primary-foreground);
+    31→  --color-secondary: var(--secondary);
+    32→  --color-secondary-foreground: var(--secondary-foreground);
+    33→  --color-muted: var(--muted);
+    34→  --color-muted-foreground: var(--muted-foreground);
+    35→  --color-accent: var(--accent);
+    36→  --color-accent-foreground: var(--accent-foreground);
+    37→  --color-destructive: var(--destructive);
+    38→  --color-destructive-foreground: var(--destructive-foreground);
+    39→  --color-border: var(--border);
+    40→  --color-input: var(--input);
+    41→  --color-ring: var(--ring);
+    42→
+    43→  /* توکن‌های روند */
+    44→  --color-line: var(--line);
+    45→  --color-line-strong: var(--line-strong);
+    46→  --color-surface-2: var(--surface-2);
+    47→  --color-surface-3: var(--surface-3);
+    48→  --color-heading: var(--heading);
+    49→  --color-brand: var(--brand);
+    50→  --color-brand-strong: var(--brand-strong);
+    51→  --color-brand-subtle: var(--brand-subtle);
+    52→  --color-brand-2: var(--brand-2);
+    53→  --color-brand-2-subtle: var(--brand-2-subtle);
+    54→  --color-ok: var(--ok);
+    55→  --color-ok-subtle: var(--ok-subtle);
+    56→  --color-warn: var(--warn);
+    57→  --color-warn-subtle: var(--warn-subtle);
+    58→  --color-err: var(--err);
+    59→  --color-err-subtle: var(--err-subtle);
+    60→  --color-info: var(--info);
+    61→  --color-info-subtle: var(--info-subtle);
+    62→
+    63→  --color-sidebar-ring: var(--sidebar-ring);
+    64→  --color-sidebar-border: var(--sidebar-border);
+    65→  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    66→  --color-sidebar-accent: var(--sidebar-accent);
+    67→  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    68→  --color-sidebar-primary: var(--sidebar-primary);
+    69→  --color-sidebar-foreground: var(--sidebar-foreground);
+    70→  --color-sidebar: var(--sidebar);
+    71→
+    72→  --color-chart-5: var(--chart-5);
+    73→  --color-chart-4: var(--chart-4);
+    74→  --color-chart-3: var(--chart-3);
+    75→  --color-chart-2: var(--chart-2);
+    76→  --color-chart-1: var(--chart-1);
+    77→
+    78→  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, "Segoe UI", Tahoma, sans-serif;
+    79→  --font-mono: "Consolas", "Menlo", ui-monospace, monospace;
+    80→
+    81→  /* شعاع‌ها — نرم و مدرن */
+    82→  --radius-xs: 6px;
+    83→  --radius-sm: 8px;
+    84→  --radius-md: 12px;
+    85→  --radius-lg: 16px;
+    86→  --radius-xl: 20px;
+    87→  --radius-2xl: 26px;
+    88→  --radius-3xl: 32px;
+    89→  --radius-4xl: 40px;
+    90→
+    91→  /* سایه‌های لایه‌دار (رنگ از --shadow-ink هر پالت) */
+    92→  --shadow-xs: 0 1px 2px var(--shadow-ink-1);
+    93→  --shadow-sm: 0 1px 2px var(--shadow-ink-1), 0 2px 8px -2px var(--shadow-ink-2);
+    94→  --shadow-md: 0 2px 4px var(--shadow-ink-1), 0 8px 20px -6px var(--shadow-ink-2);
+    95→  --shadow-lg: 0 4px 8px -2px var(--shadow-ink-1), 0 16px 36px -10px var(--shadow-ink-3);
+    96→  --shadow-xl: 0 6px 12px -4px var(--shadow-ink-1), 0 28px 56px -14px var(--shadow-ink-3);
+    97→  --shadow-2xl: 0 8px 16px -6px var(--shadow-ink-2), 0 40px 80px -20px var(--shadow-ink-3);
+    98→}
+    99→
+   100→/* ═════════════════ پالت ۱: جنگل روند (پیش‌فرض — رنگ لوگو) ═════════════════ */
+   101→:root,
+   102→html[data-palette="forest"] {
+   103→  --radius: 12px;
+   104→
+   105→  /* روشن — کاغذ گرم */
+   106→  --background: #f6f5f0;
+   107→  --foreground: #2b3831;
+   108→  --heading: #14231a;
+   109→  --card: #ffffff;
+   110→  --card-foreground: #2b3831;
+   111→  --popover: #ffffff;
+   112→  --popover-foreground: #2b3831;
+   113→
+   114→  --primary: #1d5038;
+   115→  --primary-foreground: #f2f7f0;
+   116→  --brand: #1d5038;
+   117→  --brand-strong: #143a29;
+   118→  --brand-subtle: rgba(29, 80, 56, 0.08);
+   119→  --brand-2: #a87f56;
+   120→  --brand-2-subtle: rgba(168, 127, 86, 0.12);
+   121→
+   122→  --secondary: #ecebe2;
+   123→  --secondary-foreground: #2b3831;
+   124→  --muted: #efeee6;
+   125→  --muted-foreground: #66736a;
+   126→  --accent: #f0e7d8;
+   127→  --accent-foreground: #5d4527;
+   128→
+   129→  --surface-2: #f1f0e8;
+   130→  --surface-3: #e8e6da;
+   131→  --line: #e2e0d3;
+   132→  --line-strong: #c9c6b4;
+   133→  --border: #e2e0d3;
+   134→  --input: #d6d3c2;
+   135→  --ring: #1d5038;
+   136→
+   137→  --ok: #2f7d4f; --ok-subtle: rgba(47, 125, 79, 0.1);
+   138→  --warn: #a1731f; --warn-subtle: rgba(161, 115, 31, 0.12);
+   139→  --err: #bb4738; --err-subtle: rgba(187, 71, 56, 0.1);
+   140→  --info: #3e7a68; --info-subtle: rgba(62, 122, 104, 0.1);
+   141→  --destructive: #bb4738;
+   142→  --destructive-foreground: #fdf6f4;
+   143→
+   144→  --sidebar: #ffffff;
+   145→  --sidebar-foreground: #2b3831;
+   146→  --sidebar-primary: #1d5038;
+   147→  --sidebar-primary-foreground: #f2f7f0;
+   148→  --sidebar-accent: #efeee6;
+   149→  --sidebar-accent-foreground: #14231a;
+   150→  --sidebar-border: #e2e0d3;
+   151→  --sidebar-ring: #1d5038;
+   152→
+   153→  --chart-1: #1d5038; --chart-2: #a87f56; --chart-3: #5e9c78;
+   154→  --chart-4: #c9a87c; --chart-5: #7ba58c;
+   155→
+   156→  --shadow-ink-1: rgba(20, 35, 26, 0.06);
+   157→  --shadow-ink-2: rgba(20, 35, 26, 0.1);
+   158→  --shadow-ink-3: rgba(20, 35, 26, 0.14);
+   159→  --hero-a: rgba(29, 80, 56, 0.09);
+   160→  --hero-b: rgba(168, 127, 86, 0.1);
+   161→  --glow: rgba(29, 80, 56, 0.22);
+   162→  --skeleton: #e9e8de;
+   163→}
+   164→
+   165→:root.dark,
+   166→html[data-palette="forest"].dark {
+   167→  --background: #0c1310;
+   168→  --foreground: #c7d5c9;
+   169→  --heading: #edf3ec;
+   170→  --card: #121e17;
+   171→  --card-foreground: #c7d5c9;
+   172→  --popover: #14211a;
+   173→  --popover-foreground: #dfe9df;
+   174→
+   175→  --primary: #66b585;
+   176→  --primary-foreground: #08130c;
+   177→  --brand: #66b585;
+   178→  --brand-strong: #84cc9f;
+   179→  --brand-subtle: rgba(102, 181, 133, 0.11);
+   180→  --brand-2: #c9a87c;
+   181→  --brand-2-subtle: rgba(201, 168, 124, 0.13);
+   182→
+   183→  --secondary: #182620;
+   184→  --secondary-foreground: #dbe6dc;
+   185→  --muted: #16231c;
+   186→  --muted-foreground: #8ba092;
+   187→  --accent: #22332a;
+   188→  --accent-foreground: #e6d9c2;
+   189→
+   190→  --surface-2: #16231c;
+   191→  --surface-3: #1d2d24;
+   192→  --line: #223428;
+   193→  --line-strong: #35493c;
+   194→  --border: #223428;
+   195→  --input: #2c4033;
+   196→  --ring: #66b585;
+   197→
+   198→  --ok: #79c795; --ok-subtle: rgba(121, 199, 149, 0.12);
+   199→  --warn: #d9b25e; --warn-subtle: rgba(217, 178, 94, 0.13);
+   200→  --err: #e07a6e; --err-subtle: rgba(224, 122, 110, 0.12);
+   201→  --info: #7fb5a5; --info-subtle: rgba(127, 181, 165, 0.12);
+   202→  --destructive: #e07a6e;
+   203→  --destructive-foreground: #1c0e0a;
+   204→
+   205→  --sidebar: #101b14;
+   206→  --sidebar-foreground: #c7d5c9;
+   207→  --sidebar-primary: #66b585;
+   208→  --sidebar-primary-foreground: #08130c;
+   209→  --sidebar-accent: #1c2b22;
+   210→  --sidebar-accent-foreground: #edf3ec;
+   211→  --sidebar-border: #223428;
+   212→  --sidebar-ring: #66b585;
+   213→
+   214→  --chart-1: #66b585; --chart-2: #c9a87c; --chart-3: #3f8f63;
+   215→  --chart-4: #a8895f; --chart-5: #4d7a60;
+   216→
+   217→  --shadow-ink-1: rgba(0, 0, 0, 0.3);
+   218→  --shadow-ink-2: rgba(0, 0, 0, 0.42);
+   219→  --shadow-ink-3: rgba(0, 0, 0, 0.55);
+   220→  --hero-a: rgba(102, 181, 133, 0.08);
+   221→  --hero-b: rgba(201, 168, 124, 0.07);
+   222→  --glow: rgba(102, 181, 133, 0.2);
+   223→  --skeleton: #1a2820;
+   224→}
+   225→
+   226→/* ═════════════════ پالت ۲: زمرد ═════════════════ */
+   227→html[data-palette="emerald"] {
+   228→  --background: #f2f7f3;
+   229→  --foreground: #243630;
+   230→  --heading: #0e241c;
+   231→  --card: #ffffff;
+   232→  --card-foreground: #243630;
+   233→  --popover: #ffffff;
+   234→  --popover-foreground: #243630;
+   235→
+   236→  --primary: #0b6b4a;
+   237→  --primary-foreground: #eef8f2;
+   238→  --brand: #0b6b4a;
+   239→  --brand-strong: #085439;
+   240→  --brand-subtle: rgba(11, 107, 74, 0.08);
+   241→  --brand-2: #b08a1e;
+   242→  --brand-2-subtle: rgba(176, 138, 30, 0.12);
+   243→
+   244→  --secondary: #e7f0ea;
+   245→  --secondary-foreground: #243630;
+   246→  --muted: #eaf1ec;
+   247→  --muted-foreground: #5c7268;
+   248→  --accent: #f3ecd7;
+   249→  --accent-foreground: #5c4712;
+   250→
+   251→  --surface-2: #ecf2ee;
+   252→  --surface-3: #dfe9e3;
+   253→  --line: #dbe6de;
+   254→  --line-strong: #b9ccc0;
+   255→  --border: #dbe6de;
+   256→  --input: #ccdcd2;
+   257→  --ring: #0b6b4a;
+   258→
+   259→  --ok: #25784f; --ok-subtle: rgba(37, 120, 79, 0.1);
+   260→  --warn: #9a6d15; --warn-subtle: rgba(154, 109, 21, 0.12);
+   261→  --err: #b5453a; --err-subtle: rgba(181, 69, 58, 0.1);
+   262→  --info: #2e7d6d; --info-subtle: rgba(46, 125, 109, 0.1);
+   263→  --destructive: #b5453a;
+   264→  --destructive-foreground: #fdf5f4;
+   265→
+   266→  --sidebar: #ffffff;
+   267→  --sidebar-foreground: #243630;
+   268→  --sidebar-primary: #0b6b4a;
+   269→  --sidebar-primary-foreground: #eef8f2;
+   270→  --sidebar-accent: #eaf1ec;
+   271→  --sidebar-accent-foreground: #0e241c;
+   272→  --sidebar-border: #dbe6de;
+   273→  --sidebar-ring: #0b6b4a;
+   274→
+   275→  --chart-1: #0b6b4a; --chart-2: #b08a1e; --chart-3: #3f9c73;
+   276→  --chart-4: #d3b04a; --chart-5: #6fae8e;
+   277→
+   278→  --shadow-ink-1: rgba(14, 36, 28, 0.06);
+   279→  --shadow-ink-2: rgba(14, 36, 28, 0.1);
+   280→  --shadow-ink-3: rgba(14, 36, 28, 0.14);
+   281→  --hero-a: rgba(11, 107, 74, 0.1);
+   282→  --hero-b: rgba(176, 138, 30, 0.1);
+   283→  --glow: rgba(11, 107, 74, 0.22);
+   284→  --skeleton: #e6eee9;
+   285→}
+   286→
+   287→html[data-palette="emerald"].dark {
+   288→  --background: #081411;
+   289→  --foreground: #c2d8ca;
+   290→  --heading: #e9f4ec;
+   291→  --card: #0d1f19;
+   292→  --card-foreground: #c2d8ca;
+   293→  --popover: #0f241d;
+   294→  --popover-foreground: #dcebe0;
+   295→
+   296→  --primary: #43c48c;
+   297→  --primary-foreground: #04150d;
+   298→  --brand: #43c48c;
+   299→  --brand-strong: #63d6a2;
+   300→  --brand-subtle: rgba(67, 196, 140, 0.11);
+   301→  --brand-2: #d3b04a;
+   302→  --brand-2-subtle: rgba(211, 176, 74, 0.13);
+   303→
+   304→  --secondary: #142720;
+   305→  --secondary-foreground: #d8e8dd;
+   306→  --muted: #12241d;
+   307→  --muted-foreground: #86a396;
+   308→  --accent: #1e3428;
+   309→  --accent-foreground: #e6d9ae;
+   310→
+   311→  --surface-2: #12241d;
+   312→  --surface-3: #1a2f26;
+   313→  --line: #1d332a;
+   314→  --line-strong: #2f4b3e;
+   315→  --border: #1d332a;
+   316→  --input: #284237;
+   317→  --ring: #43c48c;
+   318→
+   319→  --ok: #6ecb96; --ok-subtle: rgba(110, 203, 150, 0.12);
+   320→  --warn: #d8b35c; --warn-subtle: rgba(216, 179, 92, 0.13);
+   321→  --err: #e07d70; --err-subtle: rgba(224, 125, 112, 0.12);
+   322→  --info: #6cb8a9; --info-subtle: rgba(108, 184, 169, 0.12);
+   323→  --destructive: #e07d70;
+   324→  --destructive-foreground: #1c0d0a;
+   325→
+   326→  --sidebar: #0c1c16;
+   327→  --sidebar-foreground: #c2d8ca;
+   328→  --sidebar-primary: #43c48c;
+   329→  --sidebar-primary-foreground: #04150d;
+   330→  --sidebar-accent: #182c23;
+   331→  --sidebar-accent-foreground: #e9f4ec;
+   332→  --sidebar-border: #1d332a;
+   333→  --sidebar-ring: #43c48c;
+   334→
+   335→  --chart-1: #43c48c; --chart-2: #d3b04a; --chart-3: #2a9468;
+   336→  --chart-4: #b39448; --chart-5: #487d67;
+   337→
+   338→  --shadow-ink-1: rgba(0, 0, 0, 0.3);
+   339→  --shadow-ink-2: rgba(0, 0, 0, 0.42);
+   340→  --shadow-ink-3: rgba(0, 0, 0, 0.55);
+   341→  --hero-a: rgba(67, 196, 140, 0.08);
+   342→  --hero-b: rgba(211, 176, 74, 0.07);
+   343→  --glow: rgba(67, 196, 140, 0.2);
+   344→  --skeleton: #152620;
+   345→}
+   346→
+   347→/* ═════════════════ پالت ۳: مریم‌گلی ═════════════════ */
+   348→html[data-palette="sage"] {
+   349→  --background: #f4f4ee;
+   350→  --foreground: #333a32;
+   351→  --heading: #20261e;
+   352→  --card: #ffffff;
+   353→  --card-foreground: #333a32;
+   354→  --popover: #ffffff;
+   355→  --popover-foreground: #333a32;
+   356→
+   357→  --primary: #55704e;
+   358→  --primary-foreground: #f4f7f0;
+   359→  --brand: #55704e;
+   360→  --brand-strong: #43593e;
+   361→  --brand-subtle: rgba(85, 112, 78, 0.09);
+   362→  --brand-2: #b56b4b;
+   363→  --brand-2-subtle: rgba(181, 107, 75, 0.12);
+   364→
+   365→  --secondary: #e9ece1;
+   366→  --secondary-foreground: #333a32;
+   367→  --muted: #edefe5;
+   368→  --muted-foreground: #6b7367;
+   369→  --accent: #f4e8df;
+   370→  --accent-foreground: #6b3c25;
+   371→
+   372→  --surface-2: #eef0e7;
+   373→  --surface-3: #e3e7d9;
+   374→  --line: #e0e3d6;
+   375→  --line-strong: #c3c9b5;
+   376→  --border: #e0e3d6;
+   377→  --input: #d2d8c5;
+   378→  --ring: #55704e;
+   379→
+   380→  --ok: #47784a; --ok-subtle: rgba(71, 120, 74, 0.1);
+   381→  --warn: #96701c; --warn-subtle: rgba(150, 112, 28, 0.12);
+   382→  --err: #ab4a3c; --err-subtle: rgba(171, 74, 60, 0.1);
+   383→  --info: #5d7a72; --info-subtle: rgba(93, 122, 114, 0.1);
+   384→  --destructive: #ab4a3c;
+   385→  --destructive-foreground: #fbf4f2;
+   386→
+   387→  --sidebar: #ffffff;
+   388→  --sidebar-foreground: #333a32;
+   389→  --sidebar-primary: #55704e;
+   390→  --sidebar-primary-foreground: #f4f7f0;
+   391→  --sidebar-accent: #edefe5;
+   392→  --sidebar-accent-foreground: #20261e;
+   393→  --sidebar-border: #e0e3d6;
+   394→  --sidebar-ring: #55704e;
+   395→
+   396→  --chart-1: #55704e; --chart-2: #b56b4b; --chart-3: #8aa583;
+   397→  --chart-4: #cf9a7d; --chart-5: #a3b89c;
+   398→
+   399→  --shadow-ink-1: rgba(32, 38, 30, 0.06);
+   400→  --shadow-ink-2: rgba(32, 38, 30, 0.1);
+   401→  --shadow-ink-3: rgba(32, 38, 30, 0.14);
+   402→  --hero-a: rgba(85, 112, 78, 0.1);
+   403→  --hero-b: rgba(181, 107, 75, 0.09);
+   404→  --glow: rgba(85, 112, 78, 0.2);
+   405→  --skeleton: #eaecdf;
+   406→}
+   407→
+   408→html[data-palette="sage"].dark {
+   409→  --background: #101310;
+   410→  --foreground: #ccd4c7;
+   411→  --heading: #eaf0e8;
+   412→  --card: #171e17;
+   413→  --card-foreground: #ccd4c7;
+   414→  --popover: #1a221a;
+   415→  --popover-foreground: #e0e8dc;
+   416→
+   417→  --primary: #a6c39b;
+   418→  --primary-foreground: #15200f;
+   419→  --brand: #a6c39b;
+   420→  --brand-strong: #bcd4b2;
+   421→  --brand-subtle: rgba(166, 195, 155, 0.11);
+   422→  --brand-2: #d29a7d;
+   423→  --brand-2-subtle: rgba(210, 154, 125, 0.13);
+   424→
+   425→  --secondary: #1c251c;
+   426→  --secondary-foreground: #dde5d8;
+   427→  --muted: #19211a;
+   428→  --muted-foreground: #92a394;
+   429→  --accent: #263122;
+   430→  --accent-foreground: #ecd0bd;
+   431→
+   432→  --surface-2: #19211a;
+   433→  --surface-3: #202b20;
+   434→  --line: #252f25;
+   435→  --line-strong: #3a483a;
+   436→  --border: #252f25;
+   437→  --input: #314031;
+   438→  --ring: #a6c39b;
+   439→
+   440→  --ok: #8ec98f; --ok-subtle: rgba(142, 201, 143, 0.12);
+   441→  --warn: #d4b160; --warn-subtle: rgba(212, 177, 96, 0.13);
+   442→  --err: #df8272; --err-subtle: rgba(223, 130, 114, 0.12);
+   443→  --info: #8fb3aa; --info-subtle: rgba(143, 179, 170, 0.12);
+   444→  --destructive: #df8272;
+   445→  --destructive-foreground: #1d0d09;
+   446→
+   447→  --sidebar: #141b14;
+   448→  --sidebar-foreground: #ccd4c7;
+   449→  --sidebar-primary: #a6c39b;
+   450→  --sidebar-primary-foreground: #15200f;
+   451→  --sidebar-accent: #1f291f;
+   452→  --sidebar-accent-foreground: #eaf0e8;
+   453→  --sidebar-border: #252f25;
+   454→  --sidebar-ring: #a6c39b;
+   455→
+   456→  --chart-1: #a6c39b; --chart-2: #d29a7d; --chart-3: #7da173;
+   457→  --chart-4: #b78463; --chart-5: #5e7358;
+   458→
+   459→  --shadow-ink-1: rgba(0, 0, 0, 0.3);
+   460→  --shadow-ink-2: rgba(0, 0, 0, 0.42);
+   461→  --shadow-ink-3: rgba(0, 0, 0, 0.55);
+   462→  --hero-a: rgba(166, 195, 155, 0.08);
+   463→  --hero-b: rgba(210, 154, 125, 0.07);
+   464→  --glow: rgba(166, 195, 155, 0.18);
+   465→  --skeleton: #1b241b;
+   466→}
+   467→
+   468→/* ═════════════════ پالت ۴: زیتونی ═════════════════ */
+   469→html[data-palette="olive"] {
+   470→  --background: #f6f5ec;
+   471→  --foreground: #38392d;
+   472→  --heading: #232417;
+   473→  --card: #ffffff;
+   474→  --card-foreground: #38392d;
+   475→  --popover: #ffffff;
+   476→  --popover-foreground: #38392d;
+   477→
+   478→  --primary: #5c6330;
+   479→  --primary-foreground: #f6f7ec;
+   480→  --brand: #5c6330;
+   481→  --brand-strong: #464c23;
+   482→  --brand-subtle: rgba(92, 99, 48, 0.09);
+   483→  --brand-2: #b3801f;
+   484→  --brand-2-subtle: rgba(179, 128, 31, 0.12);
+   485→
+   486→  --secondary: #ebecdd;
+   487→  --secondary-foreground: #38392d;
+   488→  --muted: #efefe3;
+   489→  --muted-foreground: #737462;
+   490→  --accent: #f5ecd6;
+   491→  --accent-foreground: #6b4e13;
+   492→
+   493→  --surface-2: #f0f0e4;
+   494→  --surface-3: #e5e6d4;
+   495→  --line: #e3e4d3;
+   496→  --line-strong: #c6c8ad;
+   497→  --border: #e3e4d3;
+   498→  --input: #d5d7bd;
+   499→  --ring: #5c6330;
+   500→
+   501→  --ok: #4e7d38; --ok-subtle: rgba(78, 125, 56, 0.1);
+   502→  --warn: #96690f; --warn-subtle: rgba(150, 105, 15, 0.12);
+   503→  --err: #ad4234; --err-subtle: rgba(173, 66, 52, 0.1);
+   504→  --info: #6b7a4a; --info-subtle: rgba(107, 122, 74, 0.1);
+   505→  --destructive: #ad4234;
+   506→  --destructive-foreground: #fbf3f1;
+   507→
+   508→  --sidebar: #ffffff;
+   509→  --sidebar-foreground: #38392d;
+   510→  --sidebar-primary: #5c6330;
+   511→  --sidebar-primary-foreground: #f6f7ec;
+   512→  --sidebar-accent: #efefe3;
+   513→  --sidebar-accent-foreground: #232417;
+   514→  --sidebar-border: #e3e4d3;
+   515→  --sidebar-ring: #5c6330;
+   516→
+   517→  --chart-1: #5c6330; --chart-2: #b3801f; --chart-3: #8b9455;
+   518→  --chart-4: #d8a844; --chart-5: #a9b075;
+   519→
+   520→  --shadow-ink-1: rgba(35, 36, 23, 0.06);
+   521→  --shadow-ink-2: rgba(35, 36, 23, 0.1);
+   522→  --shadow-ink-3: rgba(35, 36, 23, 0.14);
+   523→  --hero-a: rgba(92, 99, 48, 0.1);
+   524→  --hero-b: rgba(179, 128, 31, 0.1);
+   525→  --glow: rgba(92, 99, 48, 0.2);
+   526→  --skeleton: #eceedd;
+   527→}
+   528→
+   529→html[data-palette="olive"].dark {
+   530→  --background: #12130b;
+   531→  --foreground: #d0d2bb;
+   532→  --heading: #edf0da;
+   533→  --card: #1a1c10;
+   534→  --card-foreground: #d0d2bb;
+   535→  --popover: #1e2013;
+   536→  --popover-foreground: #e4e7cd;
+   537→
+   538→  --primary: #b7c173;
+   539→  --primary-foreground: #1a1c08;
+   540→  --brand: #b7c173;
+   541→  --brand-strong: #c9d187;
+   542→  --brand-subtle: rgba(183, 193, 115, 0.11);
+   543→  --brand-2: #dcae42;
+   544→  --brand-2-subtle: rgba(220, 174, 66, 0.13);
+   545→
+   546→  --secondary: #202217;
+   547→  --secondary-foreground: #e2e5cb;
+   548→  --muted: #1c1f14;
+   549→  --muted-foreground: #9ba084;
+   550→  --accent: #2a2d18;
+   551→  --accent-foreground: #ecdfb2;
+   552→
+   553→  --surface-2: #1c1f14;
+   554→  --surface-3: #242819;
+   555→  --line: #292d1c;
+   556→  --line-strong: #3f452c;
+   557→  --border: #292d1c;
+   558→  --input: #363c26;
+   559→  --ring: #b7c173;
+   560→
+   561→  --ok: #9dc977; --ok-subtle: rgba(157, 201, 119, 0.12);
+   562→  --warn: #d8b75c; --warn-subtle: rgba(216, 183, 92, 0.13);
+   563→  --err: #e08070; --err-subtle: rgba(224, 128, 112, 0.12);
+   564→  --info: #a9ba7d; --info-subtle: rgba(169, 186, 125, 0.12);
+   565→  --destructive: #e08070;
+   566→  --destructive-foreground: #1e0d08;
+   567→
+   568→  --sidebar: #171a0f;
+   569→  --sidebar-foreground: #d0d2bb;
+   570→  --sidebar-primary: #b7c173;
+   571→  --sidebar-primary-foreground: #1a1c08;
+   572→  --sidebar-accent: #232618;
+   573→  --sidebar-accent-foreground: #edf0da;
+   574→  --sidebar-border: #292d1c;
+   575→  --sidebar-ring: #b7c173;
+   576→
+   577→  --chart-1: #b7c173; --chart-2: #dcae42; --chart-3: #8f9a56;
+   578→  --chart-4: #c08f33; --chart-5: #6d7549;
+   579→
+   580→  --shadow-ink-1: rgba(0, 0, 0, 0.3);
+   581→  --shadow-ink-2: rgba(0, 0, 0, 0.42);
+   582→  --shadow-ink-3: rgba(0, 0, 0, 0.55);
+   583→  --hero-a: rgba(183, 193, 115, 0.08);
+   584→  --hero-b: rgba(220, 174, 66, 0.07);
+   585→  --glow: rgba(183, 193, 115, 0.18);
+   586→  --skeleton: #202415;
+   587→}
+   588→
+   589→/* ═════════════════ پالت ۵: سرو (کاج تیرهٔ لوکس) ═════════════════ */
+   590→html[data-palette="cypress"] {
+   591→  --background: #f2f6f4;
+   592→  --foreground: #28352f;
+   593→  --heading: #0f211b;
+   594→  --card: #ffffff;
+   595→  --card-foreground: #28352f;
+   596→  --popover: #ffffff;
+   597→  --popover-foreground: #28352f;
+   598→
+   599→  --primary: #17493d;
+   600→  --primary-foreground: #eef6f2;
+   601→  --brand: #17493d;
+   602→  --brand-strong: #0f352b;
+   603→  --brand-subtle: rgba(23, 73, 61, 0.08);
+   604→  --brand-2: #9a7b4f;
+   605→  --brand-2-subtle: rgba(154, 123, 79, 0.13);
+   606→
+   607→  --secondary: #e4ecea;
+   608→  --secondary-foreground: #28352f;
+   609→  --muted: #e9efed;
+   610→  --muted-foreground: #5f7269;
+   611→  --accent: #eee7da;
+   612→  --accent-foreground: #54401f;
+   613→
+   614→  --surface-2: #eaefed;
+   615→  --surface-3: #dde7e4;
+   616→  --line: #dde5e2;
+   617→  --line-strong: #bccdc7;
+   618→  --border: #dde5e2;
+   619→  --input: #cfdedb;
+   620→  --ring: #17493d;
+   621→
+   622→  --ok: #25755a; --ok-subtle: rgba(37, 117, 90, 0.1);
+   623→  --warn: #93701b; --warn-subtle: rgba(147, 112, 27, 0.12);
+   624→  --err: #b04a3f; --err-subtle: rgba(176, 74, 63, 0.1);
+   625→  --info: #34778a; --info-subtle: rgba(52, 119, 138, 0.1);
+   626→  --destructive: #b04a3f;
+   627→  --destructive-foreground: #fbf4f3;
+   628→
+   629→  --sidebar: #ffffff;
+   630→  --sidebar-foreground: #28352f;
+   631→  --sidebar-primary: #17493d;
+   632→  --sidebar-primary-foreground: #eef6f2;
+   633→  --sidebar-accent: #e9efed;
+   634→  --sidebar-accent-foreground: #0f211b;
+   635→  --sidebar-border: #dde5e2;
+   636→  --sidebar-ring: #17493d;
+   637→
+   638→  --chart-1: #17493d; --chart-2: #9a7b4f; --chart-3: #3d8a72;
+   639→  --chart-4: #c2a071; --chart-5: #6d9c8b;
+   640→
+   641→  --shadow-ink-1: rgba(15, 33, 27, 0.06);
+   642→  --shadow-ink-2: rgba(15, 33, 27, 0.1);
+   643→  --shadow-ink-3: rgba(15, 33, 27, 0.15);
+   644→  --hero-a: rgba(23, 73, 61, 0.1);
+   645→  --hero-b: rgba(154, 123, 79, 0.1);
+   646→  --glow: rgba(23, 73, 61, 0.22);
+   647→  --skeleton: #e5ecea;
+   648→}
+   649→
+   650→html[data-palette="cypress"].dark {
+   651→  --background: #081412;
+   652→  --foreground: #c2d6cd;
+   653→  --heading: #e7f2ec;
+   654→  --card: #0d201b;
+   655→  --card-foreground: #c2d6cd;
+   656→  --popover: #102521;
+   657→  --popover-foreground: #dcebe4;
+   658→
+   659→  --primary: #5fcfa8;
+   660→  --primary-foreground: #03150e;
+   661→  --brand: #5fcfa8;
+   662→  --brand-strong: #7fdebc;
+   663→  --brand-subtle: rgba(95, 207, 168, 0.11);
+   664→  --brand-2: #c9a87c;
+   665→  --brand-2-subtle: rgba(201, 168, 124, 0.13);
+   666→
+   667→  --secondary: #132720;
+   668→  --secondary-foreground: #d8e8e0;
+   669→  --muted: #11221e;
+   670→  --muted-foreground: #849f95;
+   671→  --accent: #1b332c;
+   672→  --accent-foreground: #e6d9c2;
+   673→
+   674→  --surface-2: #11221e;
+   675→  --surface-3: #182c26;
+   676→  --line: #1c322b;
+   677→  --line-strong: #2e4a40;
+   678→  --border: #1c322b;
+   679→  --input: #274139;
+   680→  --ring: #5fcfa8;
+   681→
+   682→  --ok: #6fcb9d; --ok-subtle: rgba(111, 203, 157, 0.12);
+   683→  --warn: #d4b160; --warn-subtle: rgba(212, 177, 96, 0.13);
+   684→  --err: #e07d70; --err-subtle: rgba(224, 125, 112, 0.12);
+   685→  --info: #6cb0c2; --info-subtle: rgba(108, 176, 194, 0.12);
+   686→  --destructive: #e07d70;
+   687→  --destructive-foreground: #1c0d0a;
+   688→
+   689→  --sidebar: #0b1a16;
+   690→  --sidebar-foreground: #c2d6cd;
+   691→  --sidebar-primary: #5fcfa8;
+   692→  --sidebar-primary-foreground: #03150e;
+   693→  --sidebar-accent: #172923;
+   694→  --sidebar-accent-foreground: #e7f2ec;
+   695→  --sidebar-border: #1c322b;
+   696→  --sidebar-ring: #5fcfa8;
+   697→
+   698→  --chart-1: #5fcfa8; --chart-2: #c9a87c; --chart-3: #369977;
+   699→  --chart-4: #a8895f; --chart-5: #4b7d6c;
+   700→
+   701→  --shadow-ink-1: rgba(0, 0, 0, 0.3);
+   702→  --shadow-ink-2: rgba(0, 0, 0, 0.42);
+   703→  --shadow-ink-3: rgba(0, 0, 0, 0.55);
+   704→  --hero-a: rgba(95, 207, 168, 0.08);
+   705→  --hero-b: rgba(201, 168, 124, 0.07);
+   706→  --glow: rgba(95, 207, 168, 0.2);
+   707→  --skeleton: #132521;
+   708→}
+   709→
+   710→/* ═════════════════ پایه ═════════════════ */
+   711→@layer base {
+   712→  * {
+   713→    @apply border-border outline-ring/50;
+   714→  }
+   715→  html {
+   716→    scroll-behavior: smooth;
+   717→  }
+   718→  body {
+   719→    @apply bg-background text-foreground;
+   720→    font-size: 15px;
+   721→    line-height: 1.9;
+   722→    text-rendering: optimizeLegibility;
+   723→    -webkit-font-smoothing: antialiased;
+   724→    transition: background-color 0.35s ease, color 0.35s ease;
+   725→  }
+   726→  h1, h2, h3, h4, h5, h6 {
+   727→    @apply text-heading;
+   728→    line-height: 1.45;
+   729→  }
+   730→  ::selection {
+   731→    background: var(--brand);
+   732→    color: var(--primary-foreground);
+   733→  }
+   734→  :focus-visible {
+   735→    outline: 2px solid var(--ring);
+   736→    outline-offset: 2px;
+   737→  }
+   738→
+   739→  /* ── رفع بنفش‌شدن اتوفیل کروم — رنگ فیلد همیشه از توکن ── */
+   740→  input:-webkit-autofill,
+   741→  input:-webkit-autofill:hover,
+   742→  input:-webkit-autofill:focus,
+   743→  input:-webkit-autofill:active,
+   744→  textarea:-webkit-autofill,
+   745→  select:-webkit-autofill {
+   746→    -webkit-box-shadow: 0 0 0 1000px var(--card) inset !important;
+   747→    -webkit-text-fill-color: var(--foreground) !important;
+   748→    caret-color: var(--foreground) !important;
+   749→    border-radius: inherit;
+   750→    transition: background-color 9999s ease-in-out 0s;
+   751→  }
+   752→  input:autofill,
+   753→  textarea:autofill,
+   754→  select:autofill {
+   755→    box-shadow: 0 0 0 1000px var(--card) inset !important;
+   756→    -webkit-text-fill-color: var(--foreground) !important;
+   757→    caret-color: var(--foreground) !important;
+   758→  }
+   759→  input::placeholder,
+   760→  textarea::placeholder {
+   761→    color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+   762→  }
+   763→  /* حذف اسپینر اعداد */
+   764→  input[type="number"]::-webkit-outer-spin-button,
+   765→  input[type="number"]::-webkit-inner-spin-button {
+   766→    -webkit-appearance: none;
+   767→    margin: 0;
+   768→  }
+   769→  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+   770→
+   771→  @media (prefers-reduced-motion: reduce) {
+   772→    html { scroll-behavior: auto; }
+   773→    *, *::before, *::after {
+   774→      animation-duration: 0.01ms !important;
+   775→      animation-iteration-count: 1 !important;
+   776→      transition-duration: 0.01ms !important;
+   777→    }
+   778→  }
+   779→  * {
+   780→    scrollbar-width: thin;
+   781→    scrollbar-color: var(--line-strong) transparent;
+   782→  }
+   783→  ::-webkit-scrollbar { width: 10px; height: 10px; }
+   784→  ::-webkit-scrollbar-track { background: transparent; }
+   785→  ::-webkit-scrollbar-thumb {
+   786→    background: var(--line-strong);
+   787→    border: 3px solid var(--background);
+   788→    border-radius: 8px;
+   789→  }
+   790→  ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+   791→}
+   792→
+   793→/* ═════════════════ انیمیشن‌ها ═════════════════ */
+   794→@keyframes rv-float {
+   795→  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+   796→  50% { transform: translate3d(0, -18px, 0) scale(1.04); }
+   797→}
+   798→@keyframes rv-float-slow {
+   799→  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+   800→  50% { transform: translate3d(-14px, 10px, 0) rotate(3deg); }
+   801→}
+   802→@keyframes rv-shine {
+   803→  0% { transform: translateX(-160%) skewX(-18deg); }
+   804→  100% { transform: translateX(340%) skewX(-18deg); }
+   805→}
+   806→@keyframes rv-pulse-ring {
+   807→  0% { box-shadow: 0 0 0 0 var(--glow); }
+   808→  70% { box-shadow: 0 0 0 12px transparent; }
+   809→  100% { box-shadow: 0 0 0 0 transparent; }
+   810→}
+   811→@keyframes rv-marquee {
+   812→  from { transform: translateX(0); }
+   813→  to { transform: translateX(50%); }
+   814→}
+   815→@keyframes rv-gradient {
+   816→  0%, 100% { background-position: 0% 50%; }
+   817→  50% { background-position: 100% 50%; }
+   818→}
+   819→@keyframes rv-blink {
+   820→  0%, 100% { opacity: 1; }
+   821→  50% { opacity: 0.25; }
+   822→}
+   823→@keyframes rv-bar {
+   824→  0% { transform: scaleY(0.35); }
+   825→  50% { transform: scaleY(1); }
+   826→  100% { transform: scaleY(0.55); }
+   827→}
+   828→
+   829→/* ═════════════════ چیدمان و بخش‌ها ═════════════════ */
+   830→@layer components {
+   831→  .container-site {
+   832→    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
+   833→  }
+   834→  .section {
+   835→    @apply py-14 md:py-24;
+   836→  }
+   837→
+   838→  /* ── سربرگ بخش با نشان ── */
+   839→  .kicker {
+   840→    @apply inline-flex items-center gap-2 rounded-full bg-brand-subtle px-3.5 py-1.5 text-[12.5px] font-bold text-brand;
+   841→  }
+   842→  .sec-title {
+   843→    @apply text-[26px] font-extrabold leading-[1.5] text-heading md:text-[34px];
+   844→  }
+   845→  .sec-sub {
+   846→    @apply mt-3 max-w-2xl text-[14px] leading-[1.95] text-muted-foreground md:text-[15px];
+   847→  }
+   848→
+   849→  /* ── سربرگ صفحات داخلی ── */
+   850→  .page-head {
+   851→    position: relative;
+   852→    overflow: hidden;
+   853→    @apply border-b border-line pb-10 pt-12 md:pb-14 md:pt-20;
+   854→  }
+   855→  .page-head::before {
+   856→    content: "";
+   857→    position: absolute;
+   858→    inset: 0;
+   859→    pointer-events: none;
+   860→    background:
+   861→      radial-gradient(640px 300px at 88% -40%, var(--hero-a), transparent 70%),
+   862→      radial-gradient(520px 280px at 8% 130%, var(--hero-b), transparent 70%);
+   863→  }
+   864→  .page-title {
+   865→    @apply text-[30px] font-black leading-[1.4] text-heading md:text-[42px];
+   866→  }
+   867→  .page-lead {
+   868→    @apply mt-4 max-w-3xl text-[14px] leading-[2] text-muted-foreground md:text-[15.5px];
+   869→  }
+   870→
+   871→  /* ── کارت پایه ── */
+   872→  .card-base {
+   873→    @apply rounded-2xl border border-line bg-card shadow-sm;
+   874→  }
+   875→  /* تیره: سطح با عمق — گرادیان ملایم + هالهٔ داخلی بالای کارت */
+   876→  .dark .card-base {
+   877→    background:
+   878→      linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, white 4%) 0%, var(--card) 38%);
+   879→    box-shadow:
+   880→      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+   881→      0 10px 28px -14px rgba(0, 0, 0, 0.55);
+   882→  }
+   883→  .dark .chip {
+   884→    background: color-mix(in srgb, var(--surface-3) 70%, transparent);
+   885→  }
+   886→  /* تیره: سربرگ صفحه درخشان‌تر */
+   887→  .dark .page-head::before {
+   888→    background:
+   889→      radial-gradient(700px 320px at 88% -40%, var(--hero-a), transparent 70%),
+   890→      radial-gradient(560px 300px at 8% 130%, var(--hero-b), transparent 70%);
+   891→  }
+   892→  /* روشن: هالهٔ لطیف روی شیشه */
+   893→  .page-head::after {
+   894→    content: "";
+   895→    position: absolute;
+   896→    inset-inline: 0;
+   897→    bottom: -1px;
+   898→    height: 120px;
+   899→    pointer-events: none;
+   900→    background: linear-gradient(to top, var(--background), transparent);
+   901→  }
+   902→  .page-head > .container-site {
+   903→    position: relative;
+   904→    z-index: 1;
+   905→  }
+   906→
+   907→  /* ── چیپ ── */
+   908→  .chip {
+   909→    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[12px] font-medium text-muted-foreground;
+   910→  }
+   911→  .code-chip {
+   912→    @apply inline-flex items-center rounded-md border border-line bg-surface-2 px-2 py-0.5 font-mono text-[11.5px] tracking-wide text-foreground;
+   913→    direction: ltr;
+   914→    unicode-bidi: embed;
+   915→  }
+   916→  .num {
+   917→    font-variant-numeric: tabular-nums;
+   918→  }
+   919→
+   920→  /* ── جدول داده ── */
+   921→  .data-table {
+   922→    @apply w-full text-[13.5px];
+   923→  }
+   924→  .data-table thead th {
+   925→    @apply border-b border-line-strong px-3 py-2.5 text-right align-bottom text-[12px] font-bold text-muted-foreground;
+   926→    white-space: nowrap;
+   927→  }
+   928→  .data-table tbody td {
+   929→    @apply border-b border-line px-3 py-2.5 align-middle;
+   930→  }
+   931→  .data-table tbody tr {
+   932→    @apply transition-colors duration-150 hover:bg-surface-2/70;
+   933→  }
+   934→  .data-table .lnum {
+   935→    @apply font-mono text-[12.5px];
+   936→    direction: ltr;
+   937→    unicode-bidi: embed;
+   938→  }
+   939→
+   940→  /* ── جدول مشخصات ── */
+   941→  .spec-table {
+   942→    @apply grid grid-cols-[130px_1fr] text-[13.5px] md:grid-cols-[180px_1fr];
+   943→  }
+   944→  .spec-table > dt {
+   945→    @apply border-b border-line py-2.5 text-muted-foreground;
+   946→  }
+   947→  .spec-table > dd {
+   948→    @apply border-b border-line py-2.5 font-medium text-foreground;
+   949→  }
+   950→
+   951→  /* ── نقطهٔ وضعیت (با هالهٔ نرم) ── */
+   952→  .status-sq {
+   953→    @apply inline-block h-[7px] w-[7px] shrink-0 rounded-full;
+   954→  }
+   955→  .status-live .status-sq {
+   956→    animation: rv-pulse-ring 2s ease-out infinite;
+   957→  }
+   958→
+   959→  .link-accent {
+   960→    @apply font-bold text-brand transition-colors hover:text-brand-strong;
+   961→  }
+   962→
+   963→  /* ── فیلد فرم ── */
+   964→  .field-label {
+   965→    @apply mb-1.5 block text-[13px] font-bold text-foreground;
+   966→  }
+   967→  .field-hint {
+   968→    @apply mt-1 text-[12px] text-muted-foreground;
+   969→  }
+   970→  .field-error {
+   971→    @apply mt-1 text-[12px] font-bold text-err;
+   972→  }
+   973→
+   974→  /* ── شیشه ── */
+   975→  .glass {
+   976→    background: color-mix(in srgb, var(--background) 78%, transparent);
+   977→    backdrop-filter: blur(14px) saturate(1.4);
+   978→    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+   979→  }
+   980→
+   981→  /* ── متن لاتین/عدد درون بستر راست‌به‌چپ (تلفن، ایمیل، کد) ── */
+   982→  .text-ltr {
+   983→    direction: ltr;
+   984→    unicode-bidi: isolate;
+   985→    display: inline-block;
+   986→  }
+   987→
+   988→  /* ── پس‌زمینه‌های تزئینی ── */
+   989→  .grid-bg {
+   990→    background-image:
+   991→      linear-gradient(to left, var(--line) 1px, transparent 1px),
+   992→      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+   993→    background-size: 44px 44px;
+   994→    mask-image: radial-gradient(ellipse 90% 80% at 50% 20%, black 30%, transparent 75%);
+   995→    -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 20%, black 30%, transparent 75%);
+   996→  }
+   997→  /* نقشهٔ فنی — خطوط اصلی + خطوط ظریف + علامت به‌هم‌پیوسته گوشه‌ها */
+   998→  .blueprint-bg {
+   999→    background-image:
+  1000→      linear-gradient(to left, color-mix(in srgb, var(--brand) 7%, transparent) 1px, transparent 1px),
+  1001→      linear-gradient(to bottom, color-mix(in srgb, var(--brand) 7%, transparent) 1px, transparent 1px),
+  1002→      linear-gradient(to left, var(--line) 1px, transparent 1px),
+  1003→      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  1004→    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  1005→  }
+  1006→  .dots-bg {
+  1007→    background-image: radial-gradient(color-mix(in srgb, var(--muted-foreground) 26%, transparent) 1.2px, transparent 1.2px);
+  1008→    background-size: 22px 22px;
+  1009→  }
+  1010→  /* دانهٔ نویز ظریف برای عمق */
+  1011→  .noise::before {
+  1012→    content: "";
+  1013→    position: absolute;
+  1014→    inset: 0;
+  1015→    pointer-events: none;
+  1016→    opacity: 0.5;
+  1017→    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  1018→  }
+  1019→  .hero-glow-a {
+  1020→    position: absolute;
+  1021→    border-radius: 9999px;
+  1022→    background: radial-gradient(circle, var(--hero-a) 0%, transparent 68%);
+  1023→    filter: blur(8px);
+  1024→    animation: rv-float 11s ease-in-out infinite;
+  1025→    pointer-events: none;
+  1026→  }
+  1027→  .hero-glow-b {
+  1028→    position: absolute;
+  1029→    border-radius: 9999px;
+  1030→    background: radial-gradient(circle, var(--hero-b) 0%, transparent 68%);
+  1031→    filter: blur(8px);
+  1032→    animation: rv-float-slow 14s ease-in-out infinite;
+  1033→    pointer-events: none;
+  1034→  }
+  1035→
+  1036→  /* ── مارکی ── */
+  1037→  .marquee-track {
+  1038→    display: flex;
+  1039→    width: max-content;
+  1040→    animation: rv-marquee 36s linear infinite;
+  1041→  }
+  1042→  .marquee-track:hover {
+  1043→    animation-play-state: paused;
+  1044→  }
+  1045→
+  1046→  /* ── اسکلتون ── */
+  1047→  .skeleton-box {
+  1048→    @apply animate-pulse rounded-xl;
+  1049→    background: var(--skeleton);
+  1050→  }
+  1051→
+  1052→  /* ── خط زیرین متحرک ── */
+  1053→  .link-underline {
+  1054→    background-image: linear-gradient(var(--brand), var(--brand));
+  1055→    background-size: 0% 2px;
+  1056→    background-repeat: no-repeat;
+  1057→    background-position: right 100%;
+  1058→    transition: background-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  1059→  }
+  1060→  .link-underline:hover,
+  1061→  .group:hover .link-underline {
+  1062→    background-size: 100% 2px;
+  1063→  }
+  1064→}
+  1065→
+  1066→@layer utilities {
+  1067→  /* مهاجرت شعاع‌های قدیمی ۴px به سیستم جدید — تور ایمنی */
+  1068→  .rounded-\[4px\] {
+  1069→    border-radius: var(--radius);
+  1070→  }
+  1071→  .text-balance {
+  1072→    text-wrap: balance;
+  1073→  }
+  1074→}
+  1075→
+  1076→/* ═════════════════ دکمه‌ها و کارت‌های روند — به‌صورت utility ═════════════════ */
+  1077→@utility btn {
+  1078→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55;
+  1079→}
+  1080→
+  1081→@utility btn-primary {
+  1082→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 bg-primary text-primary-foreground shadow-md hover:shadow-lg;
+  1083→  background-image: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
+  1084→  &:hover {
+  1085→    filter: brightness(1.07);
+  1086→  }
+  1087→  &::after {
+  1088→    content: "";
+  1089→    position: absolute;
+  1090→    top: 0;
+  1091→    bottom: 0;
+  1092→    width: 36%;
+  1093→    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  1094→    transform: translateX(-160%) skewX(-18deg);
+  1095→    pointer-events: none;
+  1096→  }
+  1097→  &:hover::after {
+  1098→    animation: rv-shine 0.9s ease;
+  1099→  }
+  1100→}
+  1101→
+  1102→@utility btn-outline {
+  1103→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 border border-line-strong bg-card text-heading;
+  1104→  &:hover {
+  1105→    @apply border-brand text-brand;
+  1106→  }
+  1107→}
+  1108→
+  1109→@utility btn-soft {
+  1110→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 bg-brand-subtle text-brand;
+  1111→  &:hover {
+  1112→    background: color-mix(in srgb, var(--brand) 15%, transparent);
+  1113→  }
+  1114→}
+  1115→
+  1116→@utility btn-ghost {
+  1117→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 text-muted-foreground;
+  1118→  &:hover {
+  1119→    @apply bg-surface-2 text-heading;
+  1120→  }
+  1121→}
+  1122→
+  1123→@utility btn-err {
+  1124→  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-xl px-5 text-[13.5px] font-bold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 bg-err text-white shadow-md;
+  1125→  &:hover {
+  1126→    filter: brightness(1.1);
+  1127→  }
+  1128→}
+  1129→
+  1130→@utility card-hover {
+  1131→  @apply rounded-2xl border border-line bg-card shadow-sm transition-all duration-300;
+  1132→  &:hover {
+  1133→    @apply -translate-y-1 border-line-strong shadow-lg;
+  1134→  }
+  1135→}
+  1136→
+  1137→@media print {
+  1138→  body { background: #fff !important; color: #111 !important; }
+  1139→  .no-print { display: none !important; }
+  1140→}
+  1141→

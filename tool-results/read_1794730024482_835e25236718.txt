@@ -1,0 +1,690 @@
+     1→"use client";
+     2→
+     3→import { useEffect, useState, useSyncExternalStore } from "react";
+     4→import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+     5→import { useTheme } from "next-themes";
+     6→import { useApp } from "@/store/app";
+     7→import { usePaletteStore } from "@/store/theme";
+     8→import { useRoute, href, navigate } from "@/lib/router";
+     9→import { BrandMark } from "@/components/site/brand";
+    10→import { A } from "@/components/site/ui";
+    11→import { Button } from "@/components/ui/button";
+    12→import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+    13→import { ROLE_TITLES, isStaff } from "@/lib/permissions";
+    14→import { PALETTES } from "@/lib/palettes";
+    15→import { api, post } from "@/lib/client";
+    16→import { useToast } from "@/hooks/use-toast";
+    17→import {
+    18→  ShoppingCart, UserRound, LogIn, ChevronDown, PackageSearch, LayoutDashboard,
+    19→  Settings, LogOut, ClipboardList, Sun, Moon, Palette, Check, Phone, Mail, Clock,
+    20→  MapPin, Send, ChevronUp, Leaf, Sparkles, Home, CncMachine, Store, Boxes,
+    21→  GraduationCap, BookOpen, Factory, Users, FlaskConical, Truck, X, Menu,
+    22→} from "@/components/site/icons";
+    23→
+    24→const NAV = [
+    25→  { to: "/", label: "خانه", icon: Home },
+    26→  { to: "/services", label: "خدمات", icon: CncMachine },
+    27→  { to: "/shop", label: "فروشگاه", icon: Store },
+    28→  { to: "/projects", label: "نمونه‌کارها", icon: Boxes },
+    29→  { to: "/training", label: "آموزش", icon: GraduationCap },
+    30→  { to: "/knowledge", label: "دانش‌نامه", icon: BookOpen },
+    31→  { to: "/about", label: "درباره ما", icon: Factory },
+    32→  { to: "/contact", label: "تماس", icon: Mail },
+    33→];
+    34→
+    35→const MENU_EXTRA = [
+    36→  { to: "/team", label: "تیم ما", icon: Users },
+    37→  { to: "/rnd", label: "تحقیق و توسعه", icon: FlaskConical },
+    38→  { to: "/track", label: "پیگیری سفارش", icon: Truck },
+    39→];
+    40→
+    41→const DEFAULT_SETTINGS: Record<string, string> = {
+    42→  "contact.phone": "۰۵۴-۳۳۲۴۵۶۷۸",
+    43→  "contact.hours": "شنبه تا چهارشنبه، ۸ تا ۱۶",
+    44→  "contact.email": "info@ravandfablab.ir",
+    45→  "seller.address": "پارک علم و فناوری سیستان و بلوچستان، زاهدان",
+    46→  "seller.name": "شرکت توسعه پردازان الکترونیک فیدار پارس راویس",
+    47→};
+    48→
+    49→function useSettings(): Record<string, string> {
+    50→  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+    51→  useEffect(() => {
+    52→    api<{ settings: Record<string, string> }>("/api/site")
+    53→      .then((d) => {
+    54→        if (d.settings) setSettings((prev) => ({ ...prev, ...d.settings }));
+    55→      })
+    56→      .catch(() => {});
+    57→  }, []);
+    58→  return settings;
+    59→}
+    60→
+    61→/* ───────────────────────── نوار پیشرفت اسکرول ───────────────────────── */
+    62→export function ScrollProgress() {
+    63→  const { scrollYProgress } = useScroll();
+    64→  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.4 });
+    65→  return (
+    66→    <motion.div
+    67→      className="no-print fixed inset-x-0 top-0 z-[60] h-[3px] origin-right"
+    68→      style={{ scaleX, background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+    69→      aria-hidden="true"
+    70→    />
+    71→  );
+    72→}
+    73→
+    74→/* ───────────────────────── تعویض تم روشن/تاریک ───────────────────────── */
+    75→export function ThemeToggle({ className = "" }: { className?: string }) {
+    76→  const { resolvedTheme, setTheme } = useTheme();
+    77→  const mounted = useSyncExternalStore(
+    78→    () => () => {},
+    79→    () => true,
+    80→    () => false,
+    81→  );
+    82→  const isDark = mounted && resolvedTheme === "dark";
+    83→
+    84→  return (
+    85→    <button
+    86→      type="button"
+    87→      onClick={() => setTheme(isDark ? "light" : "dark")}
+    88→      className={`relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md active:scale-95 ${className}`}
+    89→      aria-label={isDark ? "تغییر به حالت روشن" : "تغییر به حالت تاریک"}
+    90→      title={isDark ? "حالت روشن" : "حالت تاریک"}
+    91→    >
+    92→      <AnimatePresence mode="wait" initial={false}>
+    93→        <motion.span
+    94→          key={isDark ? "moon" : "sun"}
+    95→          initial={{ rotate: -100, opacity: 0, scale: 0.6 }}
+    96→          animate={{ rotate: 0, opacity: 1, scale: 1 }}
+    97→          exit={{ rotate: 100, opacity: 0, scale: 0.6 }}
+    98→          transition={{ duration: 0.28, ease: "easeOut" }}
+    99→          className="flex"
+   100→        >
+   101→          {isDark ? <Moon size={19} /> : <Sun size={19} />}
+   102→        </motion.span>
+   103→      </AnimatePresence>
+   104→    </button>
+   105→  );
+   106→}
+   107→
+   108→/* ───────────────────────── انتخاب پالت سازمانی (مدیر) ───────────────────────── */
+   109→function PalettePicker() {
+   110→  const { palette, serverPalette, setPalette, resetToServer, ready } = usePaletteStore();
+   111→  const { toast } = useToast();
+   112→  if (!ready) return null;
+   113→
+   114→  return (
+   115→    <DropdownMenu>
+   116→      <DropdownMenuTrigger asChild>
+   117→        <button
+   118→          type="button"
+   119→          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md"
+   120→          aria-label="پالت رنگی سایت"
+   121→          title="پالت رنگی سایت (مدیر)"
+   122→        >
+   123→          <Palette size={19} />
+   124→        </button>
+   125→      </DropdownMenuTrigger>
+   126→      <DropdownMenuContent align="end" className="w-72 rounded-2xl p-2">
+   127→        <DropdownMenuLabel className="flex items-center gap-2 rounded-lg px-2 pt-1.5 text-[12.5px] font-bold text-heading">
+   128→          <Palette size={15} className="text-brand" /> پالت رنگی سازمانی
+   129→        </DropdownMenuLabel>
+   130→        <p className="px-2 pb-2 text-[11px] leading-5 text-muted-foreground">
+   131→          انتخاب شما به‌عنوان پیش‌فرض برای همهٔ بازدیدکنندگان ذخیره می‌شود.
+   132→        </p>
+   133→        <DropdownMenuSeparator />
+   134→        {PALETTES.map((p) => (
+   135→          <DropdownMenuItem
+   136→            key={p.id}
+   137→            onSelect={(e) => {
+   138→              e.preventDefault();
+   139→              setPalette(p.id, { persist: true }).then(() => {
+   140→                toast({ title: `پالت «${p.title}» برای کل سایت فعال شد.` });
+   141→              });
+   142→            }}
+   143→            className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5"
+   144→          >
+   145→            <span className="flex items-center gap-3">
+   146→              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2 p-1">
+   147→                <span className="flex h-full w-full overflow-hidden rounded-md">
+   148→                  {p.swatches.map((c) => (
+   149→                    <span key={c} className="h-full w-2.5" style={{ background: c }} />
+   150→                  ))}
+   151→                </span>
+   152→              </span>
+   153→              <span>
+   154→                <span className="block text-[13px] font-bold text-heading">{p.title}</span>
+   155→                <span className="block text-[11px] text-muted-foreground">{p.hint}</span>
+   156→              </span>
+   157→            </span>
+   158→            {palette === p.id && <Check size={16} className="text-brand" />}
+   159→          </DropdownMenuItem>
+   160→        ))}
+   161→        {serverPalette !== palette && (
+   162→          <>
+   163→            <DropdownMenuSeparator />
+   164→            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); resetToServer(); }} className="rounded-xl px-2 text-[12px] text-muted-foreground">
+   165→              بازگشت به پیش‌فرض سرور
+   166→            </DropdownMenuItem>
+   167→          </>
+   168→        )}
+   169→      </DropdownMenuContent>
+   170→    </DropdownMenu>
+   171→  );
+   172→}
+   173→
+   174→/* ───────────────────────── منوی موبایل — تمام‌صفحهٔ اختصاصی ───────────────────────── */
+   175→function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+   176→  const route = useRoute();
+   177→  const { user, cartCount } = useApp();
+   178→  const isActive = (to: string) =>
+   179→    to === "/" ? route.parts.length === 0 : route.path.startsWith(to);
+   180→
+   181→  useEffect(() => {
+   182→    if (!open) return;
+   183→    const prev = document.body.style.overflow;
+   184→    document.body.style.overflow = "hidden";
+   185→    return () => { document.body.style.overflow = prev; };
+   186→  }, [open]);
+   187→
+   188→  // بستن با Escape
+   189→  useEffect(() => {
+   190→    if (!open) return;
+   191→    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+   192→    window.addEventListener("keydown", onKey);
+   193→    return () => window.removeEventListener("keydown", onKey);
+   194→  }, [open, onClose]);
+   195→
+   196→  return (
+   197→    <AnimatePresence>
+   198→      {open && (
+   199→        <motion.div
+   200→          initial={{ opacity: 0 }}
+   201→          animate={{ opacity: 1 }}
+   202→          exit={{ opacity: 0 }}
+   203→          transition={{ duration: 0.25 }}
+   204→          className="noise fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background/95 backdrop-blur-2xl xl:hidden"
+   205→          role="dialog"
+   206→          aria-modal="true"
+   207→          aria-label="منوی اصلی"
+   208→        >
+   209→          {/* تزئین */}
+   210→          <div className="hero-glow-a -top-24 -start-20 h-72 w-72" aria-hidden="true" />
+   211→          <div className="hero-glow-b bottom-24 -end-20 h-80 w-80" aria-hidden="true" />
+   212→
+   213→          {/* سربرگ */}
+   214→          <div className="relative flex items-center justify-between border-b border-line px-4 py-3.5">
+   215→            <BrandMark />
+   216→            <button
+   217→              type="button"
+   218→              onClick={onClose}
+   219→              className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-heading transition-all hover:border-brand/40 hover:text-brand active:scale-95"
+   220→              aria-label="بستن منو"
+   221→            >
+   222→              <X size={20} />
+   223→            </button>
+   224→          </div>
+   225→
+   226→          {/* دسترسی سریع */}
+   227→          <div className="relative flex items-center gap-2.5 border-b border-line px-4 py-4">
+   228→            <ThemeToggle />
+   229→            <A to="/track" onClick={onClose} ariaLabel="پیگیری سفارش" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md">
+   230→              <PackageSearch size={19} />
+   231→            </A>
+   232→            <A to="/cart" onClick={onClose} ariaLabel={`سبد خرید (${cartCount})`} className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md">
+   233→              <ShoppingCart size={19} />
+   234→              {cartCount > 0 && (
+   235→                <span className="num absolute -top-1.5 -end-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-primary-foreground shadow">
+   236→                  {new Intl.NumberFormat("fa-IR").format(cartCount)}
+   237→                </span>
+   238→              )}
+   239→            </A>
+   240→            {user?.role === "ADMIN" && <PalettePicker />}
+   241→          </div>
+   242→
+   243→          {/* ناوبری */}
+   244→          <nav className="relative flex flex-col gap-1.5 px-4 py-5" aria-label="ناوبری موبایل">
+   245→            {NAV.map((item, i) => {
+   246→              const active = isActive(item.to);
+   247→              return (
+   248→                <motion.div
+   249→                  key={item.to}
+   250→                  initial={{ opacity: 0, x: 28 }}
+   251→                  animate={{ opacity: 1, x: 0 }}
+   252→                  transition={{ delay: 0.04 + i * 0.045, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+   253→                >
+   254→                  <A
+   255→                    to={item.to}
+   256→                    onClick={onClose}
+   257→                    className={`group flex items-center gap-3.5 rounded-2xl px-4 py-3.5 transition-all ${
+   258→                      active
+   259→                        ? "bg-brand-subtle text-brand shadow-sm"
+   260→                        : "text-foreground hover:bg-surface-2 active:scale-[0.99]"
+   261→                    }`}
+   262→                  >
+   263→                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+   264→                      active ? "bg-brand text-primary-foreground shadow-md" : "bg-surface-2 text-muted-foreground group-hover:text-brand"
+   265→                    }`}>
+   266→                      <item.icon size={19} />
+   267→                    </span>
+   268→                    <span className="flex-1 text-[15.5px] font-bold">{item.label}</span>
+   269→                    {active && (
+   270→                      <motion.span layoutId="mnav-dot" className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+   271→                    )}
+   272→                  </A>
+   273→                </motion.div>
+   274→              );
+   275→            })}
+   276→
+   277→            <div className="my-2 h-px bg-line" aria-hidden="true" />
+   278→            {MENU_EXTRA.map((item, i) => (
+   279→              <motion.div
+   280→                key={item.to}
+   281→                initial={{ opacity: 0, x: 28 }}
+   282→                animate={{ opacity: 1, x: 0 }}
+   283→                transition={{ delay: 0.4 + i * 0.05, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+   284→              >
+   285→                <A to={item.to} onClick={onClose} className="group flex items-center gap-3.5 rounded-2xl px-4 py-3 text-foreground transition-all hover:bg-surface-2">
+   286→                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted-foreground group-hover:text-brand">
+   287→                    <item.icon size={17} />
+   288→                  </span>
+   289→                  <span className="text-[14px] font-semibold">{item.label}</span>
+   290→                </A>
+   291→              </motion.div>
+   292→            ))}
+   293→          </nav>
+   294→
+   295→          {/* اقدامات */}
+   296→          <motion.div
+   297→            initial={{ opacity: 0, y: 20 }}
+   298→            animate={{ opacity: 1, y: 0 }}
+   299→            transition={{ delay: 0.55, duration: 0.35 }}
+   300→            className="relative mt-auto space-y-2.5 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+   301→          >
+   302→            <A to="/request" onClick={onClose} className="btn btn-primary !min-h-13 w-full !text-[15px]">
+   303→              <Sparkles size={18} /> درخواست ساخت قطعه
+   304→            </A>
+   305→            {!user && (
+   306→              <A to="/auth" onClick={onClose} className="btn btn-outline w-full !text-[14px]">
+   307→                <LogIn size={17} /> ورود / ثبت‌نام
+   308→              </A>
+   309→            )}
+   310→            <p className="pt-1 text-center text-[11px] text-muted-foreground">
+   311→              فبلب روند — کارگاه ساخت دیجیتال
+   312→            </p>
+   313→          </motion.div>
+   314→        </motion.div>
+   315→      )}
+   316→    </AnimatePresence>
+   317→  );
+   318→}
+   319→
+   320→/* ───────────────────────── سربرگ ───────────────────────── */
+   321→export function SiteHeader() {
+   322→  const route = useRoute();
+   323→  const { user, cartCount, refresh, logout, loaded } = useApp();
+   324→  const SETTINGS = useSettings();
+   325→  const [scrolled, setScrolled] = useState(false);
+   326→  const [menuOpen, setMenuOpen] = useState(false);
+   327→
+   328→  useEffect(() => {
+   329→    refresh();
+   330→  }, [refresh]);
+   331→
+   332→  useEffect(() => {
+   333→    const onScroll = () => setScrolled(window.scrollY > 12);
+   334→    onScroll();
+   335→    window.addEventListener("scroll", onScroll, { passive: true });
+   336→    return () => window.removeEventListener("scroll", onScroll);
+   337→  }, []);
+   338→
+   339→  const isActive = (to: string) =>
+   340→    to === "/" ? route.parts.length === 0 : route.path.startsWith(to);
+   341→
+   342→  return (
+   343→    <>
+   344→      <ScrollProgress />
+   345→      <header className="sticky top-0 z-40 no-print">
+   346→        {/* نوار فنی بالا — سبز برند در روشن، ملایم و تیره در دارک */}
+   347→        <div className="hidden border-b border-brand/25 bg-brand-strong text-primary-foreground md:block dark:bg-brand/10 dark:text-brand dark:border-brand/20">
+   348→          <div className="container-site flex h-9 items-center justify-between text-[12px]">
+   349→            <div className="flex items-center gap-5 opacity-95">
+   350→              <span className="flex items-center gap-1.5"><Phone size={13} /> <span className="text-ltr">{SETTINGS["contact.phone"]}</span></span>
+   351→              <span className="h-3 w-px bg-current opacity-25" aria-hidden="true" />
+   352→              <span className="flex items-center gap-1.5"><Clock size={13} /> {SETTINGS["contact.hours"]}</span>
+   353→            </div>
+   354→            <div className="flex items-center gap-5">
+   355→              <A to="/track" className="flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">
+   356→                <PackageSearch size={13} /> پیگیری سفارش
+   357→              </A>
+   358→              <span className="h-3 w-px bg-current opacity-25" aria-hidden="true" />
+   359→              {user ? (
+   360→                <A to={isStaff(user.role) ? "/console" : "/portal"} className="flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">
+   361→                  {isStaff(user.role) ? "کنسول مدیریت" : "پرتال مشتری"}
+   362→                </A>
+   363→              ) : (
+   364→                <A to="/auth" className="flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">
+   365→                  <LogIn size={13} /> ورود / ثبت‌نام
+   366→                </A>
+   367→              )}
+   368→            </div>
+   369→          </div>
+   370→        </div>
+   371→
+   372→        {/* نوار اصلی — شیشه‌ای */}
+   373→        <div
+   374→          className={`glass border-b transition-all duration-300 ${
+   375→            scrolled ? "border-line shadow-md" : "border-transparent"
+   376→          }`}
+   377→        >
+   378→          <div className="container-site flex h-16 items-center justify-between gap-3">
+   379→            <div className="flex items-center gap-7">
+   380→              <BrandMark />
+   381→              <nav className="hidden items-center gap-0.5 xl:flex" aria-label="ناوبری اصلی">
+   382→                {NAV.map((item) => {
+   383→                  const active = isActive(item.to);
+   384→                  return (
+   385→                    <A
+   386→                      key={item.to}
+   387→                      to={item.to}
+   388→                      className={`relative rounded-full px-3.5 py-2 text-[13.5px] font-semibold transition-colors ${
+   389→                        active ? "text-brand" : "text-foreground hover:text-heading"
+   390→                      }`}
+   391→                    >
+   392→                      {active && (
+   393→                        <motion.span
+   394→                          layoutId="nav-active-pill"
+   395→                          className="absolute inset-0 rounded-full bg-brand-subtle"
+   396→                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+   397→                        />
+   398→                      )}
+   399→                      <span className="relative z-10">{item.label}</span>
+   400→                    </A>
+   401→                  );
+   402→                })}
+   403→              </nav>
+   404→            </div>
+   405→
+   406→            <div className="flex items-center gap-2">
+   407→              {/* گروه ظاهر */}
+   408→              <div className="hidden items-center gap-2 sm:flex">
+   409→                <ThemeToggle />
+   410→                {user?.role === "ADMIN" && <PalettePicker />}
+   411→              </div>
+   412→
+   413→              {/* سبد خرید */}
+   414→              <Button asChild variant="ghost" size="sm" className="relative hidden h-10 min-w-10 gap-1.5 rounded-xl px-3 text-[13px] sm:inline-flex">
+   415→                <A to="/cart">
+   416→                  <ShoppingCart size={18} />
+   417→                  <span className="hidden md:inline">سبد خرید</span>
+   418→                  <AnimatePresence>
+   419→                    {cartCount > 0 && (
+   420→                      <motion.span
+   421→                        key={cartCount}
+   422→                        initial={{ scale: 0.4, opacity: 0 }}
+   423→                        animate={{ scale: 1, opacity: 1 }}
+   424→                        exit={{ scale: 0.4, opacity: 0 }}
+   425→                        transition={{ type: "spring", stiffness: 500, damping: 24 }}
+   426→                        className="num absolute -top-1 -end-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-primary-foreground shadow-sm"
+   427→                      >
+   428→                        {new Intl.NumberFormat("fa-IR").format(cartCount)}
+   429→                      </motion.span>
+   430→                    )}
+   431→                  </AnimatePresence>
+   432→                </A>
+   433→              </Button>
+   434→
+   435→              <Button asChild size="sm" className="btn-primary hidden h-10 rounded-xl px-5 text-[13px] sm:inline-flex">
+   436→                <A to="/request">درخواست ساخت قطعه</A>
+   437→              </Button>
+   438→
+   439→              {/* حساب کاربری */}
+   440→              {loaded && user ? (
+   441→                <DropdownMenu>
+   442→                  <DropdownMenuTrigger asChild>
+   443→                    <button
+   444→                      type="button"
+   445→                      className="flex h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-[13px] font-bold text-heading transition-all hover:border-brand/40 hover:shadow-sm"
+   446→                    >
+   447→                      <UserRound size={17} className="text-brand" />
+   448→                      <span className="hidden max-w-28 truncate md:inline">{user.fullName}</span>
+   449→                      <ChevronDown size={14} className="text-muted-foreground" />
+   450→                    </button>
+   451→                  </DropdownMenuTrigger>
+   452→                  <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5">
+   453→                    <DropdownMenuLabel className="rounded-xl px-2 py-2 text-[12.5px]">
+   454→                      {user.fullName}
+   455→                      <span className="mt-0.5 block font-normal text-muted-foreground">
+   456→                        {ROLE_TITLES[user.role] ?? user.role}
+   457→                      </span>
+   458→                    </DropdownMenuLabel>
+   459→                    <DropdownMenuSeparator />
+   460→                    <DropdownMenuItem asChild className="rounded-xl">
+   461→                      <A to="/portal" className="flex items-center gap-2.5 text-[13px]"><PackageSearch size={16} /> پرتال مشتری</A>
+   462→                    </DropdownMenuItem>
+   463→                    {isStaff(user.role) && (
+   464→                      <DropdownMenuItem asChild className="rounded-xl">
+   465→                        <A to="/console" className="flex items-center gap-2.5 text-[13px]"><LayoutDashboard size={16} /> کنسول مدیریت</A>
+   466→                      </DropdownMenuItem>
+   467→                    )}
+   468→                    {user.role === "ADMIN" && (
+   469→                      <DropdownMenuItem asChild className="rounded-xl">
+   470→                        <A to="/access" className="flex items-center gap-2.5 text-[13px]"><Settings size={16} /> مدیریت دسترسی و ظاهر</A>
+   471→                      </DropdownMenuItem>
+   472→                    )}
+   473→                    <DropdownMenuItem asChild className="rounded-xl">
+   474→                      <A to="/profile" className="flex items-center gap-2.5 text-[13px]"><ClipboardList size={16} /> پروفایل</A>
+   475→                    </DropdownMenuItem>
+   476→                    <DropdownMenuSeparator />
+   477→                    <DropdownMenuItem
+   478→                      onSelect={(e) => {
+   479→                        e.preventDefault();
+   480→                        logout().then(() => {
+   481→                          location.hash = "#/";
+   482→                          location.reload();
+   483→                        });
+   484→                      }}
+   485→                      className="rounded-xl text-err focus:text-err"
+   486→                    >
+   487→                      <LogOut size={16} /> خروج از حساب
+   488→                    </DropdownMenuItem>
+   489→                  </DropdownMenuContent>
+   490→                </DropdownMenu>
+   491→              ) : (
+   492→                <Button asChild variant="ghost" size="sm" className="hidden h-10 rounded-xl px-4 text-[13px] font-bold sm:inline-flex">
+   493→                  <A to="/auth">
+   494→                    <LogIn size={16} />
+   495→                    ورود
+   496→                  </A>
+   497→                </Button>
+   498→              )}
+   499→
+   500→              {/* منوی موبایل */}
+   501→              <button
+   502→                type="button"
+   503→                onClick={() => setMenuOpen(true)}
+   504→                className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-line bg-card text-heading transition-all hover:border-brand/40 hover:text-brand active:scale-95 xl:hidden"
+   505→                aria-label="باز کردن منو"
+   506→              >
+   507→                <Menu size={20} />
+   508→                <span className="absolute inset-0 -translate-x-full bg-gradient-to-l from-transparent via-brand/20 to-transparent transition-transform duration-700 hover:translate-x-full" aria-hidden="true" />
+   509→              </button>
+   510→            </div>
+   511→          </div>
+   512→        </div>
+   513→      </header>
+   514→
+   515→      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+   516→    </>
+   517→  );
+   518→}
+   519→
+   520→/* ───────────────────────── خبرنامه ───────────────────────── */
+   521→function NewsletterForm() {
+   522→  const [email, setEmail] = useState("");
+   523→  const [busy, setBusy] = useState(false);
+   524→  const { toast } = useToast();
+   525→
+   526→  const submit = async (ev: React.FormEvent) => {
+   527→    ev.preventDefault();
+   528→    const value = email.trim();
+   529→    if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+   530→      toast({ title: "ایمیل معتبر نیست.", variant: "destructive" });
+   531→      return;
+   532→    }
+   533→    setBusy(true);
+   534→    try {
+   535→      await post("/api/newsletter", { email: value });
+   536→      toast({ title: "عضویت شما در خبرنامه ثبت شد." });
+   537→      setEmail("");
+   538→    } catch (err) {
+   539→      toast({ title: err instanceof Error ? err.message : "خطا در ثبت خبرنامه.", variant: "destructive" });
+   540→    } finally {
+   541→      setBusy(false);
+   542→    }
+   543→  };
+   544→
+   545→  return (
+   546→    <form onSubmit={submit} noValidate className="mt-4 flex">
+   547→      <div className="relative flex-1">
+   548→        <Mail size={15} className="absolute inset-y-0 start-3.5 my-auto text-muted-foreground" />
+   549→        <input
+   550→          type="email"
+   551→          value={email}
+   552→          onChange={(e) => setEmail(e.target.value)}
+   553→          placeholder="ایمیل شما"
+   554→          dir="ltr"
+   555→          className="h-11 w-full rounded-s-xl rounded-e-none border border-line-strong bg-surface-2 ps-9 pe-3 text-left text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:border-brand focus:outline-none"
+   556→          aria-label="ایمیل برای خبرنامه"
+   557→        />
+   558→      </div>
+   559→      <button
+   560→        type="submit"
+   561→        disabled={busy}
+   562→        className="flex h-11 w-12 shrink-0 items-center justify-center rounded-e-xl bg-brand text-primary-foreground shadow-md transition-all hover:brightness-110 active:scale-95 disabled:opacity-60"
+   563→        aria-label="عضویت در خبرنامه"
+   564→      >
+   565→        <Send size={16} />
+   566→      </button>
+   567→    </form>
+   568→  );
+   569→}
+   570→
+   571→/* ───────────────────────── پابرگ ───────────────────────── */
+   572→export function SiteFooter() {
+   573→  const SETTINGS = useSettings();
+   574→  return (
+   575→    <footer className="noise relative mt-auto overflow-hidden border-t border-line bg-surface-2/60 no-print">
+   576→      {/* تزئین */}
+   577→      <div className="hero-glow-a -top-40 start-[-120px] h-80 w-80 opacity-70" aria-hidden="true" />
+   578→      <div className="hero-glow-b -bottom-48 end-[-100px] h-96 w-96 opacity-60" aria-hidden="true" />
+   579→
+   580→      <div className="container-site relative grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.35fr] md:py-20">
+   581→        <div className="md:pe-6">
+   582→          <BrandMark />
+   583→          <p className="mt-5 max-w-xs text-[13px] leading-[2.1] text-muted-foreground">
+   584→            کارگاه ساخت دیجیتال در پارک علم و فناوری سیستان و بلوچستان. ماشین‌کاری CNC،
+   585→            چاپ سه‌بعدی صنعتی و مترولوژی برای صنایع و تیم‌های محصول.
+   586→          </p>
+   587→          <div className="mt-5 flex flex-wrap gap-2">
+   588→            <span className="chip border-ok/25 bg-ok-subtle text-ok"><Sparkles size={12} /> ISO 9001</span>
+   589→            <span className="chip border-ok/25 bg-ok-subtle text-ok"><Sparkles size={12} /> ISO 13485</span>
+   590→            <span className="chip border-brand/25 bg-brand-subtle text-brand"><Leaf size={12} /> ساخت پایدار</span>
+   591→          </div>
+   592→        </div>
+   593→
+   594→        <nav aria-label="دسترسی سریع">
+   595→          <p className="mb-5 flex items-center gap-2.5 text-[13.5px] font-extrabold text-heading">
+   596→            <span className="inline-block h-5 w-1.5 rounded-full bg-gradient-to-b from-brand to-brand-2" aria-hidden="true" /> دسترسی سریع
+   597→          </p>
+   598→          <ul className="space-y-3.5 text-[13px] text-muted-foreground">
+   599→            <li><A to="/services" className="link-underline transition-colors hover:text-brand">خدمات کارگاه</A></li>
+   600→            <li><A to="/shop" className="link-underline transition-colors hover:text-brand">فروشگاه متریال و ابزار</A></li>
+   601→            <li><A to="/projects" className="link-underline transition-colors hover:text-brand">نمونه‌کارها</A></li>
+   602→            <li><A to="/training" className="link-underline transition-colors hover:text-brand">دوره‌های آموزشی</A></li>
+   603→            <li><A to="/knowledge" className="link-underline transition-colors hover:text-brand">دانش‌نامه</A></li>
+   604→          </ul>
+   605→        </nav>
+   606→
+   607→        <nav aria-label="کارگاه">
+   608→          <p className="mb-5 flex items-center gap-2.5 text-[13.5px] font-extrabold text-heading">
+   609→            <span className="inline-block h-5 w-1.5 rounded-full bg-gradient-to-b from-brand to-brand-2" aria-hidden="true" /> کارگاه
+   610→          </p>
+   611→          <ul className="space-y-3.5 text-[13px] text-muted-foreground">
+   612→            <li><A to="/request" className="link-underline transition-colors hover:text-brand">درخواست ساخت قطعه</A></li>
+   613→            <li><A to="/track" className="link-underline transition-colors hover:text-brand">پیگیری سفارش</A></li>
+   614→            <li><A to="/team" className="link-underline transition-colors hover:text-brand">تیم ما</A></li>
+   615→            <li><A to="/rnd" className="link-underline transition-colors hover:text-brand">تحقیق و توسعه</A></li>
+   616→            <li><A to="/contact" className="link-underline transition-colors hover:text-brand">تماس و رزرو بازدید</A></li>
+   617→          </ul>
+   618→        </nav>
+   619→
+   620→        <div>
+   621→          <p className="mb-5 flex items-center gap-2.5 text-[13.5px] font-extrabold text-heading">
+   622→            <span className="inline-block h-5 w-1.5 rounded-full bg-brand-2" aria-hidden="true" /> در تماس باشیم
+   623→          </p>
+   624→          <ul className="space-y-4 text-[13px] leading-[1.9] text-muted-foreground">
+   625→            <li className="flex items-start gap-3">
+   626→              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-2-subtle text-brand-2"><MapPin size={15} /></span>
+   627→              <span className="leading-[1.9]">{SETTINGS["seller.address"]}</span>
+   628→            </li>
+   629→            <li className="flex items-center gap-3">
+   630→              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-2-subtle text-brand-2"><Phone size={15} /></span>
+   631→              <span className="text-ltr font-bold text-foreground">{SETTINGS["contact.phone"]}</span>
+   632→            </li>
+   633→            <li className="flex items-center gap-3">
+   634→              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-2-subtle text-brand-2"><Mail size={15} /></span>
+   635→              <span className="text-ltr font-bold text-foreground">{SETTINGS["contact.email"]}</span>
+   636→            </li>
+   637→            <li className="flex items-center gap-3">
+   638→              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-2-subtle text-brand-2"><Clock size={15} /></span>
+   639→              <span>{SETTINGS["contact.hours"]}</span>
+   640→            </li>
+   641→          </ul>
+   642→
+   643→          <p className="mt-6 text-[13px] font-extrabold text-foreground">خبرنامهٔ فنی کارگاه</p>
+   644→          <p className="mt-1.5 text-[11.5px] leading-5 text-muted-foreground">هر ماه یک نکتهٔ ساخت؛ بدون تبلیغ.</p>
+   645→          <NewsletterForm />
+   646→        </div>
+   647→      </div>
+   648→
+   649→      <div className="relative border-t border-line">
+   650→        <div className="container-site flex flex-col items-center justify-between gap-2 py-5 text-[12px] text-muted-foreground md:flex-row">
+   651→          <p>{SETTINGS["seller.name"]}</p>
+   652→          <p className="flex items-center gap-1.5">
+   653→            <Leaf size={13} className="text-brand" /> فبلب روند — تمام حقوق محفوظ است.
+   654→          </p>
+   655→        </div>
+   656→      </div>
+   657→    </footer>
+   658→  );
+   659→}
+   660→
+   661→/* ───────────────────────── دکمهٔ بازگشت به بالا ───────────────────────── */
+   662→export function BackToTop() {
+   663→  const [show, setShow] = useState(false);
+   664→  useEffect(() => {
+   665→    const onScroll = () => setShow(window.scrollY > 640);
+   666→    onScroll();
+   667→    window.addEventListener("scroll", onScroll, { passive: true });
+   668→    return () => window.removeEventListener("scroll", onScroll);
+   669→  }, []);
+   670→  return (
+   671→    <AnimatePresence>
+   672→      {show && (
+   673→        <motion.button
+   674→          type="button"
+   675→          initial={{ opacity: 0, y: 16, scale: 0.8 }}
+   676→          animate={{ opacity: 1, y: 0, scale: 1 }}
+   677→          exit={{ opacity: 0, y: 16, scale: 0.8 }}
+   678→          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+   679→          className="no-print fixed bottom-6 start-6 z-40 flex h-11 w-11 items-center justify-center rounded-2xl bg-brand text-primary-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
+   680→          aria-label="بازگشت به بالای صفحه"
+   681→        >
+   682→          <ChevronUp size={20} />
+   683→        </motion.button>
+   684→      )}
+   685→    </AnimatePresence>
+   686→  );
+   687→}
+   688→
+   689→export { href, navigate };
+   690→

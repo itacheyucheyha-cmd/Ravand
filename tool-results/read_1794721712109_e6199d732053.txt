@@ -1,0 +1,859 @@
+     1→// فبلب روند — طرح داده
+     2→// قرارداد داده از سند تحویل پروژه (بخش ۶) — نام فیلدها همان است.
+     3→
+     4→generator client {
+     5→  provider = "prisma-client-js"
+     6→}
+     7→
+     8→datasource db {
+     9→  provider = "sqlite"
+    10→  url      = env("DATABASE_URL")
+    11→}
+    12→
+    13→// ─────────────────────────── هویت و دسترسی ───────────────────────────
+    14→
+    15→model User {
+    16→  id           String   @id @default(cuid())
+    17→  username     String   @unique
+    18→  email        String?
+    19→  passwordHash String
+    20→  role         String   @default("CUSTOMER") // CUSTOMER | SECRETARY | EXPERT | MANAGER | ADMIN
+    21→  fullName     String
+    22→  mobile       String?
+    23→  jobTitle     String?
+    24→  isActive     Boolean  @default(true)
+    25→  createdAt    DateTime @default(now())
+    26→  updatedAt    DateTime @updatedAt
+    27→
+    28→  customer           Customer?
+    29→  sessions           Session[]
+    30→  capabilities       UserCapability[]
+    31→  grantedCaps        UserCapability[] @relation("GrantedBy")
+    32→  projectsManaged    Project[]        @relation("ProjectManager")
+    33→  projectUpdates     ProjectUpdate[]  @relation("ProjectUpdateAuthor")
+    34→  projectMessages    ProjectMessage[] @relation("ProjectMessageAuthor")
+    35→  orders             Order[]          @relation("OrderUser")
+    36→  payments           Payment[]        @relation("PaymentUser")
+    37→  workItemsAssigned  WorkItem[]       @relation("WorkItemAssignee")
+    38→  workItemsCreated   WorkItem[]       @relation("WorkItemCreator")
+    39→  workflowEvents     WorkflowEvent[]
+    40→  auditLogs          AuditLog[]
+    41→  requestsOwned      ProjectRequest[] @relation("RequestOwner")
+    42→  contactHandled     ContactMessage[] @relation("ContactHandler")
+    43→  projectFiles       ProjectFile[]   @relation("ProjectFileAuthor")
+    44→  courseRegs         CourseRegistration[]
+    45→  articleComments    ArticleComment[]
+    46→  teamProfile        TeamMember?
+    47→}
+    48→
+    49→model Session {
+    50→  id        String   @id
+    51→  userId    String
+    52→  expiresAt DateTime
+    53→  createdAt DateTime @default(now())
+    54→  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    55→}
+    56→
+    57→model Role {
+    58→  id           String  @id @default(cuid())
+    59→  code         String  @unique
+    60→  title        String
+    61→  description  String  @default("")
+    62→  capabilities String  @default("[]") // JSON array
+    63→  level        Int     @default(10)
+    64→  isSystem     Boolean @default(true)
+    65→}
+    66→
+    67→model UserCapability {
+    68→  id         String   @id @default(cuid())
+    69→  userId     String
+    70→  capability String
+    71→  mode       String   @default("GRANT") // GRANT | DENY
+    72→  note       String   @default("")
+    73→  grantedBy  String?
+    74→  createdAt  DateTime @default(now())
+    75→  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    76→  granter    User?    @relation("GrantedBy", fields: [grantedBy], references: [id], onDelete: SetNull)
+    77→}
+    78→
+    79→model Customer {
+    80→  id             String   @id @default(cuid())
+    81→  code           String   @unique
+    82→  userId         String?  @unique
+    83→  displayName    String
+    84→  kind           String   @default("PERSONAL") // LEGAL | PERSONAL
+    85→  companyName    String   @default("")
+    86→  nationalId     String   @default("")
+    87→  economicCode   String   @default("")
+    88→  registrationNo String   @default("")
+    89→  email          String   @default("")
+    90→  phone          String   @default("")
+    91→  mobile         String   @default("")
+    92→  province       String   @default("")
+    93→  city           String   @default("")
+    94→  address        String   @default("")
+    95→  postalCode     String   @default("")
+    96→  ndaSigned      Boolean  @default(false)
+    97→  notes          String   @default("")
+    98→  createdAt      DateTime @default(now())
+    99→  updatedAt      DateTime @updatedAt
+   100→
+   101→  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+   102→  projects  Project[]
+   103→  orders    Order[]
+   104→  payments  Payment[]
+   105→  requests  ProjectRequest[]
+   106→}
+   107→
+   108→// ─────────────────────────── خدمات و تجهیزات ───────────────────────────
+   109→
+   110→model ServiceCategory {
+   111→  id       String  @id @default(cuid())
+   112→  slug     String  @unique
+   113→  title    String
+   114→  titleEn  String  @default("")
+   115→  summary  String  @default("")
+   116→  icon     String  @default("")
+   117→  order    Int     @default(0)
+   118→  isActive Boolean @default(true)
+   119→
+   120→  services Service[]
+   121→  machines Machine[]
+   122→}
+   123→
+   124→model Service {
+   125→  id              String  @id @default(cuid())
+   126→  slug            String  @unique
+   127→  categoryId      String?
+   128→  title           String
+   129→  titleEn         String  @default("")
+   130→  summary         String  @default("")
+   131→  introduction    String  @default("")
+   132→  customerProblem String  @default("")
+   133→  solution        String  @default("")
+   134→  processSteps    String  @default("")
+   135→  deliverables    String  @default("")
+   136→  targetCustomers String  @default("")
+   137→  tolerance       String  @default("")
+   138→  maxDimensions   String  @default("")
+   139→  materials       String  @default("")
+   140→  leadTime        String  @default("")
+   141→  minQuantity     Int     @default(1)
+   142→  cover           String  @default("")
+   143→  order           Int     @default(0)
+   144→  isActive        Boolean @default(true)
+   145→  isFeatured      Boolean @default(false)
+   146→  metaTitle       String  @default("")
+   147→  metaDescription String  @default("")
+   148→
+   149→  category   ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+   150→  projects   Project[]
+   151→  requests   ProjectRequest[]
+   152→  caseStudies CaseStudy[]
+   153→}
+   154→
+   155→model Machine {
+   156→  id                String    @id @default(cuid())
+   157→  code              String    @unique
+   158→  name              String
+   159→  modelName         String    @default("")
+   160→  manufacturer      String    @default("")
+   161→  categoryId        String?
+   162→  workEnvelope      String    @default("")
+   163→  axisCount         Int       @default(3)
+   164→  accuracy          String    @default("")
+   165→  specNotes         String    @default("")
+   166→  status            String    @default("OPERATIONAL") // OPERATIONAL | IDLE | MAINTENANCE | DOWN
+   167→  utilizationPercent Int      @default(0)
+   168→  lastMaintenance   DateTime?
+   169→  nextMaintenance   DateTime?
+   170→  photo             String    @default("")
+   171→  isActive          Boolean   @default(true)
+   172→  showPublicly      Boolean   @default(true)
+   173→  order             Int       @default(0)
+   174→
+   175→  category ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+   176→}
+   177→
+   178→// ─────────────────────────── پروژه‌ها (محرمانه) ───────────────────────────
+   179→
+   180→model Project {
+   181→  id              String    @id @default(cuid())
+   182→  code            String    @unique
+   183→  customerId      String?
+   184→  serviceId       String?
+   185→  managerId       String?
+   186→  title           String
+   187→  description     String    @default("")
+   188→  status          String    @default("DESIGN") // DESIGN | UNDER_REVIEW | PROTOTYPING | QC | DELIVERED | CANCELED
+   189→  priority        String    @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+   190→  material        String    @default("")
+   191→  dimensions      String    @default("")
+   192→  tolerance       String    @default("")
+   193→  quantity        Int       @default(1)
+   194→  startDate       DateTime?
+   195→  deadline        DateTime?
+   196→  deliveredAt     DateTime?
+   197→  budget          Int       @default(0)
+   198→  progressPercent Int       @default(0)
+   199→  isConfidential  Boolean   @default(true)
+   200→  publishConsent  Boolean   @default(false)
+   201→  createdAt       DateTime  @default(now())
+   202→  updatedAt       DateTime  @updatedAt
+   203→
+   204→  customer  Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+   205→  service   Service?         @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+   206→  manager   User?            @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+   207→  updates   ProjectUpdate[]
+   208→  files     ProjectFile[]
+   209→  messages  ProjectMessage[]
+   210→  caseStudy CaseStudy?
+   211→  request   ProjectRequest?
+   212→  payments  Payment[]
+   213→  workItems WorkItem[]
+   214→  events    WorkflowEvent[]
+   215→}
+   216→
+   217→model ProjectUpdate {
+   218→  id                String   @id @default(cuid())
+   219→  projectId         String
+   220→  authorId          String?
+   221→  title             String
+   222→  body              String   @default("")
+   223→  technicalNotes    String   @default("")
+   224→  stage             String   @default("DESIGN")
+   225→  progressPercent   Int      @default(0)
+   226→  visibleToCustomer Boolean  @default(true)
+   227→  isImportant       Boolean  @default(false)
+   228→  occurredAt        DateTime @default(now())
+   229→
+   230→  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   231→  author  User?   @relation("ProjectUpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+   232→}
+   233→
+   234→model ProjectFile {
+   235→  id           String   @id @default(cuid())
+   236→  projectId    String
+   237→  uploadedById String?
+   238→  file         String   @default("")
+   239→  originalName String
+   240→  label        String   @default("")
+   241→  visibility   String   @default("CUSTOMER") // CUSTOMER | INTERNAL | PUBLIC
+   242→  version      Int      @default(1)
+   243→  sizeBytes    Int      @default(0)
+   244→  createdAt    DateTime @default(now())
+   245→
+   246→  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   247→  uploadedBy User?  @relation("ProjectFileAuthor", fields: [uploadedById], references: [id], onDelete: SetNull)
+   248→}
+   249→
+   250→model ProjectMessage {
+   251→  id         String    @id @default(cuid())
+   252→  projectId  String
+   253→  authorId   String?
+   254→  body       String
+   255→  isInternal Boolean   @default(false)
+   256→  readAt     DateTime?
+   257→  createdAt  DateTime  @default(now())
+   258→
+   259→  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   260→  author  User?   @relation("ProjectMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+   261→}
+   262→
+   263→// ─────────────────────────── نمونه‌کار عمومی ───────────────────────────
+   264→
+   265→model CaseStudy {
+   266→  id                   String    @id @default(cuid())
+   267→  slug                 String    @unique
+   268→  projectId            String?   @unique
+   269→  serviceId            String?
+   270→  title                String
+   271→  industry             String    @default("")
+   272→  summary              String    @default("")
+   273→  problem              String    @default("")
+   274→  analysis             String    @default("")
+   275→  solution             String    @default("")
+   276→  result               String    @default("")
+   277→  material             String    @default("")
+   278→  tolerance            String    @default("")
+   279→  leadTime             Int       @default(0)
+   280→  customerNameVisible  Boolean   @default(false)
+   281→  customerDisplayName  String    @default("")
+   282→  cover                String    @default("")
+   283→  isPublished          Boolean   @default(true)
+   284→  publishedAt          DateTime  @default(now())
+   285→  isFeatured           Boolean   @default(false)
+   286→  order                Int       @default(0)
+   287→  metaTitle            String    @default("")
+   288→  metaDescription      String    @default("")
+   289→
+   290→  project Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+   291→  service Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+   292→  images  CaseStudyImage[]
+   293→}
+   294→
+   295→model CaseStudyImage {
+   296→  id          String @id @default(cuid())
+   297→  caseStudyId String
+   298→  image       String
+   299→  caption     String @default("")
+   300→  order       Int    @default(0)
+   301→
+   302→  caseStudy CaseStudy @relation(fields: [caseStudyId], references: [id], onDelete: Cascade)
+   303→}
+   304→
+   305→// ─────────────────────────── فروشگاه ───────────────────────────
+   306→
+   307→model ProductCategory {
+   308→  id      String  @id @default(cuid())
+   309→  slug    String  @unique
+   310→  title   String
+   311→  titleEn String  @default("")
+   312→  summary String  @default("")
+   313→  icon    String  @default("")
+   314→  order   Int     @default(0)
+   315→  isActive Boolean @default(true)
+   316→
+   317→  products Product[]
+   318→}
+   319→
+   320→model Product {
+   321→  id                      String  @id @default(cuid())
+   322→  slug                    String  @unique
+   323→  sku                     String  @unique
+   324→  categoryId              String?
+   325→  kind                    String  @default("MATERIAL") // MATERIAL | TOOLING | COMPONENT | DIGITAL
+   326→  title                   String
+   327→  titleEn                 String  @default("")
+   328→  summary                 String  @default("")
+   329→  description             String  @default("")
+   330→  grade                   String  @default("")
+   331→  standard                String  @default("")
+   332→  dimensions              String  @default("")
+   333→  tensileStrength         String  @default("")
+   334→  hardness                String  @default("")
+   335→  density                 String  @default("")
+   336→  specNotes               String  @default("")
+   337→  hasMaterialCertificate  Boolean @default(false)
+   338→  certificateNotes        String  @default("")
+   339→  price                   Int     @default(0) // ریال
+   340→  comparePrice            Int     @default(0)
+   341→  unit                    String  @default("عدد")
+   342→  trackInventory          Boolean @default(true)
+   343→  stock                   Int     @default(0)
+   344→  lowStockThreshold       Int     @default(5)
+   345→  weightGram              Int     @default(0)
+   346→  leadTimeDays            Int     @default(3)
+   347→  cover                   String  @default("")
+   348→  digitalFile             String  @default("")
+   349→  isActive                Boolean @default(true)
+   350→  isFeatured              Boolean @default(false)
+   351→  requiresTechnicalReview Boolean @default(false)
+   352→  metaTitle               String  @default("")
+   353→  metaDescription         String  @default("")
+   354→
+   355→  category ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+   356→  images   ProductImage[]
+   357→  items    OrderItem[]
+   358→}
+   359→
+   360→model ProductImage {
+   361→  id        String @id @default(cuid())
+   362→  productId String
+   363→  image     String
+   364→  caption   String @default("")
+   365→  order     Int    @default(0)
+   366→
+   367→  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+   368→}
+   369→
+   370→// ─────────────────────────── سفارش، سبد و پرداخت ───────────────────────────
+   371→
+   372→model Order {
+   373→  id                    String    @id @default(cuid())
+   374→  code                  String    @unique
+   375→  customerId            String?
+   376→  userId                String?
+   377→  status                String    @default("DRAFT") // DRAFT | PENDING_PAYMENT | PAID | PROCESSING | SHIPPED | DELIVERED | CANCELED
+   378→  cartToken             String?
+   379→  buyerName             String    @default("")
+   380→  buyerPhone            String    @default("")
+   381→  buyerEmail            String    @default("")
+   382→  buyerType             String    @default("PERSONAL") // PERSONAL | LEGAL
+   383→  companyName           String    @default("")
+   384→  nationalId            String    @default("")
+   385→  economicCode          String    @default("")
+   386→  registrationNo        String    @default("")
+   387→  taxpayerId            String    @default("")
+   388→  needsOfficialInvoice  Boolean   @default(false)
+   389→  shipProvince          String    @default("")
+   390→  shipCity              String    @default("")
+   391→  shipAddress           String    @default("")
+   392→  shipPostalCode        String    @default("")
+   393→  freightMethod         String    @default("")
+   394→  packagingProtocol     String    @default("")
+   395→  insuranceRequired    Boolean   @default(false)
+   396→  trackingNo            String    @default("")
+   397→  shippedAt             DateTime?
+   398→  deliveredAt           DateTime?
+   399→  subtotal              Int       @default(0)
+   400→  servicesTotal         Int       @default(0)
+   401→  shippingCost          Int       @default(0)
+   402→  insuranceCost         Int       @default(0)
+   403→  discount              Int       @default(0)
+   404→  taxPercent            Int       @default(0)
+   405→  taxAmount             Int       @default(0)
+   406→  total                 Int       @default(0)
+   407→  taxInvoiceId          String    @default("")
+   408→  notes                 String    @default("")
+   409→  createdAt             DateTime  @default(now())
+   410→  updatedAt             DateTime  @updatedAt
+   411→
+   412→  customer Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+   413→  user     User?         @relation("OrderUser", fields: [userId], references: [id], onDelete: SetNull)
+   414→  items    OrderItem[]
+   415→  addons   OrderAddon[]
+   416→  payments Payment[]
+   417→  workItems WorkItem[]
+   418→  events   WorkflowEvent[]
+   419→}
+   420→
+   421→model OrderItem {
+   422→  id            String  @id @default(cuid())
+   423→  orderId       String
+   424→  productId     String?
+   425→  titleSnapshot String
+   426→  skuSnapshot   String  @default("")
+   427→  unitPrice     Int
+   428→  quantity      Int     @default(1)
+   429→  unit          String  @default("عدد")
+   430→  lineTotal     Int     @default(0)
+   431→  isDigital     Boolean @default(false)
+   432→
+   433→  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   434→  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+   435→}
+   436→
+   437→model AddonService {
+   438→  id          String  @id @default(cuid())
+   439→  code        String  @unique
+   440→  title       String
+   441→  description String  @default("")
+   442→  price       Int     @default(0)
+   443→  icon        String  @default("")
+   444→  isActive    Boolean @default(true)
+   445→  order       Int     @default(0)
+   446→
+   447→  orderAddons OrderAddon[]
+   448→}
+   449→
+   450→model OrderAddon {
+   451→  id             String @id @default(cuid())
+   452→  orderId        String
+   453→  serviceId      String
+   454→  priceSnapshot  Int    @default(0)
+   455→
+   456→  order   Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   457→  service AddonService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+   458→}
+   459→
+   460→model Payment {
+   461→  id              String    @id @default(cuid())
+   462→  code            String    @unique
+   463→  orderId         String?
+   464→  projectId       String?
+   465→  requestId       String?
+   466→  customerId      String?
+   467→  userId          String?
+   468→  amount          Int       @default(0)
+   469→  status          String    @default("PENDING") // PENDING | PAID | FAILED | CANCELED
+   470→  method          String    @default("GATEWAY") // GATEWAY | TRANSFER | CASH
+   471→  milestone       String    @default("")
+   472→  provider        String    @default("mock")
+   473→  providerRef     String    @default("")
+   474→  referenceId     String    @default("")
+   475→  cardMask        String    @default("")
+   476→  paidAt          DateTime?
+   477→  failedAt        DateTime?
+   478→  failReason      String    @default("")
+   479→  description     String    @default("")
+   480→  verificationCode String   @default("")
+   481→  createdAt       DateTime  @default(now())
+   482→  updatedAt       DateTime  @updatedAt
+   483→
+   484→  order    Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+   485→  project  Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+   486→  request  ProjectRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+   487→  customer Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+   488→  user     User?          @relation("PaymentUser", fields: [userId], references: [id], onDelete: SetNull)
+   489→  workItems WorkItem[]
+   490→  events   WorkflowEvent[]
+   491→}
+   492→
+   493→// ─────────────────────────── دانش‌نامه ───────────────────────────
+   494→
+   495→model ArticleCategory {
+   496→  id       String  @id @default(cuid())
+   497→  slug     String  @unique
+   498→  title    String
+   499→  summary  String  @default("")
+   500→  order    Int     @default(0)
+   501→  isActive Boolean @default(true)
+   502→
+   503→  articles Article[]
+   504→}
+   505→
+   506→model Article {
+   507→  id              String   @id @default(cuid())
+   508→  slug            String   @unique
+   509→  categoryId      String?
+   510→  kind            String   @default("ARTICLE") // ARTICLE | GUIDE | WHITEPAPER
+   511→  title           String
+   512→  subtitle        String   @default("")
+   513→  excerpt         String   @default("")
+   514→  body            String   @default("")
+   515→  authorName      String   @default("تیم فنی فبلب روند")
+   516→  cover           String   @default("")
+   517→  tags            String   @default("")
+   518→  isPublished     Boolean  @default(true)
+   519→  publishedAt     DateTime @default(now())
+   520→  isFeatured      Boolean  @default(false)
+   521→  readMinutes     Int      @default(5)
+   522→  viewCount       Int      @default(0)
+   523→  allowComments   Boolean  @default(true)
+   524→  metaTitle       String   @default("")
+   525→  metaDescription String   @default("")
+   526→
+   527→  category ArticleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+   528→  comments ArticleComment[]
+   529→}
+   530→
+   531→model ArticleComment {
+   532→  id         String   @id @default(cuid())
+   533→  articleId  String
+   534→  userId     String?
+   535→  name       String
+   536→  email      String   @default("")
+   537→  body       String
+   538→  isApproved Boolean  @default(false)
+   539→  reply      String   @default("")
+   540→  createdAt  DateTime @default(now())
+   541→
+   542→  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+   543→  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+   544→}
+   545→
+   546→model NewsletterSubscriber {
+   547→  id          String    @id @default(cuid())
+   548→  email       String    @unique
+   549→  fullName    String    @default("")
+   550→  isActive    Boolean   @default(true)
+   551→  confirmedAt DateTime?
+   552→  createdAt   DateTime  @default(now())
+   553→}
+   554→
+   555→// ─────────────────────────── تیم و آموزش ───────────────────────────
+   556→
+   557→model TeamMember {
+   558→  id                     String  @id @default(cuid())
+   559→  slug                   String  @unique
+   560→  userId                 String? @unique
+   561→  fullName               String
+   562→  position               String  @default("")
+   563→  group                  String  @default("TECHNICIAN") // SCIENTIFIC | SUPERVISOR | TECHNICIAN | LAB
+   564→  degree                 String  @default("")
+   565→  specialty              String  @default("")
+   566→  bio                    String  @default("")
+   567→  skills                 String  @default("")
+   568→  publicationsCount      Int     @default(0)
+   569→  patentsCount           Int     @default(0)
+   570→  certifications         String  @default("")
+   571→  email                  String  @default("")
+   572→  linkedin               String  @default("")
+   573→  orcid                  String  @default("")
+   574→  photo                  String  @default("")
+   575→  isPublic               Boolean @default(true)
+   576→  isAvailableForMeeting  Boolean @default(false)
+   577→  order                  Int     @default(0)
+   578→
+   579→  user        User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+   580→  contactMsgs ContactMessage[]
+   581→}
+   582→
+   583→model Course {
+   584→  id            String    @id @default(cuid())
+   585→  slug          String    @unique
+   586→  kind          String    @default("COURSE") // COURSE | WORKSHOP | BOOTCAMP
+   587→  level         String    @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED
+   588→  title         String
+   589→  summary       String    @default("")
+   590→  description   String    @default("")
+   591→  syllabus      String    @default("")
+   592→  prerequisites String    @default("")
+   593→  audience      String    @default("")
+   594→  instructorName String   @default("")
+   595→  capacity      Int       @default(20)
+   596→  sessionCount  Int       @default(10)
+   597→  durationHours Float     @default(10)
+   598→  startDate     DateTime?
+   599→  endDate       DateTime?
+   600→  scheduleNote  String    @default("")
+   601→  location      String    @default("کارگاه فبلب روند — زاهدان")
+   602→  price         Int       @default(0)
+   603→  status        String    @default("OPEN") // OPEN | RUNNING | FULL | DONE
+   604→  cover         String    @default("")
+   605→  isFeatured    Boolean   @default(false)
+   606→
+   607→  registrations CourseRegistration[]
+   608→}
+   609→
+   610→model CourseRegistration {
+   611→  id               String   @id @default(cuid())
+   612→  code             String   @unique
+   613→  courseId         String
+   614→  userId           String?
+   615→  participantName  String
+   616→  participantPhone String
+   617→  participantEmail String   @default("")
+   618→  organization     String   @default("")
+   619→  note             String   @default("")
+   620→  status           String   @default("PENDING") // PENDING | CONFIRMED | WAITLIST | CANCELED
+   621→  amount           Int      @default(0)
+   622→  createdAt        DateTime @default(now())
+   623→
+   624→  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   625→  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+   626→}
+   627→
+   628→// ─────────────────────────── تحقیق و توسعه ───────────────────────────
+   629→
+   630→model ResearchProject {
+   631→  id              String    @id @default(cuid())
+   632→  code            String    @unique
+   633→  slug            String    @unique
+   634→  title           String
+   635→  summary         String    @default("")
+   636→  description     String    @default("")
+   637→  researchArea    String    @default("")
+   638→  stage           String    @default("IDEA") // IDEA | RESEARCH | CONCEPT | DESIGN | PROTOTYPE | TESTING | REVISION | PILOT | PRODUCT | ARCHIVED
+   639→  trlLevel       Int       @default(1)
+   640→  partners        String    @default("")
+   641→  startDate       DateTime?
+   642→  targetDate      DateTime?
+   643→  progressPercent Int       @default(0)
+   644→  estimatedBudget Int       @default(0)
+   645→  actualCost      Int       @default(0)
+   646→  cover           String    @default("")
+   647→  isPublic        Boolean   @default(true)
+   648→  order           Int       @default(0)
+   649→
+   650→  experiments ResearchExperiment[]
+   651→}
+   652→
+   653→model ResearchExperiment {
+   654→  id           String    @id @default(cuid())
+   655→  projectId    String
+   656→  title        String
+   657→  hypothesis   String    @default("")
+   658→  method       String    @default("")
+   659→  result       String    @default("")
+   660→  conclusion   String    @default("")
+   661→  outcome      String    @default("PARTIAL") // SUCCESS | PARTIAL | FAILED
+   662→  conductedBy  String    @default("")
+   663→  conductedAt  DateTime  @default(now())
+   664→  reportFile   String    @default("")
+   665→
+   666→  project ResearchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   667→}
+   668→
+   669→model Laboratory {
+   670→  id            String  @id @default(cuid())
+   671→  name          String
+   672→  summary       String  @default("")
+   673→  equipment     String  @default("")
+   674→  capabilities  String  @default("")
+   675→  accreditation String  @default("")
+   676→  photo         String  @default("")
+   677→  isActive      Boolean @default(true)
+   678→  order         Int     @default(0)
+   679→}
+   680→
+   681→// ─────────────────────────── درخواست و عمومی ───────────────────────────
+   682→
+   683→model ProjectRequest {
+   684→  id             String    @id @default(cuid())
+   685→  code           String    @unique
+   686→  customerId     String?
+   687→  projectId      String?   @unique
+   688→  owner          String?
+   689→  contactName    String
+   690→  companyName    String    @default("")
+   691→  email          String    @default("")
+   692→  phone          String
+   693→  title          String
+   694→  serviceId      String?
+   695→  problem        String    @default("")
+   696→  material       String    @default("")
+   697→  dimensions     String    @default("")
+   698→  tolerance      String    @default("")
+   699→  quantity       Int       @default(1)
+   700→  deadline       DateTime?
+   701→  budgetEstimate Int       @default(0)
+   702→  notes          String    @default("")
+   703→  stage          String    @default("NEW") // NEW | CONTACTED | DFM_REVIEW | QUOTED | NEGOTIATION | WON | LOST | ON_HOLD
+   704→  dfmNote        String    @default("")
+   705→  lostReason     String    @default("")
+   706→  lastContactAt  DateTime?
+   707→  nextActionAt   DateTime?
+   708→  createdAt      DateTime  @default(now())
+   709→  updatedAt      DateTime  @updatedAt
+   710→
+   711→  customer Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+   712→  project  Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+   713→  ownerUser User?      @relation("RequestOwner", fields: [owner], references: [id], onDelete: SetNull)
+   714→  service  Service?    @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+   715→  payments Payment[]
+   716→  workItems WorkItem[]
+   717→  events    WorkflowEvent[]
+   718→}
+   719→
+   720→model GrantRequest {
+   721→  id              String   @id @default(cuid())
+   722→  code            String   @unique
+   723→  applicantName   String
+   724→  affiliation     String   @default("")
+   725→  email           String
+   726→  phone           String   @default("")
+   727→  title           String
+   728→  researchArea    String   @default("")
+   729→  abstract        String   @default("")
+   730→  requiredSupport String   @default("")
+   731→  status          String   @default("REVIEWING") // REVIEWING | APPROVED | REJECTED
+   732→  reviewNote      String   @default("")
+   733→  createdAt       DateTime @default(now())
+   734→}
+   735→
+   736→model ContactMessage {
+   737→  id            String    @id @default(cuid())
+   738→  kind          String    @default("GENERAL") // GENERAL | TECHNICAL | VISIT
+   739→  name          String
+   740→  email         String    @default("")
+   741→  phone         String    @default("")
+   742→  company       String    @default("")
+   743→  subject       String
+   744→  body          String
+   745→  preferredDate DateTime?
+   746→  teamMemberId  String?
+   747→  status        String    @default("NEW") // NEW | READ | HANDLED
+   748→  internalNote  String    @default("")
+   749→  handledById   String?
+   750→  handledAt     DateTime?
+   751→  createdAt     DateTime  @default(now())
+   752→
+   753→  teamMember TeamMember? @relation(fields: [teamMemberId], references: [id], onDelete: SetNull)
+   754→  handledBy  User?       @relation("ContactHandler", fields: [handledById], references: [id], onDelete: SetNull)
+   755→  workItems  WorkItem[]
+   756→}
+   757→
+   758→model Certification {
+   759→  id            String    @id @default(cuid())
+   760→  title         String
+   761→  issuer        String    @default("")
+   762→  description   String    @default("")
+   763→  certificateNo String    @default("")
+   764→  issuedDate    DateTime?
+   765→  expiryDate    DateTime?
+   766→  logo          String    @default("")
+   767→  document      String    @default("")
+   768→  isActive      Boolean   @default(true)
+   769→  order         Int       @default(0)
+   770→}
+   771→
+   772→model SiteSetting {
+   773→  id        String   @id @default(cuid())
+   774→  key       String   @unique
+   775→  value     String   @default("")
+   776→  label     String   @default("")
+   777→  group     String   @default("general")
+   778→  updatedAt DateTime @updatedAt
+   779→}
+   780→
+   781→model AuditLog {
+   782→  id         String   @id @default(cuid())
+   783→  actorId    String?
+   784→  actorEmail String   @default("")
+   785→  action     String
+   786→  entityType String   @default("")
+   787→  entityId   String   @default("")
+   788→  note       String   @default("")
+   789→  ipAddress  String   @default("")
+   790→  userAgent  String   @default("")
+   791→  createdAt  DateTime @default(now())
+   792→
+   793→  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+   794→}
+   795→
+   796→// ─────────────────────────── گردش کار ───────────────────────────
+   797→
+   798→model WorkItem {
+   799→  id           String    @id @default(cuid())
+   800→  code         String    @unique
+   801→  title        String
+   802→  kind         String    @default("REQUEST") // REQUEST | ORDER | PROJECT | CONTACT | PAYMENT
+   803→  stage        String    @default("NEW")
+   804→  requestId    String?
+   805→  orderId      String?
+   806→  projectId    String?
+   807→  contactId    String?
+   808→  paymentId    String?
+   809→  assigneeId   String?
+   810→  createdById  String?
+   811→  status       String    @default("OPEN") // OPEN | IN_PROGRESS | DONE | CANCELED
+   812→  priority     String    @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+   813→  instructions String    @default("")
+   814→  resultNote   String    @default("")
+   815→  dueAt        DateTime?
+   816→  openedAt     DateTime  @default(now())
+   817→  seenAt       DateTime?
+   818→  answeredAt   DateTime?
+   819→  closedAt     DateTime?
+   820→
+   821→  request   ProjectRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+   822→  order     Order?          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   823→  project   Project?        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   824→  contact   ContactMessage? @relation(fields: [contactId], references: [id], onDelete: Cascade)
+   825→  payment   Payment?        @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+   826→  assignee  User?           @relation("WorkItemAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+   827→  createdBy User?           @relation("WorkItemCreator", fields: [createdById], references: [id], onDelete: SetNull)
+   828→  events    WorkflowEvent[]
+   829→}
+   830→
+   831→model WorkflowEvent {
+   832→  id                String   @id @default(cuid())
+   833→  requestId         String?
+   834→  workItemId        String?
+   835→  orderId           String?
+   836→  projectId         String?
+   837→  paymentId         String?
+   838→  actorId           String?
+   839→  actorName         String   @default("سیستم")
+   840→  actorRole         String   @default("")
+   841→  kind              String   // CREATED | ASSIGNED | SEEN | ANSWER | STAGE | NOTE | QUOTE | PAYMENT_REQUEST | PAYMENT_PAID | PROJECT_STATUS | HANDOFF
+   842→  fromStage         String   @default("")
+   843→  toStage           String   @default("")
+   844→  fromAssigneeName  String   @default("")
+   845→  toAssigneeName    String   @default("")
+   846→  message           String   @default("")
+   847→  payload           String   @default("{}") // JSON
+   848→  customerVisible   Boolean  @default(false)
+   849→  internal          Boolean  @default(false)
+   850→  createdAt         DateTime @default(now())
+   851→
+   852→  request   ProjectRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+   853→  workItem  WorkItem?       @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+   854→  order     Order?          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+   855→  project   Project?        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   856→  payment   Payment?        @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+   857→  actor     User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+   858→}
+   859→

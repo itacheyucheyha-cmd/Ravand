@@ -5,6 +5,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { api, post } from "@/lib/client";
 import {
   PageHead, Section, Figure, Money, CodeChip, SpecTable, RichText, A, Loading, ErrorBox, Empty,
+  Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApp } from "@/store/app";
 import { useToast } from "@/hooks/use-toast";
 import { PRODUCT_KIND } from "@/lib/labels";
-import { Search } from "lucide-react";
+import { Search, ShoppingCart, Minus, Plus, ShieldCheck } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -77,11 +78,11 @@ type ProductFull = Product & {
 
 /* ── چیپ موجودی ── */
 function StockChip({ p }: { p: Product }) {
-  if (p.kind === "DIGITAL") return <span className="chip text-info">فایل دیجیتال</span>;
-  if (!p.trackInventory) return <span className="chip text-ok">بدون محدودیت</span>;
-  if (p.stock === 0) return <span className="chip text-err">ناموجود</span>;
-  if (p.stock <= p.lowStockThreshold) return <span className="chip text-warn">موجودی کم</span>;
-  return <span className="chip text-ok">موجود</span>;
+  if (p.kind === "DIGITAL") return <span className="chip border-info/25 bg-info-subtle text-info">فایل دیجیتال</span>;
+  if (!p.trackInventory) return <span className="chip border-ok/25 bg-ok-subtle text-ok">بدون محدودیت</span>;
+  if (p.stock === 0) return <span className="chip border-err/25 bg-err-subtle text-err">ناموجود</span>;
+  if (p.stock <= p.lowStockThreshold) return <span className="chip border-warn/30 bg-warn-subtle text-warn">موجودی کم</span>;
+  return <span className="chip border-ok/25 bg-ok-subtle text-ok">موجود</span>;
 }
 
 /* ═══════════ فروشگاه ═══════════ */
@@ -113,7 +114,7 @@ export function ShopPage() {
       <Section>
         {/* نوار فیلتر */}
         <form
-          className="rounded-[4px] border border-line bg-card p-4 md:p-5"
+          className="card-base p-4 shadow-sm md:p-5"
           onSubmit={(e) => {
             e.preventDefault();
             setQ(qInput.trim());
@@ -121,17 +122,17 @@ export function ShopPage() {
         >
           <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
             <div className="relative">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Search size={17} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-muted-foreground" aria-hidden="true" />
               <Input
                 value={qInput}
                 onChange={(e) => setQInput(e.target.value)}
                 placeholder="جستجو در نام یا کد محصول…"
                 aria-label="جستجوی محصول"
-                className="h-11 rounded-[4px] ps-10"
+                className="h-11 rounded-xl ps-10"
               />
             </div>
             <Select value={sort} onValueChange={setSort}>
-              <SelectTrigger className="h-11 w-full rounded-[4px]" aria-label="مرتب‌سازی">
+              <SelectTrigger className="h-11 w-full rounded-xl" aria-label="مرتب‌سازی">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -169,7 +170,7 @@ export function ShopPage() {
           {isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="overflow-hidden rounded-[4px] border border-line bg-card">
+                <div key={i} className="overflow-hidden rounded-2xl border border-line bg-card">
                   <Skeleton className="aspect-[5/4] rounded-none border-b border-line" />
                   <div className="space-y-2 p-4">
                     <Skeleton className="h-3 w-1/3" />
@@ -191,31 +192,37 @@ export function ShopPage() {
               sub="عبارت جستجو را کوتاه‌تر کنید یا دستهٔ دیگری را ببینید."
             />
           ) : (
-            <div className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-4 ${isPlaceholderData ? "opacity-60" : ""}`}>
+            <Stagger className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-4 ${isPlaceholderData ? "opacity-60" : ""}`}>
               {data.products.map((p) => (
-                <A
-                  key={p.slug}
-                  to={`/shop/${p.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-                >
-                  <div className="aspect-[5/4] overflow-hidden border-b border-line bg-surface-2">
-                    <img src={p.cover} alt={p.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <p className="text-[11.5px] text-muted-foreground">{p.category?.title ?? PRODUCT_KIND[p.kind]}</p>
-                    <h3 className="mt-1 line-clamp-2 text-[13.5px] font-bold leading-6 text-heading">{p.title}</h3>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <StockChip p={p} />
-                      {p.kind === "DIGITAL" && <span className="chip">دانلودی</span>}
+                <StaggerItem key={p.slug}>
+                  <A
+                    to={`/shop/${p.slug}`}
+                    className="card-hover group flex h-full flex-col overflow-hidden"
+                  >
+                    <div className="relative aspect-[5/4] overflow-hidden bg-surface-2">
+                      <img src={p.cover} alt={p.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+                      {p.stock > 0 && p.stock <= p.lowStockThreshold && (
+                        <span className="absolute top-3 end-3 rounded-full border border-warn/30 bg-warn-subtle px-2.5 py-1 text-[10.5px] font-bold text-warn">
+                          آخرین موجودی
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                      <Money value={p.price} className="text-[14px] font-bold text-heading" />
-                      <span className="text-[11px] text-muted-foreground">هر {p.unit}</span>
+                    <div className="flex flex-1 flex-col p-5">
+                      <p className="text-[11.5px] font-semibold text-brand-2">{p.category?.title ?? PRODUCT_KIND[p.kind]}</p>
+                      <h3 className="mt-1 line-clamp-2 text-[13.5px] font-extrabold leading-6 text-heading">{p.title}</h3>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <StockChip p={p} />
+                        {p.kind === "DIGITAL" && <span className="chip">دانلودی</span>}
+                      </div>
+                      <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+                        <Money value={p.price} className="text-[14.5px] font-black text-heading" />
+                        <span className="text-[11px] text-muted-foreground">هر {p.unit}</span>
+                      </div>
                     </div>
-                  </div>
-                </A>
+                  </A>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           )}
         </div>
       </Section>
@@ -308,7 +315,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                       onClick={() => setActiveImg(i)}
                       aria-label={`تصویر ${fa(i + 1)}`}
                       aria-pressed={i === activeImg}
-                      className={`h-16 w-16 overflow-hidden rounded-[4px] border transition-colors ${i === activeImg ? "border-brand" : "border-line hover:border-line-strong"}`}
+                      className={`h-16 w-16 overflow-hidden rounded-xl border transition-all ${i === activeImg ? "border-brand shadow-sm" : "border-line hover:border-line-strong"}`}
                     >
                       <img src={g.src} alt="" className="h-full w-full object-cover" loading="lazy" />
                     </button>
@@ -317,7 +324,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
               )}
             </>
           ) : (
-            <div className="flex aspect-[4/3] items-center justify-center rounded-[4px] border border-line bg-surface-2 text-[13px] text-muted-foreground">
+            <div className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-line bg-surface-2 text-[13px] text-muted-foreground">
               تصویری برای این محصول ثبت نشده است.
             </div>
           )}
@@ -325,12 +332,12 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
         {/* ── اطلاعات ── */}
         <div>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="chip border-brand/40 text-brand">{PRODUCT_KIND[p.kind] ?? p.kind}</span>
+          <div className="flex flex-wrap gap-2">
+            <span className="chip border-brand/40 bg-brand-subtle text-brand">{PRODUCT_KIND[p.kind] ?? p.kind}</span>
             {p.category && <span className="chip">{p.category.title}</span>}
           </div>
 
-          <h1 className="mt-3 text-[22px] font-bold leading-[1.5] text-heading md:text-[26px]">{p.title}</h1>
+          <h1 className="mt-3 text-[22px] font-black leading-[1.5] text-heading md:text-[26px]">{p.title}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-muted-foreground">کد محصول:</span>
@@ -340,7 +347,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           <p className="mt-4 text-[14px] leading-[2] text-muted-foreground">{p.summary}</p>
 
           {/* بلوک قیمت و موجودی */}
-          <div className="mt-6 rounded-[4px] border border-line bg-surface-2/40 p-4 md:p-5">
+          <div className="mt-6 rounded-2xl border border-line bg-surface-2/40 p-4 md:p-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 {p.comparePrice != null && p.comparePrice > p.price && (
@@ -349,12 +356,12 @@ export function ProductDetailPage({ slug }: { slug: string }) {
                   </p>
                 )}
                 <p>
-                  <Money value={p.price} className="text-2xl font-bold text-heading" />
+                  <Money value={p.price} className="text-[26px] font-black text-heading" />
                   <span className="ms-2 text-[12px] text-muted-foreground">هر {p.unit}</span>
                 </p>
               </div>
               {p.kind === "DIGITAL" ? (
-                <span className="chip text-info">بلافاصله بعد از پرداخت قابل دانلود است</span>
+                <span className="chip border-info/25 bg-info-subtle text-info">بلافاصله بعد از پرداخت قابل دانلود است</span>
               ) : (
                 <StockChip p={p} />
               )}
@@ -362,7 +369,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
             {p.hasMaterialCertificate && (
               <div className="mt-4 border-t border-line pt-4">
-                <span className="chip border-ok/40 text-ok">گواهی متریال دارد</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-ok/25 bg-ok-subtle px-2.5 py-1 text-[12px] font-bold text-ok">
+                  <ShieldCheck size={13} /> گواهی متریال دارد
+                </span>
                 {p.certificateNotes && (
                   <p className="mt-2 text-[12px] leading-6 text-muted-foreground">{p.certificateNotes}</p>
                 )}
@@ -370,7 +379,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
             )}
 
             {p.requiresTechnicalReview && (
-              <p className="mt-4 border-t border-line pt-4 text-[12.5px] leading-6 text-warn">
+              <p className="mt-4 border-t border-line pt-4 text-[12.5px] font-medium leading-6 text-warn">
                 این محصول قبل از ارسال، بازبینی فنی می‌شود؛ کارشناس در صورت نیاز تماس می‌گیرد.
               </p>
             )}
@@ -378,33 +387,34 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
           {/* تعداد + افزودن به سبد */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-stretch overflow-hidden rounded-[4px] border border-line-strong" role="group" aria-label="تعداد">
+            <div className="flex items-stretch overflow-hidden rounded-xl border border-line-strong" role="group" aria-label="تعداد">
               <button
                 type="button"
                 onClick={() => setQty((v) => Math.max(1, v - 1))}
                 disabled={qty <= 1}
                 aria-label="کاهش تعداد"
-                className="flex h-11 w-11 items-center justify-center text-[18px] transition-colors hover:bg-surface-2 disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-2 hover:text-heading disabled:opacity-40"
               >
-                −
+                <Minus size={16} />
               </button>
-              <span className="num flex h-11 w-14 items-center justify-center border-x border-line text-[15px] font-bold text-heading">
+              <span className="num flex h-12 w-14 items-center justify-center border-x border-line text-[15px] font-black text-heading">
                 {fa(qty)}
               </span>
               <button
                 type="button"
                 onClick={() => setQty((v) => (maxQty != null ? Math.min(maxQty, v + 1) : v + 1))}
                 aria-label="افزایش تعداد"
-                className="flex h-11 w-11 items-center justify-center text-[18px] transition-colors hover:bg-surface-2"
+                className="flex h-12 w-12 items-center justify-center text-muted-foreground transition-colors hover:bg-surface-2 hover:text-heading"
               >
-                +
+                <Plus size={16} />
               </button>
             </div>
             <Button
               onClick={addToCart}
               disabled={soldOut || adding}
-              className="h-11 min-w-[200px] flex-1 rounded-[4px] px-6 font-bold sm:flex-none"
+              className="btn-primary h-12 min-w-[220px] flex-1 px-6 text-[14px] sm:flex-none"
             >
+              <ShoppingCart size={17} />
               {adding ? "در حال افزودن…" : soldOut ? "ناموجود" : "افزودن به سبد خرید"}
             </Button>
           </div>
@@ -422,8 +432,8 @@ export function ProductDetailPage({ slug }: { slug: string }) {
 
       {/* ── مشخصات فنی و توضیحات ── */}
       <div className="mt-12 grid gap-10 border-t border-line pt-10 lg:grid-cols-[340px_1fr]">
-        <div className="self-start rounded-[4px] border border-line bg-card p-5">
-          <h2 className="text-[15px] font-bold text-heading">مشخصات فنی</h2>
+        <div className="card-base self-start p-5">
+          <h2 className="text-[15px] font-extrabold text-heading">مشخصات فنی</h2>
           <div className="mt-3">
             <SpecTable
               rows={[
@@ -440,14 +450,14 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           </div>
         </div>
         <div>
-          <h2 className="text-[15px] font-bold text-heading">توضیحات</h2>
+          <h2 className="text-[15px] font-extrabold text-heading">توضیحات</h2>
           {p.description ? (
             <RichText body={p.description} />
           ) : (
             <p className="mt-2 text-[13px] text-muted-foreground">توضیح تکمیلی برای این محصول ثبت نشده است.</p>
           )}
           {p.specNotes && (
-            <p className="mt-6 rounded-[4px] border border-line bg-surface-2/40 p-4 text-[13px] leading-7 text-muted-foreground">
+            <p className="mt-6 rounded-2xl border border-line bg-surface-2/40 p-4 text-[13px] leading-7 text-muted-foreground">
               {p.specNotes}
             </p>
           )}
@@ -457,27 +467,28 @@ export function ProductDetailPage({ slug }: { slug: string }) {
       {/* ── محصولات مرتبط ── */}
       {data.related.length > 0 && (
         <section className="mt-12 border-t border-line pt-10">
-          <h2 className="text-[18px] font-bold text-heading">محصولات مرتبط</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="text-[18px] font-extrabold text-heading">محصولات مرتبط</h2>
+          <Stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {data.related.map((r) => (
-              <A
-                key={r.slug}
-                to={`/shop/${r.slug}`}
-                className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-              >
-                <div className="aspect-[5/4] overflow-hidden border-b border-line bg-surface-2">
-                  <img src={r.cover} alt={r.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <h3 className="line-clamp-2 text-[13.5px] font-bold leading-6 text-heading">{r.title}</h3>
-                  <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-                    <Money value={r.price} className="text-[14px] font-bold text-heading" />
-                    <span className="text-[11px] text-muted-foreground">هر {r.unit}</span>
+              <StaggerItem key={r.slug}>
+                <A
+                  to={`/shop/${r.slug}`}
+                  className="card-hover group flex h-full flex-col overflow-hidden"
+                >
+                  <div className="relative aspect-[5/4] overflow-hidden bg-surface-2">
+                    <img src={r.cover} alt={r.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
                   </div>
-                </div>
-              </A>
+                  <div className="flex flex-1 flex-col p-4">
+                    <h3 className="line-clamp-2 text-[13.5px] font-extrabold leading-6 text-heading">{r.title}</h3>
+                    <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+                      <Money value={r.price} className="text-[14px] font-black text-heading" />
+                      <span className="text-[11px] text-muted-foreground">هر {r.unit}</span>
+                    </div>
+                  </div>
+                </A>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </section>
       )}
     </div>

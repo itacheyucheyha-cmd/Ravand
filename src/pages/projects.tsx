@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client";
 import {
   Section, PageHead, Figure, RichText, A, LinkButton, Loading, ErrorBox, Empty,
+  Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { formatDate } from "@/lib/format";
-import { Ruler } from "lucide-react";
+import { Ruler, ArrowLeft, Sparkles } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -76,37 +77,38 @@ export function ProjectsPage() {
           <Empty title="نمونه‌کاری برای انتشار نیست" sub="با ما تماس بگیرید تا نمونه‌های مرتبط با صنعت شما را معرفی کنیم." />
         )}
         {data && data.items.length > 0 && (
-          <div className="grid gap-5 md:grid-cols-2">
+          <Stagger className="grid gap-5 md:grid-cols-2">
             {data.items.map((c) => (
-              <A
-                key={c.slug}
-                to={`/projects/${c.slug}`}
-                className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-              >
-                <div className="aspect-[16/9] overflow-hidden border-b border-line">
-                  <img src={c.cover} alt={c.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="chip">{c.industry}</span>
-                    <span className="chip">{c.material}</span>
-                    {c.tolerance && (
-                      <span className="chip"><Ruler className="h-3 w-3" aria-hidden="true" />{c.tolerance}</span>
-                    )}
+              <StaggerItem key={c.slug}>
+                <A
+                  to={`/projects/${c.slug}`}
+                  className="card-hover group flex h-full flex-col overflow-hidden"
+                >
+                  <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+                    <img src={c.cover} alt={c.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
                   </div>
-                  <h3 className="mt-3 text-[17px] font-bold leading-7 text-heading">{c.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-[13px] leading-7 text-muted-foreground">{c.summary}</p>
-                  <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-4 text-[12px] text-muted-foreground">
-                    <span>
-                      زمان اجرا: <span className="num font-bold text-foreground">{fa(c.leadTime)} روز</span>
-                    </span>
-                    {c.service && <span>مسیر: {c.service.title}</span>}
-                    <span className="ms-auto">{formatDate(c.publishedAt)}</span>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-wrap gap-2">
+                      <span className="chip">{c.industry}</span>
+                      <span className="chip">{c.material}</span>
+                      {c.tolerance && (
+                        <span className="chip"><Ruler size={12} className="text-brand" />{c.tolerance}</span>
+                      )}
+                    </div>
+                    <h3 className="mt-3 text-[17px] font-extrabold leading-7 text-heading">{c.title}</h3>
+                    <p className="mt-2 line-clamp-3 text-[13px] leading-7 text-muted-foreground">{c.summary}</p>
+                    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-4 text-[12px] text-muted-foreground">
+                      <span>
+                        زمان اجرا: <span className="num font-black text-brand">{fa(c.leadTime)} روز</span>
+                      </span>
+                      {c.service && <span>مسیر: {c.service.title}</span>}
+                      <span className="ms-auto">{formatDate(c.publishedAt)}</span>
+                    </div>
                   </div>
-                </div>
-              </A>
+                </A>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         )}
       </Section>
     </>
@@ -147,16 +149,16 @@ export function ProjectDetailPage({ slug }: { slug: string }) {
       </div>
 
       <PageHead kicker="نمونه‌کارها" title={item.title} lead={item.summary}>
-        <div className="mt-5 flex flex-wrap gap-1.5">
+        <div className="mt-5 flex flex-wrap gap-2">
           <span className="chip">{item.industry}</span>
           <span className="chip">{item.material}</span>
           {item.tolerance && (
-            <span className="chip"><Ruler className="h-3 w-3" aria-hidden="true" />{item.tolerance}</span>
+            <span className="chip"><Ruler size={12} className="text-brand" />{item.tolerance}</span>
           )}
           <span className="chip">زمان اجرا: <span className="num font-bold text-foreground">{fa(item.leadTime)} روز</span></span>
           {item.customerDisplayName && <span className="chip">کارفرما: {item.customerDisplayName}</span>}
           {item.service && (
-            <A to={`/services/${item.service.slug}`} className="chip border-brand/40 text-brand transition-colors hover:border-brand">
+            <A to={`/services/${item.service.slug}`} className="chip border-brand/40 bg-brand-subtle text-brand transition-colors hover:border-brand">
               {item.service.title}
             </A>
           )}
@@ -164,78 +166,100 @@ export function ProjectDetailPage({ slug }: { slug: string }) {
       </PageHead>
 
       <div className="container-site py-10 md:py-14">
-        <Figure src={item.cover} alt={item.title} ratio="aspect-[16/8]" />
+        <Reveal>
+          <Figure src={item.cover} alt={item.title} ratio="aspect-[16/8]" />
+        </Reveal>
 
         {/* مسیر چهارمرحله‌ای مسئله → نتیجه */}
-        <div className="mt-10 grid gap-px overflow-hidden rounded-[4px] border border-line bg-line md:grid-cols-2">
+        <Stagger className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2">
           {steps.map(([title, body], i) => (
-            <div key={title} className="bg-card p-5 md:p-6">
-              <div className="flex items-baseline gap-3">
-                <span className="num text-[13px] font-bold text-brand">{String(i + 1).padStart(2, "0")}</span>
-                <h2 className="text-[15.5px] font-bold text-heading">{title}</h2>
+            <StaggerItem key={title}>
+              <div className="h-full bg-card p-5 md:p-6">
+                <div className="flex items-center gap-3">
+                  <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-[13px] font-black text-primary-foreground shadow-sm">
+                    {String(i + 1).padStart(2, "۰")}
+                  </span>
+                  <h2 className="text-[15.5px] font-extrabold text-heading">{title}</h2>
+                </div>
+                {body ? <RichText body={body} /> : <p className="mt-2 text-[13px] text-muted-foreground">اطلاعات این بخش ثبت نشده است.</p>}
               </div>
-              {body ? <RichText body={body} /> : <p className="mt-2 text-[13px] text-muted-foreground">اطلاعات این بخش ثبت نشده است.</p>}
-            </div>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
 
         {/* گالری تصاویر */}
         {images.length > 0 && (
           <section className="mt-12">
-            <h2 className="text-[18px] font-bold text-heading">تصاویر پروژه</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Reveal>
+              <h2 className="text-[18px] font-extrabold text-heading">تصاویر پروژه</h2>
+            </Reveal>
+            <Stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {images.map((im, i) => (
-                <Figure
-                  key={`${im.image}-${i}`}
-                  src={im.image}
-                  alt={im.caption || `${item.title} — تصویر ${fa(i + 1)}`}
-                  caption={im.caption || undefined}
-                  ratio="aspect-[4/3]"
-                />
+                <StaggerItem key={`${im.image}-${i}`}>
+                  <Figure
+                    src={im.image}
+                    alt={im.caption || `${item.title} — تصویر ${fa(i + 1)}`}
+                    caption={im.caption || undefined}
+                    ratio="aspect-[4/3]"
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </section>
         )}
 
         {/* نمونه‌کارهای دیگر */}
         {data.more.length > 0 && (
           <section className="mt-12">
-            <h2 className="text-[18px] font-bold text-heading">نمونه‌کارهای دیگر</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Reveal>
+              <h2 className="text-[18px] font-extrabold text-heading">نمونه‌کارهای دیگر</h2>
+            </Reveal>
+            <Stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.more.map((m) => (
-                <A
-                  key={m.slug}
-                  to={`/projects/${m.slug}`}
-                  className="group flex items-center gap-3 rounded-[4px] border border-line bg-card p-3 transition-colors hover:border-line-strong"
-                >
-                  <span className="h-16 w-16 shrink-0 overflow-hidden rounded-[4px] border border-line">
-                    <img src={m.cover} alt={m.title} className="h-full w-full object-cover" loading="lazy" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 text-[13.5px] font-bold leading-6 text-heading">{m.title}</span>
-                    <span className="mt-1 block text-[11.5px] text-muted-foreground">{m.industry}</span>
-                  </span>
-                </A>
+                <StaggerItem key={m.slug}>
+                  <A
+                    to={`/projects/${m.slug}`}
+                    className="card-hover group flex h-full items-center gap-3 p-3"
+                  >
+                    <span className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2">
+                      <img src={m.cover} alt={m.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-[13.5px] font-bold leading-6 text-heading transition-colors group-hover:text-brand">{m.title}</span>
+                      <span className="mt-1 block text-[11.5px] text-muted-foreground">{m.industry}</span>
+                    </span>
+                  </A>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </section>
         )}
 
         {/* فراخوان */}
-        <section className="mt-12 rounded-[4px] border border-line bg-card p-6 md:p-10">
-          <div className="grid items-center gap-6 md:grid-cols-[1.4fr_1fr]">
-            <div>
-              <h2 className="text-[22px] font-bold leading-[1.5] text-heading md:text-[26px]">پروژهٔ مشابه دارید؟</h2>
-              <p className="mt-3 max-w-xl text-[14px] leading-[2] text-muted-foreground">
-                فایل STEP، STL یا نقشهٔ PDF را با فرم درخواست بفرستید. تا پایان روز کاری بعد کارشناس تماس می‌گیرد
-                و مسیر ساخت با همین تلرانس‌ها و زمان‌بندی برای شما برآورد می‌شود.
-              </p>
-            </div>
-            <div className="md:text-end">
-              <LinkButton to="/request" className="w-full justify-center md:w-auto">ثبت درخواست ساخت</LinkButton>
+        <Reveal className="mt-12">
+          <div className="relative overflow-hidden rounded-3xl p-8 text-primary-foreground shadow-xl md:p-12" style={{ background: "linear-gradient(130deg, var(--brand) 0%, var(--brand-strong) 55%, var(--brand-2) 145%)" }}>
+            <div className="grid-bg absolute inset-0 opacity-20" aria-hidden="true" />
+            <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
+              <div>
+                <p className="flex items-center gap-2 text-[13px] font-bold opacity-90">
+                  <Sparkles size={16} /> قدم بعدی
+                </p>
+                <h2 className="mt-3 text-[22px] font-black leading-[1.45] md:text-[26px]">
+                  پروژهٔ مشابه دارید؟
+                </h2>
+                <p className="mt-4 max-w-xl text-[14px] leading-[2.1] opacity-90">
+                  فایل STEP، STL یا نقشهٔ PDF را با فرم درخواست بفرستید. تا پایان روز کاری بعد کارشناس تماس می‌گیرد
+                  و مسیر ساخت با همین تلرانس‌ها و زمان‌بندی برای شما برآورد می‌شود.
+                </p>
+              </div>
+              <div className="md:text-end">
+                <A to="/request" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary-foreground px-7 text-[14px] font-black text-brand shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] md:w-auto">
+                  ثبت درخواست ساخت <ArrowLeft size={17} />
+                </A>
+              </div>
             </div>
           </div>
-        </section>
+        </Reveal>
       </div>
     </>
   );

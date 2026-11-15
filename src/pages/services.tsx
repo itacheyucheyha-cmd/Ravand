@@ -5,8 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client";
 import {
   Section, PageHead, Figure, SpecTable, StatusChip, A, LinkButton, Loading, ErrorBox, Empty,
+  Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
-import { Ruler, Clock3 } from "lucide-react";
+import { Ruler, Clock3, Cog, ArrowLeft } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -118,32 +119,36 @@ export function ServicesPage() {
                 <Empty title="خدمتی در این دسته نیست" sub="دستهٔ دیگری را انتخاب کنید یا با کارگاه تماس بگیرید." />
               </div>
             ) : (
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Stagger className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filtered.map((s) => (
-                  <A
-                    key={s.slug}
-                    to={`/services/${s.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-                  >
-                    <div className="aspect-[16/9] overflow-hidden border-b border-line">
-                      <img src={s.cover} alt={s.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                    </div>
-                    <div className="flex flex-1 flex-col p-4">
-                      <p className="text-[11.5px] text-muted-foreground">{s.category?.title ?? "خدمت"}</p>
-                      <h3 className="mt-1 text-[15px] font-bold leading-6 text-heading">{s.title}</h3>
-                      <p className="mt-2 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{s.summary}</p>
-                      <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
-                        {s.tolerance && (
-                          <span className="chip"><Ruler className="h-3 w-3" aria-hidden="true" />{s.tolerance}</span>
-                        )}
-                        {s.leadTime && (
-                          <span className="chip"><Clock3 className="h-3 w-3" aria-hidden="true" />{s.leadTime}</span>
-                        )}
+                  <StaggerItem key={s.slug}>
+                    <A
+                      to={`/services/${s.slug}`}
+                      className="card-hover group flex h-full flex-col overflow-hidden"
+                    >
+                      <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+                        <img src={s.cover} alt={s.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+                        <span className="absolute bottom-3 start-3 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card/90 text-brand shadow-md backdrop-blur-sm">
+                          <Cog size={20} />
+                        </span>
                       </div>
-                    </div>
-                  </A>
+                      <div className="flex flex-1 flex-col p-5">
+                        <p className="text-[11.5px] font-semibold text-brand-2">{s.category?.title ?? "خدمت"}</p>
+                        <h3 className="mt-1.5 text-[15.5px] font-extrabold leading-6 text-heading">{s.title}</h3>
+                        <p className="mt-2 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{s.summary}</p>
+                        <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+                          {s.tolerance && (
+                            <span className="chip"><Ruler size={12} className="text-brand" />{s.tolerance}</span>
+                          )}
+                          {s.leadTime && (
+                            <span className="chip"><Clock3 size={12} className="text-brand" />{s.leadTime}</span>
+                          )}
+                        </div>
+                      </div>
+                    </A>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             )}
           </>
         )}
@@ -152,11 +157,11 @@ export function ServicesPage() {
   );
 }
 
-/* ── بلوک عنوان‌دار با خط نارنجی ── */
+/* ── بلوک عنوان‌دار با خط برند ── */
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-s-2 border-brand ps-4 md:ps-5">
-      <h2 className="text-[16px] font-bold text-heading">{title}</h2>
+      <h2 className="text-[16px] font-extrabold text-heading">{title}</h2>
       <div className="mt-2 text-[14px] leading-[2] text-foreground">{children}</div>
     </section>
   );
@@ -192,17 +197,27 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_340px]">
         {/* ── ستون اصلی ── */}
         <article>
-          <h1 className="text-[26px] font-bold leading-[1.45] text-heading md:text-[32px]">{s.title}</h1>
-          <p className="mt-3 max-w-3xl text-[14.5px] leading-[2] text-muted-foreground">{s.summary}</p>
+          <Reveal>
+            <p className="kicker">{s.category?.title ?? "خدمت"}</p>
+            <h1 className="mt-4 text-[26px] font-black leading-[1.45] text-heading md:text-[32px]">{s.title}</h1>
+            <p className="mt-3 max-w-3xl text-[14.5px] leading-[2] text-muted-foreground">{s.summary}</p>
+          </Reveal>
 
-          <Figure src={s.cover} alt={s.title} ratio="aspect-[16/9]" className="mt-6" />
+          <Reveal delay={0.1} className="mt-6">
+            <Figure
+              src={s.cover}
+              alt={s.title}
+              caption={`${s.title}${s.category?.title ? ` — ${s.category.title}` : ""}`}
+              ratio="aspect-[16/9]"
+            />
+          </Reveal>
 
           {s.introduction && (
-            <div className="mt-8">
+            <Reveal className="mt-8">
               {s.introduction.split("\n").map((p, i) => (
                 <p key={i} className="my-3 text-[14.5px] leading-[2] text-foreground">{p}</p>
               ))}
-            </div>
+            </Reveal>
           )}
 
           <div className="mt-10 space-y-9">
@@ -218,7 +233,7 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
             )}
             {steps.length > 0 && (
               <Block title="مراحل کار">
-                <ol className="list-decimal space-y-1.5 ps-5">
+                <ol className="list-decimal space-y-1.5 ps-5 marker:text-brand">
                   {steps.map((step, i) => <li key={i}>{step}</li>)}
                 </ol>
               </Block>
@@ -238,57 +253,71 @@ export function ServiceDetailPage({ slug }: { slug: string }) {
 
         {/* ── ستون کنار ── */}
         <aside className="space-y-4 self-start lg:sticky lg:top-24">
-          <div className="rounded-[4px] border border-line bg-card p-5">
-            <h2 className="text-[14px] font-bold text-heading">مشخصات خدمت</h2>
-            <div className="mt-3">
-              <SpecTable
-                rows={[
-                  ["دسته", s.category?.title],
-                  ["تلرانس", s.tolerance],
-                  ["حداکثر ابعاد", s.maxDimensions],
-                  ["متریال‌ها", s.materials],
-                  ["زمان تحویل", s.leadTime],
-                  ["حداقل سفارش", s.minQuantity != null ? `${fa(s.minQuantity)} عدد` : undefined],
-                ]}
-              />
+          <Reveal delay={0.15}>
+            <div className="card-base p-5 shadow-sm">
+              <h2 className="text-[14px] font-extrabold text-heading">مشخصات خدمت</h2>
+              <div className="mt-3">
+                <SpecTable
+                  rows={[
+                    ["دسته", s.category?.title],
+                    ["تلرانس", s.tolerance],
+                    ["حداکثر ابعاد", s.maxDimensions],
+                    ["متریال‌ها", s.materials],
+                    ["زمان تحویل", s.leadTime],
+                    ["حداقل سفارش", s.minQuantity != null ? `${fa(s.minQuantity)} عدد` : undefined],
+                  ]}
+                />
+              </div>
+              <LinkButton to="/request" className="mt-5 w-full justify-center">درخواست این خدمت</LinkButton>
             </div>
-            <LinkButton to="/request" className="mt-5 w-full justify-center">درخواست این خدمت</LinkButton>
-          </div>
+          </Reveal>
 
           {data.machines.length > 0 && (
-            <div className="rounded-[4px] border border-line bg-card p-5">
-              <h2 className="text-[14px] font-bold text-heading">دستگاه‌های این مسیر</h2>
-              <ul className="mt-3">
-                {data.machines.map((m) => (
-                  <li key={m.code} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-b-0 last:pb-0 first:pt-0">
-                    <div>
-                      <p className="text-[13px] font-bold text-heading">{m.name}</p>
-                      <p className="mt-0.5 text-[11.5px] text-muted-foreground">{m.manufacturer} {m.modelName}</p>
-                    </div>
-                    <StatusChip value={m.status} kind="machine" />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {data.related.length > 0 && (
-            <div className="rounded-[4px] border border-line bg-card p-5">
-              <h2 className="text-[14px] font-bold text-heading">خدمات مرتبط</h2>
-              <ul className="mt-3">
-                {data.related.map((r) => (
-                  <li key={r.slug} className="border-b border-line py-3 last:border-b-0 last:pb-0 first:pt-0">
-                    <A to={`/services/${r.slug}`} className="text-[13px] font-bold text-heading transition-colors hover:text-brand">
-                      {r.title}
-                    </A>
-                    <p className="mt-1 line-clamp-1 text-[11.5px] leading-5 text-muted-foreground">{r.summary}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Reveal delay={0.2}>
+              <div className="card-base p-5">
+                <h2 className="text-[14px] font-extrabold text-heading">دستگاه‌های این مسیر</h2>
+                <ul className="mt-3">
+                  {data.machines.map((m) => (
+                    <li key={m.code} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-b-0 last:pb-0 first:pt-0">
+                      <div>
+                        <p className="text-[13px] font-bold text-heading">{m.name}</p>
+                        <p className="mt-0.5 text-[11.5px] text-muted-foreground">{m.manufacturer} {m.modelName}</p>
+                      </div>
+                      <StatusChip value={m.status} kind="machine" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
           )}
         </aside>
       </div>
+
+      {/* ── خدمات مرتبط ── */}
+      {data.related.length > 0 && (
+        <section className="mt-14 border-t border-line pt-10 md:mt-16">
+          <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="kicker">ادامهٔ مسیر</p>
+              <h2 className="sec-title mt-3">خدمات مرتبط</h2>
+            </div>
+            <LinkButton to="/services" variant="ghost">همهٔ خدمات <ArrowLeft size={15} /></LinkButton>
+          </Reveal>
+          <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {data.related.map((r) => (
+              <StaggerItem key={r.slug}>
+                <A to={`/services/${r.slug}`} className="card-hover group flex h-full flex-col p-5">
+                  <h3 className="flex items-center gap-2 text-[14.5px] font-extrabold text-heading transition-colors group-hover:text-brand">
+                    {r.title}
+                    <ArrowLeft size={15} className="text-brand opacity-0 transition-all duration-300 group-hover:-translate-x-0.5 group-hover:opacity-100" />
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{r.summary}</p>
+                </A>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </section>
+      )}
     </div>
   );
 }

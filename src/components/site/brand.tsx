@@ -1,31 +1,33 @@
 "use client";
 
-import { href } from "@/lib/router";
+import { A } from "@/components/site/ui";
 
 /**
- * نشان برند — علامت هندسی «نقطهٔ صفر» ماشین‌کاری:
- * مربع با یک مربع نارنجی آفست‌شده (مبدأ مختصات دستگاه).
+ * نشان برند — لوگوی رسمی «روند» (مونولاین سبز + نقطهٔ کارامل)
+ * نسخهٔ سبز اصلی برای تم روشن، نسخهٔ روشن برای تم تاریک.
  */
-export function BrandMark({ compact = false }: { compact?: boolean }) {
+export function BrandMark({ compact = false, size = "md" }: { compact?: boolean; size?: "md" | "lg" }) {
+  const box = size === "lg" ? "h-14 w-14" : "h-11 w-11";
+  const logo = size === "lg" ? "h-[38px] w-[38px]" : "h-[30px] w-[30px]";
+  const title = size === "lg" ? "text-[20px]" : "text-[17.5px]";
   return (
-    <a
-      href={href("/")}
-      className="flex items-center gap-3"
-      aria-label="فبلب روند — صفحهٔ اصلی"
-    >
-      <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-line-strong bg-surface-2">
-        <span className="absolute h-2.5 w-2.5 rounded-[2px] bg-brand" style={{ top: 6, insetInlineEnd: 6 }} />
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M2 14 L14 2" stroke="#3d3d3d" strokeWidth="1.5" />
-          <path d="M2 14 L8 14" stroke="#e85d26" strokeWidth="1.5" />
-        </svg>
+    <A to="/" ariaLabel="فبلب روند — صفحهٔ اصلی" className="group flex items-center gap-3">
+      <span
+        className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-brand/15 bg-brand-subtle transition-all duration-300 group-hover:scale-105 group-hover:border-brand/30 group-hover:shadow-md`}
+      >
+        {/* لوگوی سبز اصلی — تم روشن */}
+        <img src="/brand/ravand-logo.png" alt="لوگوی فبلب روند" className={`${logo} object-contain dark:hidden`} />
+        {/* نسخهٔ روشن — تم تاریک */}
+        <img src="/brand/ravand-logo-light.png" alt="" aria-hidden="true" className={`hidden ${logo} object-contain dark:block`} />
+        {/* درخشش هاور */}
+        <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-l from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" aria-hidden="true" />
       </span>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[17px] font-bold text-heading">فبلب روند</span>
-          <span className="mt-1 text-[10.5px] text-muted-foreground">کارگاه ساخت دیجیتال</span>
+          <span className={`${title} font-extrabold tracking-tight text-heading`}>فبلب روند</span>
+          <span className="mt-1.5 text-[10.5px] font-medium text-muted-foreground">کارگاه ساخت دیجیتال</span>
         </span>
       )}
-    </a>
+    </A>
   );
 }

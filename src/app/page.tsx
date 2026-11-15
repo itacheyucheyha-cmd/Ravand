@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRoute } from "@/lib/router";
-import { SiteHeader, SiteFooter } from "@/components/site/chrome";
+import { SiteHeader, SiteFooter, BackToTop } from "@/components/site/chrome";
 import { HomePage } from "@/pages/home";
 import { ServicesPage, ServiceDetailPage } from "@/pages/services";
 import { ProjectsPage, ProjectDetailPage } from "@/pages/projects";
@@ -20,7 +21,7 @@ import { AuthPage, ProfilePage } from "@/pages/auth";
 import { CartPage } from "@/pages/cart";
 import { CheckoutPage, GatewayPage, ReceiptPage } from "@/pages/checkout";
 import { PortalPage, PortalProjectPage, PortalOrdersPage } from "@/pages/portal";
-import { ConsolePage, InboxPage, ConsoleRequestsPage, ConsoleRequestDetailPage, WorkflowPage, AccessPage } from "@/pages/console";
+import { ConsolePage, InboxPage, ConsoleRequestsPage, ConsoleRequestDetailPage, ConsoleOrdersPage, WorkflowPage, AccessPage } from "@/pages/console";
 import { NotFoundPage } from "@/pages/notfound";
 
 function Router() {
@@ -70,6 +71,7 @@ function Router() {
       return <PortalPage />;
     case "console":
       if (p[1] === "inbox") return <InboxPage />;
+      if (p[1] === "orders") return <ConsoleOrdersPage />;
       if (p[1] === "requests") return p[2] ? <ConsoleRequestDetailPage code={p[2]} /> : <ConsoleRequestsPage />;
       if (p[1] === "workflow") return <WorkflowPage />;
       return <ConsolePage />;
@@ -97,15 +99,28 @@ export default function App() {
     setMounted(true);
   }, []);
 
+  const route = useRoute();
+
   return (
     <QueryClientProvider client={queryClient}>
       {mounted ? (
         <div className="flex min-h-screen flex-col">
           <SiteHeader />
-          <main className="flex-1" id="main">
-            <Router />
+          <main className="relative flex-1" id="main">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={route.path}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Router />
+              </motion.div>
+            </AnimatePresence>
           </main>
           <SiteFooter />
+          <BackToTop />
         </div>
       ) : (
         <div className="min-h-screen" />

@@ -1,0 +1,936 @@
+     1→"use client";
+     2→
+     3→import { useState } from "react";
+     4→import { useQuery, useQueryClient } from "@tanstack/react-query";
+     5→import { motion } from "framer-motion";
+     6→import { PageHead, Section, Field, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A } from "@/components/site/ui";
+     7→import { Input } from "@/components/ui/input";
+     8→import { Textarea } from "@/components/ui/textarea";
+     9→import { Button } from "@/components/ui/button";
+    10→import { Checkbox } from "@/components/ui/checkbox";
+    11→import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+    12→import { api, post } from "@/lib/client";
+    13→import { navigate, useRoute } from "@/lib/router";
+    14→import { useToast } from "@/hooks/use-toast";
+    15→import { useApp } from "@/store/app";
+    16→import { formatDate, formatDateTime } from "@/lib/format";
+    17→import { Check, CheckCircle, XCircle, Download, CreditCard, PackageSearch, Store } from "@/components/site/icons";
+    18→
+    19→type Cart = {
+    20→  id: string;
+    21→  code: string;
+    22→  items: {
+    23→    id: string; title: string; sku: string; unitPrice: number; quantity: number; unit: string;
+    24→    lineTotal: number; isDigital: boolean; cover: string;
+    25→  }[];
+    26→  addons: { id: string; serviceId: string; title: string; price: number }[];
+    27→  buyerName: string; buyerPhone: string; buyerEmail: string;
+    28→  buyerType: "PERSONAL" | "LEGAL";
+    29→  companyName: string; nationalId: string; needsOfficialInvoice: boolean;
+    30→  shipProvince: string; shipCity: string; shipAddress: string; shipPostalCode: string;
+    31→  freightMethod: string; packagingProtocol: string; insuranceRequired: boolean;
+    32→  subtotal: number; servicesTotal: number; shippingCost: number; insuranceCost: number;
+    33→  discount: number; taxPercent: number; taxAmount: number; total: number;
+    34→};
+    35→
+    36→type FreightOption = { key: string; title: string; cost: number };
+    37→
+    38→const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+    39→
+    40→/* ───────────────────────── ثبت سفارش (۳ مرحله) ───────────────────────── */
+    41→
+    42→export function CheckoutPage() {
+    43→  const route = useRoute();
+    44→  const { toast } = useToast();
+    45→  const { setCartCount } = useApp();
+    46→  const queryClient = useQueryClient();
+    47→  const [step, setStep] = useState<1 | 2 | 3>(1);
+    48→  const [pending, setPending] = useState(false);
+    49→
+    50→  // مرحلهٔ ۱ — اطلاعات خریدار
+    51→  const [legal, setLegal] = useState({
+    52→    buyerType: "PERSONAL" as "PERSONAL" | "LEGAL",
+    53→    buyerName: "", buyerPhone: "", buyerEmail: "",
+    54→    companyName: "", nationalId: "", economicCode: "", registrationNo: "", taxpayerId: "",
+    55→    needsOfficialInvoice: false,
+    56→  });
+    57→  const [legalErrors, setLegalErrors] = useState<Record<string, string>>({});
+    58→
+    59→  // مرحلهٔ ۲ — روش ارسال
+    60→  const [freight, setFreight] = useState({
+    61→    freightMethod: "",
+    62→    province: "", city: "", address: "", postalCode: "",
+    63→    packagingProtocol: "", insuranceRequired: false,
+    64→  });
+    65→  const [freightErrors, setFreightErrors] = useState<Record<string, string>>({});
+    66→  const [prefilled, setPrefilled] = useState(false);
+    67→
+    68→  const { data, isLoading, isError, error, refetch } = useQuery({
+    69→    queryKey: ["cart"],
+    70→    queryFn: () => api<{ cart: Cart | null }>("/api/cart"),
+    71→  });
+    72→
+    73→  const freightOptions = useQuery({
+    74→    queryKey: ["freight-options"],
+    75→    queryFn: () => api<{ options: FreightOption[] }>("/api/checkout/freight"),
+    76→  });
+    77→
+    78→  const cart = data?.cart ?? null;
+    79→
+    80→  // پیش‌پر کردن فرم‌ها از سبد سرور
+    81→  if (cart && !prefilled) {
+    82→    setPrefilled(true);
+    83→    setLegal((f) => ({
+    84→      ...f,
+    85→      buyerType: cart.buyerType ?? f.buyerType,
+    86→      buyerName: cart.buyerName || f.buyerName,
+    87→      buyerPhone: cart.buyerPhone || f.buyerPhone,
+    88→      buyerEmail: cart.buyerEmail || f.buyerEmail,
+    89→      companyName: cart.companyName || f.companyName,
+    90→      nationalId: cart.nationalId || f.nationalId,
+    91→      needsOfficialInvoice: cart.needsOfficialInvoice || f.needsOfficialInvoice,
+    92→    }));
+    93→    setFreight((f) => ({
+    94→      ...f,
+    95→      freightMethod: cart.freightMethod || f.freightMethod,
+    96→      province: cart.shipProvince || f.province,
+    97→      city: cart.shipCity || f.city,
+    98→      address: cart.shipAddress || f.address,
+    99→      postalCode: cart.shipPostalCode || f.postalCode,
+   100→      packagingProtocol: cart.packagingProtocol || f.packagingProtocol,
+   101→      insuranceRequired: cart.insuranceRequired || f.insuranceRequired,
+   102→    }));
+   103→  }
+   104→
+   105→  const applyCart = (fresh: Cart | null | undefined) => {
+   106→    if (fresh === undefined) return;
+   107→    queryClient.setQueryData(["cart"], { cart: fresh });
+   108→    setCartCount((fresh?.items ?? []).reduce((s, i) => s + i.quantity, 0));
+   109→  };
+   110→
+   111→  const submitLegal = async (ev: React.FormEvent) => {
+   112→    ev.preventDefault();
+   113→    if (pending) return;
+   114→    const errs: Record<string, string> = {};
+   115→    if (!legal.buyerName.trim()) errs.buyerName = "نام خریدار الزامی است.";
+   116→    if (!legal.buyerPhone.trim() || !/^0\d{10}$/.test(legal.buyerPhone.trim())) errs.buyerPhone = "شمارهٔ تماس معتبر نیست (۱۱ رقم و با ۰).";
+   117→    if (legal.buyerType === "LEGAL") {
+   118→      if (!legal.companyName.trim()) errs.companyName = "نام شرکت برای خرید حقوقی الزامی است.";
+   119→      if (!legal.nationalId.trim()) errs.nationalId = "شناسهٔ ملی شرکت الزامی است.";
+   120→    }
+   121→    setLegalErrors(errs);
+   122→    if (Object.keys(errs).length > 0) return;
+   123→
+   124→    setPending(true);
+   125→    try {
+   126→      const res = await post<{ ok: boolean; cart: Cart }>("/api/checkout/legal", legal);
+   127→      applyCart(res.cart);
+   128→      setStep(2);
+   129→    } catch (err) {
+   130→      toast({ title: "ثبت اطلاعات خریدار ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+   131→    } finally {
+   132→      setPending(false);
+   133→    }
+   134→  };
+   135→
+   136→  const submitFreight = async (ev: React.FormEvent) => {
+   137→    ev.preventDefault();
+   138→    if (pending) return;
+   139→    const errs: Record<string, string> = {};
+   140→    if (!freight.freightMethod) errs.freightMethod = "یک روش ارسال انتخاب کنید.";
+   141→    if (freight.freightMethod && freight.freightMethod !== "pick") {
+   142→      if (!freight.province.trim()) errs.province = "استان الزامی است.";
+   143→      if (!freight.city.trim()) errs.city = "شهر الزامی است.";
+   144→      if (!freight.address.trim()) errs.address = "نشانی پستی الزامی است.";
+   145→      if (freight.postalCode.trim() && !/^\d{10}$/.test(freight.postalCode.trim())) errs.postalCode = "کد پستی باید ۱۰ رقم باشد.";
+   146→    }
+   147→    setFreightErrors(errs);
+   148→    if (Object.keys(errs).length > 0) return;
+   149→
+   150→    setPending(true);
+   151→    try {
+   152→      const res = await post<{ ok: boolean; cart: Cart }>("/api/checkout/freight", {
+   153→        freightMethod: freight.freightMethod,
+   154→        province: freight.province.trim(),
+   155→        city: freight.city.trim(),
+   156→        address: freight.address.trim(),
+   157→        postalCode: freight.postalCode.trim(),
+   158→        packagingProtocol: freight.packagingProtocol.trim(),
+   159→        insuranceRequired: freight.insuranceRequired,
+   160→      });
+   161→      applyCart(res.cart);
+   162→      setStep(3);
+   163→    } catch (err) {
+   164→      toast({ title: "ثبت روش ارسال ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+   165→    } finally {
+   166→      setPending(false);
+   167→    }
+   168→  };
+   169→
+   170→  const startPayment = async () => {
+   171→    if (pending) return;
+   172→    setPending(true);
+   173→    try {
+   174→      const res = await post<{ ok: boolean; payment: { code: string; amount: number; token: string } }>("/api/checkout/start");
+   175→      navigate(`/gateway?token=${res.payment.token}&amount=${res.payment.amount}&code=${res.payment.code}&back=/checkout`);
+   176→    } catch (err) {
+   177→      const message = err instanceof Error ? err.message : "دوباره تلاش کنید.";
+   178→      toast({ title: "شروع پرداخت ناموفق بود.", description: message });
+   179→      if (message.includes("خریدار")) setStep(1);
+   180→      else if (message.includes("ارسال")) setStep(2);
+   181→    } finally {
+   182→      setPending(false);
+   183→    }
+   184→  };
+   185→
+   186→  const steps: [string, string][] = [
+   187→    ["۱", "اطلاعات خریدار"],
+   188→    ["۲", "روش ارسال"],
+   189→    ["۳", "پرداخت"],
+   190→  ];
+   191→  const stepState = (n: number) => (n === step ? "active" : n < step ? "done" : "todo");
+   192→
+   193→  return (
+   194→    <>
+   195→      <PageHead kicker="ثبت سفارش" title="تکمیل سفارش" lead="در سه مرحله سفارش را نهایی می‌کنید: اطلاعات خریدار، روش ارسال و پرداخت." />
+   196→      <Section>
+   197→        <div className="mx-auto max-w-4xl">
+   198→          {route.query.get("state") === "notfound" && (
+   199→            <div className="mb-6">
+   200→              <ErrorBox message="نشست پرداخت یافت نشد؛ دوباره تلاش کنید." />
+   201→            </div>
+   202→          )}
+   203→
+   204→          {isLoading ? (
+   205→            <Loading />
+   206→          ) : isError ? (
+   207→            <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری سبد."} retry={() => refetch()} />
+   208→          ) : !cart || cart.items.length === 0 ? (
+   209→            <Empty
+   210→              title="سبد خرید خالی است"
+   211→              sub="پیش از ثبت سفارش، محصولات را از فروشگاه به سبد اضافه کنید."
+   212→              action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>}
+   213→            />
+   214→          ) : (
+   215→            <div className="grid gap-6 lg:grid-cols-[1fr_330px]">
+   216→              <div className="min-w-0">
+   217→                {/* ── نشانگر مراحل ── */}
+   218→                <ol className="mb-8 flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-line pb-5">
+   219→                  {steps.map(([n, label], i) => {
+   220→                    const s = stepState(i + 1);
+   221→                    return (
+   222→                      <li key={label} className="flex items-center gap-2.5">
+   223→                        <span
+   224→                          className={`num flex h-8 w-8 items-center justify-center rounded-xl border text-[12.5px] font-bold transition-colors ${
+   225→                            s === "active"
+   226→                              ? "border-brand bg-brand text-primary-foreground shadow-md"
+   227→                              : s === "done"
+   228→                                ? "border-ok/50 bg-ok-subtle text-ok"
+   229→                                : "border-line bg-surface-2 text-muted-foreground"
+   230→                          }`}
+   231→                        >
+   232→                          {s === "done" ? <Check size={15} /> : n}
+   233→                        </span>
+   234→                        <span
+   235→                          className={`text-[13.5px] ${
+   236→                            s === "active" ? "font-extrabold text-brand" : s === "done" ? "font-bold text-ok" : "text-muted-foreground"
+   237→                          }`}
+   238→                        >
+   239→                          {label}
+   240→                        </span>
+   241→                      </li>
+   242→                    );
+   243→                  })}
+   244→                </ol>
+   245→
+   246→                {/* ── مرحلهٔ ۱: اطلاعات خریدار ── */}
+   247→                {step === 1 && (
+   248→                  <form onSubmit={submitLegal} noValidate className="card-base p-5 md:p-6">
+   249→                    <h2 className="text-[16px] font-extrabold text-heading">اطلاعات خریدار</h2>
+   250→                    <div className="mt-5">
+   251→                      <p className="field-label">نوع خریدار</p>
+   252→                      <RadioGroup
+   253→                        value={legal.buyerType}
+   254→                        onValueChange={(v) => setLegal({ ...legal, buyerType: v as "PERSONAL" | "LEGAL" })}
+   255→                        className="mt-2 grid gap-3 sm:grid-cols-2"
+   256→                      >
+   257→                        {[
+   258→                          ["PERSONAL", "حقیقی", "خرید شخصی بدون صورتحساب رسمی"],
+   259→                          ["LEGAL", "حقوقی", "شرکت‌ها و نهادها با امکان صورتحساب رسمی"],
+   260→                        ].map(([v, t, d]) => (
+   261→                          <label
+   262→                            key={v}
+   263→                            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all ${
+   264→                              legal.buyerType === v ? "border-brand bg-brand-subtle shadow-sm" : "border-line hover:border-line-strong"
+   265→                            }`}
+   266→                          >
+   267→                            <RadioGroupItem value={v} className="mt-1" />
+   268→                            <span>
+   269→                              <span className="block text-[14px] font-bold text-heading">{t}</span>
+   270→                              <span className="mt-0.5 block text-[12px] text-muted-foreground">{d}</span>
+   271→                            </span>
+   272→                          </label>
+   273→                        ))}
+   274→                      </RadioGroup>
+   275→                    </div>
+   276→
+   277→                    <div className="mt-6 grid gap-5 md:grid-cols-2">
+   278→                      <Field label="نام خریدار" required error={legalErrors.buyerName}>
+   279→                        <Input
+   280→                          value={legal.buyerName}
+   281→                          onChange={(e) => setLegal({ ...legal, buyerName: e.target.value })}
+   282→                          placeholder="مثلاً: علی رضایی"
+   283→                          className="h-11 rounded-xl"
+   284→                          autoComplete="name"
+   285→                        />
+   286→                      </Field>
+   287→                      <Field label="شمارهٔ تماس" required error={legalErrors.buyerPhone}>
+   288→                        <Input
+   289→                          value={legal.buyerPhone}
+   290→                          onChange={(e) => setLegal({ ...legal, buyerPhone: e.target.value })}
+   291→                          placeholder="09xxxxxxxxx"
+   292→                          inputMode="tel"
+   293→                          dir="ltr"
+   294→                          className="h-11 rounded-xl text-start"
+   295→                          autoComplete="tel"
+   296→                        />
+   297→                      </Field>
+   298→                      <div className="md:col-span-2">
+   299→                        <Field label="ایمیل" hint="رسید و کد رهگیری به این ایمیل فرستاده می‌شود.">
+   300→                          <Input
+   301→                            type="email"
+   302→                            value={legal.buyerEmail}
+   303→                            onChange={(e) => setLegal({ ...legal, buyerEmail: e.target.value })}
+   304→                            placeholder="name@example.ir"
+   305→                            dir="ltr"
+   306→                            className="h-11 rounded-xl text-start"
+   307→                            autoComplete="email"
+   308→                          />
+   309→                        </Field>
+   310→                      </div>
+   311→                    </div>
+   312→
+   313→                    {legal.buyerType === "LEGAL" && (
+   314→                      <div className="mt-6 grid gap-5 border-t border-line pt-6 md:grid-cols-2">
+   315→                        <Field label="نام شرکت" required error={legalErrors.companyName}>
+   316→                          <Input
+   317→                            value={legal.companyName}
+   318→                            onChange={(e) => setLegal({ ...legal, companyName: e.target.value })}
+   319→                            placeholder="مثلاً: شرکت توسعهٔ صنعت پارس"
+   320→                            className="h-11 rounded-xl"
+   321→                          />
+   322→                        </Field>
+   323→                        <Field label="شناسهٔ ملی" required error={legalErrors.nationalId}>
+   324→                          <Input
+   325→                            value={legal.nationalId}
+   326→                            onChange={(e) => setLegal({ ...legal, nationalId: e.target.value })}
+   327→                            placeholder="۱۱ رقم"
+   328→                            inputMode="numeric"
+   329→                            dir="ltr"
+   330→                            className="h-11 rounded-xl text-start"
+   331→                          />
+   332→                        </Field>
+   333→                        <Field label="کد اقتصادی">
+   334→                          <Input
+   335→                            value={legal.economicCode}
+   336→                            onChange={(e) => setLegal({ ...legal, economicCode: e.target.value })}
+   337→                            dir="ltr"
+   338→                            className="h-11 rounded-xl text-start"
+   339→                          />
+   340→                        </Field>
+   341→                        <Field label="شمارهٔ ثبت">
+   342→                          <Input
+   343→                            value={legal.registrationNo}
+   344→                            onChange={(e) => setLegal({ ...legal, registrationNo: e.target.value })}
+   345→                            dir="ltr"
+   346→                            className="h-11 rounded-xl text-start"
+   347→                          />
+   348→                        </Field>
+   349→                        <div className="md:col-span-2">
+   350→                          <Field label="شناسهٔ مالیاتی">
+   351→                            <Input
+   352→                              value={legal.taxpayerId}
+   353→                              onChange={(e) => setLegal({ ...legal, taxpayerId: e.target.value })}
+   354→                              dir="ltr"
+   355→                              className="h-11 rounded-xl text-start"
+   356→                            />
+   357→                          </Field>
+   358→                        </div>
+   359→                      </div>
+   360→                    )}
+   361→
+   362→                    <label className="mt-6 flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface-2/50 px-4 py-3.5 transition-colors hover:border-line-strong">
+   363→                      <Checkbox
+   364→                        checked={legal.needsOfficialInvoice}
+   365→                        onCheckedChange={(v) => setLegal({ ...legal, needsOfficialInvoice: v === true })}
+   366→                      />
+   367→                      <span className="text-[13px] text-foreground">نیازمند صورتحساب رسمی</span>
+   368→                    </label>
+   369→
+   370→                    <Button type="submit" disabled={pending} className="btn-primary mt-6 h-12 px-6 text-[14px]">
+   371→                      {pending ? "در حال ثبت…" : "مرحلهٔ بعد: روش ارسال"}
+   372→                    </Button>
+   373→                  </form>
+   374→                )}
+   375→
+   376→                {/* ── مرحلهٔ ۲: روش ارسال ── */}
+   377→                {step === 2 && (
+   378→                  <form onSubmit={submitFreight} noValidate className="card-base p-5 md:p-6">
+   379→                    <h2 className="text-[16px] font-extrabold text-heading">روش ارسال</h2>
+   380→                    {freightOptions.isLoading ? (
+   381→                      <p className="mt-4 text-[13px] text-muted-foreground">در حال دریافت روش‌های ارسال…</p>
+   382→                    ) : freightOptions.isError ? (
+   383→                      <div className="mt-4">
+   384→                        <ErrorBox message="روش‌های ارسال بارگذاری نشد." retry={() => freightOptions.refetch()} />
+   385→                      </div>
+   386→                    ) : (
+   387→                      <RadioGroup
+   388→                        value={freight.freightMethod}
+   389→                        onValueChange={(v) => setFreight({ ...freight, freightMethod: v })}
+   390→                        className="mt-5 grid gap-3 sm:grid-cols-2"
+   391→                      >
+   392→                        {(freightOptions.data?.options ?? []).map((opt) => (
+   393→                          <label
+   394→                            key={opt.key}
+   395→                            className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-4 transition-all ${
+   396→                              freight.freightMethod === opt.key ? "border-brand bg-brand-subtle shadow-sm" : "border-line hover:border-line-strong"
+   397→                            }`}
+   398→                          >
+   399→                            <span className="flex items-center gap-3">
+   400→                              <RadioGroupItem value={opt.key} />
+   401→                              <span className="text-[13.5px] font-bold text-heading">{opt.title}</span>
+   402→                            </span>
+   403→                            <span className="text-[13px]">
+   404→                              {opt.cost > 0 ? <Money value={opt.cost} className="font-bold text-heading" /> : <span className="font-bold text-ok">رایگان</span>}
+   405→                            </span>
+   406→                          </label>
+   407→                        ))}
+   408→                      </RadioGroup>
+   409→                    )}
+   410→                    {freightErrors.freightMethod && <p className="field-error mt-2">{freightErrors.freightMethod}</p>}
+   411→
+   412→                    {freight.freightMethod && freight.freightMethod !== "pick" && (
+   413→                      <div className="mt-6 grid gap-5 border-t border-line pt-6 md:grid-cols-2">
+   414→                        <Field label="استان" required error={freightErrors.province}>
+   415→                          <Input
+   416→                            value={freight.province}
+   417→                            onChange={(e) => setFreight({ ...freight, province: e.target.value })}
+   418→                            placeholder="مثلاً: سیستان و بلوچستان"
+   419→                            className="h-11 rounded-xl"
+   420→                          />
+   421→                        </Field>
+   422→                        <Field label="شهر" required error={freightErrors.city}>
+   423→                          <Input
+   424→                            value={freight.city}
+   425→                            onChange={(e) => setFreight({ ...freight, city: e.target.value })}
+   426→                            placeholder="مثلاً: زاهدان"
+   427→                            className="h-11 rounded-xl"
+   428→                          />
+   429→                        </Field>
+   430→                        <div className="md:col-span-2">
+   431→                          <Field label="نشانی پستی" required error={freightErrors.address}>
+   432→                            <Textarea
+   433→                              value={freight.address}
+   434→                              onChange={(e) => setFreight({ ...freight, address: e.target.value })}
+   435→                              placeholder="خیابان، کوچه، پلاک، واحد"
+   436→                              rows={2}
+   437→                              className="min-h-20 rounded-xl"
+   438→                            />
+   439→                          </Field>
+   440→                        </div>
+   441→                        <Field label="کد پستی" error={freightErrors.postalCode} hint="۱۰ رقم">
+   442→                          <Input
+   443→                            value={freight.postalCode}
+   444→                            onChange={(e) => setFreight({ ...freight, postalCode: e.target.value })}
+   445→                            placeholder="9813733666"
+   446→                            inputMode="numeric"
+   447→                            dir="ltr"
+   448→                            className="h-11 rounded-xl text-start"
+   449→                          />
+   450→                        </Field>
+   451→                        <Field label="پروتکل بسته‌بندی">
+   452→                          <Input
+   453→                            value={freight.packagingProtocol}
+   454→                            onChange={(e) => setFreight({ ...freight, packagingProtocol: e.target.value })}
+   455→                            placeholder="مثلاً: بسته‌بندی ضدضربهٔ دو لایه"
+   456→                            className="h-11 rounded-xl"
+   457→                          />
+   458→                        </Field>
+   459→                        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface-2/50 px-4 py-3.5 transition-colors hover:border-line-strong md:col-span-2">
+   460→                          <Checkbox
+   461→                            checked={freight.insuranceRequired}
+   462→                            onCheckedChange={(v) => setFreight({ ...freight, insuranceRequired: v === true })}
+   463→                          />
+   464→                          <span className="text-[13px] text-foreground">بیمهٔ حمل (۱٪ ارزش کالا)</span>
+   465→                        </label>
+   466→                      </div>
+   467→                    )}
+   468→
+   469→                    {freight.freightMethod === "pick" && (
+   470→                      <p className="mt-5 rounded-xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-3 text-[12.5px] leading-6 text-muted-foreground">
+   471→                        تحویل حضوری در کارگاه: پارک علم و فناوری سیستان و بلوچستان، زاهدان. پس از آماده‌سازی، با شما هماهنگ می‌کنیم.
+   472→                      </p>
+   473→                    )}
+   474→
+   475→                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+   476→                      <Button type="submit" disabled={pending} className="btn-primary h-12 px-6 text-[14px]">
+   477→                        {pending ? "در حال ثبت…" : "مرحلهٔ بعد: پرداخت"}
+   478→                      </Button>
+   479→                      <Button type="button" variant="outline" onClick={() => setStep(1)} className="h-12 px-6 text-[14px]">
+   480→                        بازگشت
+   481→                      </Button>
+   482→                    </div>
+   483→                  </form>
+   484→                )}
+   485→
+   486→                {/* ── مرحلهٔ ۳: بازبینی ── */}
+   487→                {step === 3 && (
+   488→                  <div className="space-y-6">
+   489→                    <div className="card-base p-5 md:p-6">
+   490→                      <div className="flex flex-wrap items-center justify-between gap-3">
+   491→                        <h2 className="text-[16px] font-extrabold text-heading">بازبینی سفارش</h2>
+   492→                        <CodeChip code={cart.code} />
+   493→                      </div>
+   494→
+   495→                      <ul className="mt-5 divide-y divide-line">
+   496→                        {cart.items.map((it) => (
+   497→                          <li key={it.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-[13px]">
+   498→                            <span className="min-w-0 flex-1">
+   499→                              <span className="font-bold text-heading">{it.title}</span>
+   500→                              <span className="num ms-2 text-muted-foreground">× {fa(it.quantity)}</span>
+   501→                            </span>
+   502→                            <Money value={it.lineTotal} className="font-bold" />
+   503→                          </li>
+   504→                        ))}
+   505→                        {cart.addons.map((a) => (
+   506→                          <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-[13px]">
+   507→                            <span className="min-w-0 flex-1">
+   508→                              <span className="text-foreground">{a.title}</span>
+   509→                              <span className="ms-2 text-[11.5px] text-muted-foreground">خدمت تکمیلی</span>
+   510→                            </span>
+   511→                            <Money value={a.price} className="font-bold" />
+   512→                          </li>
+   513→                        ))}
+   514→                      </ul>
+   515→                    </div>
+   516→
+   517→                    <div className="card-base p-5">
+   518→                      <h3 className="text-[14px] font-extrabold text-heading">اطلاعات ثبت‌شده</h3>
+   519→                      <div className="mt-3">
+   520→                        <SpecTable
+   521→                          rows={[
+   522→                            ["خریدار", legal.buyerName || cart.buyerName],
+   523→                            ["نوع خریدار", cart.buyerType === "LEGAL" ? "حقوقی" : "حقیقی"],
+   524→                            ["روش ارسال", freightOptions.data?.options.find((o) => o.key === cart.freightMethod)?.title ?? cart.freightMethod],
+   525→                            ["نشانی", cart.freightMethod === "pick" ? "تحویل حضوری در کارگاه" : [cart.shipProvince, cart.shipCity, cart.shipAddress].filter(Boolean).join("، ") || undefined],
+   526→                          ]}
+   527→                        />
+   528→                      </div>
+   529→                    </div>
+   530→                  </div>
+   531→                )}
+   532→              </div>
+   533→
+   534→              {/* ── جمع‌بندی سفارش ── */}
+   535→              <aside className="lg:sticky lg:top-32 lg:self-start">
+   536→                <div className="card-base p-5 shadow-md">
+   537→                  <div className="flex items-center justify-between gap-3">
+   538→                    <h2 className="text-[15px] font-extrabold text-heading">جمع سفارش</h2>
+   539→                    <CodeChip code={cart.code} />
+   540→                  </div>
+   541→                  <dl className="mt-4 space-y-2.5 text-[13px]">
+   542→                    <div className="flex justify-between gap-3">
+   543→                      <dt className="text-muted-foreground">جمع اقلام</dt>
+   544→                      <dd><Money value={cart.subtotal} /></dd>
+   545→                    </div>
+   546→                    {cart.servicesTotal > 0 && (
+   547→                      <div className="flex justify-between gap-3">
+   548→                        <dt className="text-muted-foreground">خدمات تکمیلی</dt>
+   549→                        <dd><Money value={cart.servicesTotal} /></dd>
+   550→                      </div>
+   551→                    )}
+   552→                    <div className="flex justify-between gap-3">
+   553→                      <dt className="text-muted-foreground">هزینهٔ ارسال</dt>
+   554→                      <dd className="text-muted-foreground">
+   555→                        {cart.shippingCost > 0 ? <Money value={cart.shippingCost} /> : cart.freightMethod ? "رایگان" : "در مرحلهٔ بعد"}
+   556→                      </dd>
+   557→                    </div>
+   558→                    {cart.insuranceCost > 0 && (
+   559→                      <div className="flex justify-between gap-3">
+   560→                        <dt className="text-muted-foreground">بیمهٔ حمل</dt>
+   561→                        <dd><Money value={cart.insuranceCost} /></dd>
+   562→                      </div>
+   563→                    )}
+   564→                    {cart.discount > 0 && (
+   565→                      <div className="flex justify-between gap-3">
+   566→                        <dt className="text-muted-foreground">تخفیف</dt>
+   567→                        <dd className="text-ok">− <Money value={cart.discount} /></dd>
+   568→                      </div>
+   569→                    )}
+   570→                    {cart.taxPercent > 0 && (
+   571→                      <div className="flex justify-between gap-3">
+   572→                        <dt className="text-muted-foreground">مالیات ({fa(cart.taxPercent)}٪)</dt>
+   573→                        <dd><Money value={cart.taxAmount} /></dd>
+   574→                      </div>
+   575→                    )}
+   576→                    <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-brand-subtle px-3.5 py-3">
+   577→                      <dt className="text-[13.5px] font-extrabold text-heading">جمع کل</dt>
+   578→                      <dd><Money value={cart.total} className="text-[17px] font-black text-brand" /></dd>
+   579→                    </div>
+   580→                  </dl>
+   581→
+   582→                  {step === 3 ? (
+   583→                    <>
+   584→                      <div className="mt-5 space-y-3">
+   585→                        <Button onClick={startPayment} disabled={pending} className="btn-primary h-12 w-full text-[14.5px]">
+   586→                          <CreditCard size={17} />
+   587→                          {pending ? "در حال انتقال به درگاه…" : "پرداخت و ثبت سفارش"}
+   588→                        </Button>
+   589→                        <Button type="button" variant="outline" onClick={() => setStep(2)} className="w-full">
+   590→                          بازگشت
+   591→                        </Button>
+   592→                      </div>
+   593→                      <p className="mt-4 text-[11.5px] leading-6 text-muted-foreground">
+   594→                        پرداخت از طریق درگاه نمونه (شبیه‌ساز) انجام می‌شود؛ هیچ مبلغ واقعی کسر نمی‌شود.
+   595→                      </p>
+   596→                    </>
+   597→                  ) : (
+   598→                    <p className="mt-4 text-[11.5px] leading-6 text-muted-foreground">
+   599→                      مبلغ نهایی پس از ثبت اطلاعات خریدار و انتخاب روش ارسال محاسبه می‌شود.
+   600→                    </p>
+   601→                  )}
+   602→                </div>
+   603→              </aside>
+   604→            </div>
+   605→          )}
+   606→        </div>
+   607→      </Section>
+   608→    </>
+   609→  );
+   610→}
+   611→
+   612→/* ───────────────────────── درگاه پرداخت نمونه ───────────────────────── */
+   613→
+   614→export function GatewayPage() {
+   615→  const route = useRoute();
+   616→  const token = route.query.get("token") ?? "";
+   617→  const amount = Number(route.query.get("amount") ?? 0) || 0;
+   618→  const code = route.query.get("code") ?? "";
+   619→  const back = route.query.get("back") || "/shop";
+   620→
+   621→  return (
+   622→    <div className="container-site py-12 md:py-20">
+   623→      <div className="mx-auto w-full max-w-md" dir="rtl">
+   624→        <div className="overflow-hidden rounded-2xl border border-[#d8d5cc] bg-[#f5f4f0] text-[#1a1a1a] shadow-xl">
+   625→          {/* نوار سربرگ درگاه */}
+   626→          <div className="relative border-b border-[#d8d5cc] bg-[#ecebe5] px-5 py-4">
+   627→            <p className="text-[13.5px] font-bold text-[#1a1a1a]">درگاه پرداخت نمونه — شبیه‌ساز بانکی</p>
+   628→            <p className="mt-0.5 text-[11px] text-[#6b6b66]">شبیه‌ساز آزمایشی فبلب روند · SSL</p>
+   629→            <span className="absolute end-4 top-4 rounded-full bg-[#1a1a1a] px-2.5 py-1 text-[10.5px] font-bold text-[#f5f4f0]">
+   630→              شبیه‌ساز
+   631→            </span>
+   632→          </div>
+   633→
+   634→          <div className="space-y-5 p-5 md:p-7">
+   635→            <div className="flex items-start justify-between gap-4 border-b border-[#d8d5cc] pb-4">
+   636→              <div>
+   637→                <p className="text-[12px] text-[#6b6b66]">پذیرنده</p>
+   638→                <p className="mt-1 text-[13.5px] font-bold">فبلب روند — کارگاه ساخت دیجیتال</p>
+   639→              </div>
+   640→              <div className="text-end">
+   641→                <p className="text-[12px] text-[#6b6b66]">کد پیگیری</p>
+   642→                <p className="mt-1 font-mono text-[12.5px]" dir="ltr">{code}</p>
+   643→              </div>
+   644→            </div>
+   645→
+   646→            <div className="rounded-xl bg-[#ecebe5] px-4 py-4 text-center">
+   647→              <p className="text-[12px] text-[#6b6b66]">مبلغ قابل پرداخت</p>
+   648→              <p className="num mt-1.5 text-[30px] font-black leading-none">
+   649→                {new Intl.NumberFormat("fa-IR").format(amount)}
+   650→                <span className="ms-2 text-[14px] font-medium">تومان</span>
+   651→              </p>
+   652→            </div>
+   653→
+   654→            <div className="rounded-xl border border-[#d8d5cc] bg-[#ecebe5]/60 px-4 py-3 text-[12px] leading-6 text-[#4a4a45]">
+   655→              این یک درگاه آزمایشی است؛ هیچ مبلغ واقعی کسر نمی‌شود.
+   656→              با انتخاب «پرداخت» تراکنش با وضعیت موفق و با «انصراف» با وضعیت ناموفق ثبت می‌شود.
+   657→            </div>
+   658→
+   659→            <div className="grid gap-3">
+   660→              <a
+   661→                href={`/api/checkout/callback?token=${encodeURIComponent(token)}&status=ok`}
+   662→                className="flex h-12 items-center justify-center rounded-xl bg-[#1d7a4f] px-5 text-[14.5px] font-bold text-white shadow-md transition-all hover:brightness-110 active:scale-[0.98]"
+   663→              >
+   664→                پرداخت
+   665→              </a>
+   666→              <a
+   667→                href={`/api/checkout/callback?token=${encodeURIComponent(token)}&status=fail`}
+   668→                className="flex h-12 items-center justify-center rounded-xl bg-[#b3473d] px-5 text-[14.5px] font-bold text-white shadow-md transition-all hover:brightness-110 active:scale-[0.98]"
+   669→              >
+   670→                انصراف از پرداخت
+   671→              </a>
+   672→            </div>
+   673→          </div>
+   674→        </div>
+   675→
+   676→        <p className="mt-5 text-center text-[12.5px]">
+   677→          <A to={back} className="font-bold text-brand transition-colors hover:text-brand-strong">بازگشت به فروشگاه</A>
+   678→        </p>
+   679→      </div>
+   680→    </div>
+   681→  );
+   682→}
+   683→
+   684→/* ───────────────────────── رسید پرداخت ───────────────────────── */
+   685→
+   686→type ReceiptOrder = {
+   687→  code: string;
+   688→  status: string;
+   689→  buyerName: string; buyerPhone: string; buyerEmail: string;
+   690→  buyerType: string; companyName: string;
+   691→  shipProvince: string; shipCity: string; shipAddress: string; shipPostalCode: string; freightMethod: string;
+   692→  items: { id: string; titleSnapshot: string; skuSnapshot: string; quantity: number; unitPrice: number; lineTotal: number; unit: string }[];
+   693→  addons: { id: string; priceSnapshot: number; service: { title: string } | null }[];
+   694→  payments: {
+   695→    code: string; amount: number; status: string; method: string;
+   696→    referenceId: string; cardMask: string; verificationCode: string;
+   697→    paidAt: string | null; failedAt: string | null; failReason: string; description: string;
+   698→    createdAt: string;
+   699→  }[];
+   700→  subtotal: number; servicesTotal: number; shippingCost: number; insuranceCost: number;
+   701→  taxPercent: number; taxAmount: number; total: number;
+   702→  createdAt: string;
+   703→};
+   704→
+   705→export function ReceiptPage({ code }: { code: string }) {
+   706→  const route = useRoute();
+   707→  const t = route.query.get("t") ?? "";
+   708→  const state = route.query.get("state");
+   709→
+   710→  const { data, isLoading, isError, error, refetch } = useQuery({
+   711→    queryKey: ["receipt", code, t],
+   712→    queryFn: () => api<{ order: ReceiptOrder }>(`/api/checkout/receipt/${encodeURIComponent(code)}?t=${encodeURIComponent(t)}`),
+   713→  });
+   714→
+   715→  if (isLoading) return <Loading />;
+   716→  if (isError || !data) {
+   717→    return (
+   718→      <Section>
+   719→        <div className="mx-auto max-w-2xl">
+   720→          <ErrorBox message={error instanceof Error ? error.message : "دریافت رسید ناموفق بود."} retry={() => refetch()} />
+   721→          <div className="mt-6 text-center">
+   722→            <LinkButton to="/shop" variant="outline">بازگشت به فروشگاه</LinkButton>
+   723→          </div>
+   724→        </div>
+   725→      </Section>
+   726→    );
+   727→  }
+   728→
+   729→  const order = data.order;
+   730→  const payment =
+   731→    order.payments.find((p) => (state === "fail" ? p.status === "FAILED" : p.status === "PAID")) ??
+   732→    order.payments[0] ??
+   733→    null;
+   734→  const failed = state === "fail" || payment?.status === "FAILED";
+   735→
+   736→  if (failed) {
+   737→    return (
+   738→      <Section>
+   739→        <div className="mx-auto max-w-2xl space-y-6">
+   740→          <div className="card-base p-6 text-center md:p-8">
+   741→            <motion.span
+   742→              initial={{ scale: 0.4, opacity: 0 }}
+   743→              animate={{ scale: 1, opacity: 1 }}
+   744→              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+   745→              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-err/30 bg-err-subtle text-err"
+   746→            >
+   747→              <XCircle size={30} />
+   748→            </motion.span>
+   749→            <p className="mt-4 text-[18px] font-extrabold text-heading">پرداخت انجام نشد</p>
+   750→            <div className="mt-4">
+   751→              <ErrorBox message={`پرداخت ناموفق بود: ${payment?.failReason || "لغو یا خطای درگاه"}`} />
+   752→            </div>
+   753→            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+   754→              <LinkButton to="/shop">سفارش دوباره از فروشگاه</LinkButton>
+   755→              <LinkButton to="/portal" variant="outline">پرتال مشتری</LinkButton>
+   756→            </div>
+   757→            <p className="mt-5 text-[12.5px] leading-6 text-muted-foreground">
+   758→              سبد شما خالی شده است؛ از فروشگاه دوباره سفارش دهید. اگر مبلغی از حساب شما کسر شده، حداکثر تا ۷۲ ساعت بازگشت داده می‌شود.
+   759→            </p>
+   760→            <p className="mt-3 text-[12px] text-muted-foreground">
+   761→              کد سفارش: <CodeChip code={order.code} />
+   762→            </p>
+   763→          </div>
+   764→        </div>
+   765→      </Section>
+   766→    );
+   767→  }
+   768→
+   769→  const freightTitles: Record<string, string> = {
+   770→    post: "پست پیشتاز",
+   771→    tipax: "تیپاکس",
+   772→    pick: "تحویل حضوری در کارگاه",
+   773→    zahedan: "پیک موتوری زاهدان",
+   774→  };
+   775→
+   776→  return (
+   777→    <>
+   778→      <PageHead kicker={`سفارش ${order.code}`} title="رسید پرداخت" lead={`پرداخت سفارش در تاریخ ${formatDateTime(payment?.paidAt ?? order.createdAt)} تأیید شد.`} />
+   779→      <Section>
+   780→        <div className="mx-auto max-w-3xl space-y-6">
+   781→          {/* ── هیرو موفقیت + بلوک تراکنش ── */}
+   782→          <div className="card-base overflow-hidden">
+   783→            <div className="relative flex flex-col items-center border-b border-line bg-ok-subtle/50 px-6 py-8 text-center">
+   784→              <motion.span
+   785→                initial={{ scale: 0.4, opacity: 0 }}
+   786→                animate={{ scale: 1, opacity: 1 }}
+   787→                transition={{ type: "spring", stiffness: 260, damping: 18 }}
+   788→                className="flex h-16 w-16 items-center justify-center rounded-full border border-ok/30 bg-ok-subtle text-ok shadow-lg"
+   789→              >
+   790→                <CheckCircle size={32} />
+   791→              </motion.span>
+   792→              <h2 className="mt-4 text-[19px] font-black text-heading">پرداخت موفق</h2>
+   793→              <p className="num mt-1 text-[12.5px] text-muted-foreground">{formatDateTime(payment?.paidAt ?? order.createdAt)}</p>
+   794→              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+   795→                <CodeChip code={order.code} className="!px-3 !py-1.5 !text-[14px] font-bold" />
+   796→                <StatusChip value={order.status} kind="order" />
+   797→              </div>
+   798→            </div>
+   799→
+   800→            {payment && (
+   801→              <div className="grid gap-x-8 gap-y-4 p-5 text-[13px] sm:grid-cols-2 md:p-6">
+   802→                <div className="flex items-center justify-between gap-3 sm:block">
+   803→                  <span className="text-muted-foreground sm:block">مبلغ پرداخت‌شده</span>
+   804→                  <Money value={payment.amount} className="text-[16px] font-extrabold text-heading" />
+   805→                </div>
+   806→                <div className="flex items-center justify-between gap-3 sm:block">
+   807→                  <span className="text-muted-foreground sm:block">کد پیگیری بانکی</span>
+   808→                  <span className="lnum">{payment.referenceId || "—"}</span>
+   809→                </div>
+   810→                <div className="flex items-center justify-between gap-3 sm:block">
+   811→                  <span className="text-muted-foreground sm:block">شمارهٔ کارت</span>
+   812→                  <span className="lnum">{payment.cardMask || "—"}</span>
+   813→                </div>
+   814→                <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-subtle px-3.5 py-2.5 sm:block sm:rounded-none sm:bg-transparent sm:p-0">
+   815→                  <span className="text-muted-foreground sm:block">کد تأیید</span>
+   816→                  <span className="lnum text-[15px] font-black text-brand">{payment.verificationCode || "—"}</span>
+   817→                </div>
+   818→              </div>
+   819→            )}
+   820→          </div>
+   821→
+   822→          {/* ── اقلام ── */}
+   823→          <div className="card-base p-5 md:p-6">
+   824→            <h2 className="text-[15.5px] font-extrabold text-heading">اقلام سفارش</h2>
+   825→            <div className="mt-4 overflow-x-auto">
+   826→              <table className="data-table min-w-[520px]">
+   827→                <thead>
+   828→                  <tr>
+   829→                    <th className="text-start">محصول</th>
+   830→                    <th>تعداد</th>
+   831→                    <th>قیمت واحد</th>
+   832→                    <th>مبلغ کل</th>
+   833→                  </tr>
+   834→                </thead>
+   835→                <tbody>
+   836→                  {order.items.map((it) => (
+   837→                    <tr key={it.id}>
+   838→                      <td className="font-bold text-heading">{it.titleSnapshot}</td>
+   839→                      <td className="num">{fa(it.quantity)}</td>
+   840→                      <td><Money value={it.unitPrice} /></td>
+   841→                      <td><Money value={it.lineTotal} className="font-bold" /></td>
+   842→                    </tr>
+   843→                  ))}
+   844→                  {order.addons.map((a) => (
+   845→                    <tr key={a.id}>
+   846→                      <td>
+   847→                        <span className="text-heading">{a.service?.title ?? "خدمت تکمیلی"}</span>
+   848→                        <span className="ms-2 text-[11.5px] text-muted-foreground">خدمت تکمیلی</span>
+   849→                      </td>
+   850→                      <td className="num">۱</td>
+   851→                      <td><Money value={a.priceSnapshot} /></td>
+   852→                      <td><Money value={a.priceSnapshot} className="font-bold" /></td>
+   853→                    </tr>
+   854→                  ))}
+   855→                </tbody>
+   856→              </table>
+   857→            </div>
+   858→
+   859→            <dl className="mt-5 space-y-2.5 border-t border-line pt-5 text-[13px]">
+   860→              <div className="flex justify-between gap-3">
+   861→                <dt className="text-muted-foreground">جمع اقلام</dt>
+   862→                <dd><Money value={order.subtotal} /></dd>
+   863→              </div>
+   864→              {order.servicesTotal > 0 && (
+   865→                <div className="flex justify-between gap-3">
+   866→                  <dt className="text-muted-foreground">خدمات تکمیلی</dt>
+   867→                  <dd><Money value={order.servicesTotal} /></dd>
+   868→                </div>
+   869→              )}
+   870→              <div className="flex justify-between gap-3">
+   871→                <dt className="text-muted-foreground">هزینهٔ ارسال</dt>
+   872→                <dd>{order.shippingCost > 0 ? <Money value={order.shippingCost} /> : "رایگان"}</dd>
+   873→              </div>
+   874→              {order.insuranceCost > 0 && (
+   875→                <div className="flex justify-between gap-3">
+   876→                  <dt className="text-muted-foreground">بیمهٔ حمل</dt>
+   877→                  <dd><Money value={order.insuranceCost} /></dd>
+   878→                </div>
+   879→              )}
+   880→              {order.taxPercent > 0 && (
+   881→                <div className="flex justify-between gap-3">
+   882→                  <dt className="text-muted-foreground">مالیات ({fa(order.taxPercent)}٪)</dt>
+   883→                  <dd><Money value={order.taxAmount} /></dd>
+   884→                </div>
+   885→              )}
+   886→              <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-subtle px-3.5 py-3">
+   887→                <dt className="text-[13.5px] font-extrabold text-heading">جمع کل</dt>
+   888→                <dd><Money value={order.total} className="text-[17px] font-black text-brand" /></dd>
+   889→              </div>
+   890→            </dl>
+   891→          </div>
+   892→
+   893→          {/* ── اطلاعات خریدار و ارسال ── */}
+   894→          <div className="card-base p-5 md:p-6">
+   895→            <h2 className="text-[15.5px] font-extrabold text-heading">اطلاعات خریدار و ارسال</h2>
+   896→            <div className="mt-4">
+   897→              <SpecTable
+   898→                rows={[
+   899→                  ["خریدار", order.buyerName],
+   900→                  ["نوع خریدار", order.buyerType === "LEGAL" ? "حقوقی" : "حقیقی"],
+   901→                  ["شرکت", order.companyName || undefined],
+   902→                  ["تلفن", order.buyerPhone || undefined],
+   903→                  ["ایمیل", order.buyerEmail || undefined],
+   904→                  ["روش ارسال", freightTitles[order.freightMethod] ?? order.freightMethod ?? undefined],
+   905→                  [
+   906→                    "نشانی",
+   907→                    order.freightMethod === "pick"
+   908→                      ? "تحویل حضوری در کارگاه"
+   909→                      : [order.shipProvince, order.shipCity, order.shipAddress, order.shipPostalCode].filter(Boolean).join("، ") || undefined,
+   910→                  ],
+   911→                  ["تاریخ سفارش", formatDate(order.createdAt)],
+   912→                ]}
+   913→              />
+   914→            </div>
+   915→          </div>
+   916→
+   917→          <div className="no-print flex flex-col justify-center gap-3 sm:flex-row">
+   918→            <Button variant="outline" onClick={() => window.print()} className="h-11 px-6 text-[14px]">
+   919→              <Download size={16} />
+   920→              چاپ رسید
+   921→            </Button>
+   922→            <LinkButton to={`/track/${order.code}`} variant="soft">
+   923→              <PackageSearch size={16} />
+   924→              پیگیری سفارش
+   925→            </LinkButton>
+   926→            <LinkButton to="/shop">
+   927→              <Store size={16} />
+   928→              خرید بعدی
+   929→            </LinkButton>
+   930→          </div>
+   931→        </div>
+   932→      </Section>
+   933→    </>
+   934→  );
+   935→}
+   936→

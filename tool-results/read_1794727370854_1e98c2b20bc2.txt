@@ -1,0 +1,625 @@
+     1→"use client";
+     2→
+     3→import { useState } from "react";
+     4→import { useQuery, useQueryClient } from "@tanstack/react-query";
+     5→import { motion } from "framer-motion";
+     6→import { PageHead, Section, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A, Field, Counter } from "@/components/site/ui";
+     7→import { Button } from "@/components/ui/button";
+     8→import { Textarea } from "@/components/ui/textarea";
+     9→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+    10→import { api, post } from "@/lib/client";
+    11→import { useToast } from "@/hooks/use-toast";
+    12→import { useApp } from "@/store/app";
+    13→import { formatDate, formatDateTime, formatToman, timeAgo, fileSize } from "@/lib/format";
+    14→import { ROLE_TITLES } from "@/lib/permissions";
+    15→import { Cog, Box, CreditCard, Download, Send, UserRound, Truck, PackageSearch } from "@/components/site/icons";
+    16→
+    17→const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+    18→
+    19→/* ── گارد ورود ── */
+    20→function LoginRequired() {
+    21→  return (
+    22→    <Section>
+    23→      <div className="mx-auto max-w-md text-center">
+    24→        <p className="text-[15px] font-bold text-heading">ابتدا وارد شوید.</p>
+    25→        <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
+    26→          پرتال مشتری برای پیگیری پروژه‌ها، سفارش‌ها و پرداخت‌های شماست.
+    27→        </p>
+    28→        <LinkButton to="/auth" className="mt-5">ورود / ثبت‌نام</LinkButton>
+    29→      </div>
+    30→    </Section>
+    31→  );
+    32→}
+    33→
+    34→/* ───────────────────────── پرتال مشتری ───────────────────────── */
+    35→
+    36→type PortalData = {
+    37→  customer: { code: string; displayName: string; kind: string; companyName: string | null } | null;
+    38→  projects: {
+    39→    code: string; title: string; status: string; priority: string; deadline: string | null;
+    40→    progressPercent: number; material: string; manager: { fullName: string } | null; createdAt: string;
+    41→  }[];
+    42→  orders: {
+    43→    code: string; status: string; total: number; createdAt: string; trackingNo: string;
+    44→    items: { titleSnapshot: string; quantity: number }[];
+    45→  }[];
+    46→  payments: { code: string; amount: number; status: string; milestone: string; description: string; createdAt: string; paidAt: string | null }[];
+    47→};
+    48→
+    49→function ProgressBar({ percent }: { percent: number }) {
+    50→  const width = `${Math.max(0, Math.min(100, percent))}%`;
+    51→  return (
+    52→    <div>
+    53→      <div className="mb-1.5 flex items-center justify-between text-[12px] text-muted-foreground">
+    54→        <span>درصد پیشرفت</span>
+    55→        <span className="num font-bold text-foreground">{fa(percent)}٪</span>
+    56→      </div>
+    57→      <div className="h-2.5 overflow-hidden rounded-full border border-line bg-surface-2">
+    58→        <motion.div
+    59→          className="h-full rounded-full"
+    60→          style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+    61→          initial={{ width: 0 }}
+    62→          whileInView={{ width }}
+    63→          viewport={{ once: true }}
+    64→          transition={{ duration: 1.1, ease: "easeOut" }}
+    65→        />
+    66→      </div>
+    67→    </div>
+    68→  );
+    69→}
+    70→
+    71→export function PortalPage() {
+    72→  const { user, loaded } = useApp();
+    73→
+    74→  const { data, isLoading, isError, error, refetch } = useQuery({
+    75→    queryKey: ["portal"],
+    76→    queryFn: () => api<PortalData>("/api/portal"),
+    77→    enabled: Boolean(user),
+    78→  });
+    79→
+    80→  if (!loaded) return <Loading />;
+    81→  if (!user) return <LoginRequired />;
+    82→  if (isLoading) return <Loading />;
+    83→  if (isError || !data) {
+    84→    return (
+    85→      <Section>
+    86→        <div className="mx-auto max-w-2xl">
+    87→          <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری پرتال."} retry={() => refetch()} />
+    88→        </div>
+    89→      </Section>
+    90→    );
+    91→  }
+    92→
+    93→  const { customer, projects, orders, payments } = data;
+    94→  const activeProjects = projects.filter((p) => p.status !== "DELIVERED" && p.status !== "CANCELED").length;
+    95→
+    96→  const stats: { label: string; value: number; unit: string; icon: typeof Cog }[] = [
+    97→    { label: "پروژه‌های فعال", value: activeProjects, unit: "پروژه", icon: Cog },
+    98→    { label: "سفارش‌های فروشگاه", value: orders.length, unit: "سفارش", icon: Box },
+    99→    { label: "پرداخت‌ها", value: payments.length, unit: "پرداخت", icon: CreditCard },
+   100→  ];
+   101→
+   102→  return (
+   103→    <>
+   104→      <PageHead kicker="پرتال مشتری" title={`سلام، ${user.fullName}`} lead="پروژه‌های ساخت، سفارش‌های فروشگاه و پرداخت‌های شما در یک نما." />
+   105→
+   106→      {customer && (
+   107→        <div className="border-b border-line bg-surface-2/30">
+   108→          <div className="container-site flex flex-wrap items-center gap-x-6 gap-y-2 py-4 text-[13px]">
+   109→            <span className="font-bold text-heading">{customer.displayName}</span>
+   110→            <CodeChip code={customer.code} />
+   111→            <span className="chip">{customer.kind === "LEGAL" ? "خریدار حقوقی" : "خریدار حقیقی"}</span>
+   112→            {customer.companyName && <span className="text-muted-foreground">{customer.companyName}</span>}
+   113→          </div>
+   114→        </div>
+   115→      )}
+   116→
+   117→      <Section>
+   118→        <div className="space-y-14">
+   119→          {/* ── نمای کلی ── */}
+   120→          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+   121→            {stats.map((s) => (
+   122→              <div key={s.label} className="card-base flex items-center gap-4 p-5">
+   123→                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+   124→                  <s.icon size={21} />
+   125→                </span>
+   126→                <div>
+   127→                  <p className="text-[24px] font-black leading-none text-heading">
+   128→                    <Counter value={s.value} />
+   129→                    <span className="ms-1.5 text-[12px] font-medium text-muted-foreground">{s.unit}</span>
+   130→                  </p>
+   131→                  <p className="mt-1.5 text-[12.5px] text-muted-foreground">{s.label}</p>
+   132→                </div>
+   133→              </div>
+   134→            ))}
+   135→          </div>
+   136→
+   137→          {/* ── پروژه‌ها ── */}
+   138→          <div>
+   139→            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+   140→              <div>
+   141→                <p className="kicker">ساخت</p>
+   142→                <h2 className="sec-title mt-2">پروژه‌های ساخت</h2>
+   143→              </div>
+   144→              <LinkButton to="/request" variant="outline">درخواست ساخت جدید</LinkButton>
+   145→            </div>
+   146→            {projects.length === 0 ? (
+   147→              <Empty
+   148→                title="هنوز پروژه‌ای ثبت نشده"
+   149→                sub="از فرم درخواست ساخت شروع کنید؛ پس از تأیید و پیش‌پرداخت، پروژهٔ شما اینجا دیده می‌شود."
+   150→                action={<LinkButton to="/request">درخواست ساخت قطعه</LinkButton>}
+   151→              />
+   152→            ) : (
+   153→              <div className="grid gap-4 md:grid-cols-2">
+   154→                {projects.map((p) => (
+   155→                  <article key={p.code} className="card-hover flex flex-col bg-card p-5">
+   156→                    <div className="flex flex-wrap items-start justify-between gap-3">
+   157→                      <h3 className="text-[15.5px] font-bold leading-7 text-heading">{p.title}</h3>
+   158→                      <StatusChip value={p.status} kind="project" />
+   159→                    </div>
+   160→                    <div className="mt-2 flex flex-wrap items-center gap-2">
+   161→                      <CodeChip code={p.code} />
+   162→                      <StatusChip value={p.priority} kind="priority" />
+   163→                    </div>
+   164→                    <div className="mt-4">
+   165→                      <ProgressBar percent={p.progressPercent} />
+   166→                    </div>
+   167→                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line pt-4 text-[12.5px]">
+   168→                      <div className="flex justify-between gap-2">
+   169→                        <dt className="text-muted-foreground">مهندس مسئول</dt>
+   170→                        <dd className="font-medium">{p.manager?.fullName ?? "—"}</dd>
+   171→                      </div>
+   172→                      <div className="flex justify-between gap-2">
+   173→                        <dt className="text-muted-foreground">مهلت تحویل</dt>
+   174→                        <dd className="font-medium">{formatDate(p.deadline)}</dd>
+   175→                      </div>
+   176→                      {p.material && (
+   177→                        <div className="col-span-2 flex justify-between gap-2">
+   178→                          <dt className="text-muted-foreground">متریال</dt>
+   179→                          <dd className="font-medium">{p.material}</dd>
+   180→                        </div>
+   181→                      )}
+   182→                    </dl>
+   183→                    <div className="mt-4 border-t border-line pt-4">
+   184→                      <A to={`/portal/projects/${p.code}`} className="link-accent text-[13px]">جزئیات و گفت‌وگو ←</A>
+   185→                    </div>
+   186→                  </article>
+   187→                ))}
+   188→              </div>
+   189→            )}
+   190→          </div>
+   191→
+   192→          {/* ── سفارش‌ها ── */}
+   193→          <div>
+   194→            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+   195→              <div>
+   196→                <p className="kicker">فروشگاه</p>
+   197→                <h2 className="sec-title mt-2">سفارش‌های فروشگاه</h2>
+   198→              </div>
+   199→              <LinkButton to="/portal/orders" variant="ghost">جزئیات سفارش‌ها ←</LinkButton>
+   200→            </div>
+   201→            {orders.length === 0 ? (
+   202→              <Empty title="سفارشی ثبت نشده" sub="محصولات فروشگاه متریال و ابزار اینجا جمع می‌شوند." action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>} />
+   203→            ) : (
+   204→              <div className="card-base overflow-x-auto">
+   205→                <table className="data-table min-w-[680px]">
+   206→                  <thead>
+   207→                    <tr>
+   208→                      <th>کد</th>
+   209→                      <th>وضعیت</th>
+   210→                      <th className="text-start">اقلام</th>
+   211→                      <th>مبلغ</th>
+   212→                      <th>تاریخ</th>
+   213→                      <th>رهگیری</th>
+   214→                    </tr>
+   215→                  </thead>
+   216→                  <tbody>
+   217→                    {orders.map((o) => (
+   218→                      <tr key={o.code}>
+   219→                        <td>
+   220→                          <A to={`/track/${o.code}`} className="link-accent" aria-label={`پیگیری سفارش ${o.code}`}>
+   221→                            <CodeChip code={o.code} />
+   222→                          </A>
+   223→                        </td>
+   224→                        <td><StatusChip value={o.status} kind="order" /></td>
+   225→                        <td className="max-w-72">
+   226→                          <span className="line-clamp-1">
+   227→                            {o.items.map((i) => `${i.titleSnapshot} ×${fa(i.quantity)}`).join("، ") || "—"}
+   228→                          </span>
+   229→                        </td>
+   230→                        <td><Money value={o.total} className="font-bold" /></td>
+   231→                        <td className="text-muted-foreground">{formatDate(o.createdAt)}</td>
+   232→                        <td>{o.trackingNo ? <span className="lnum">{o.trackingNo}</span> : "—"}</td>
+   233→                      </tr>
+   234→                    ))}
+   235→                  </tbody>
+   236→                </table>
+   237→              </div>
+   238→            )}
+   239→          </div>
+   240→
+   241→          {/* ── پرداخت‌ها ── */}
+   242→          <div>
+   243→            <div className="mb-6">
+   244→              <p className="kicker">مالی</p>
+   245→              <h2 className="sec-title mt-2">پرداخت‌ها</h2>
+   246→            </div>
+   247→            {payments.length === 0 ? (
+   248→              <Empty title="پرداختی ثبت نشده" sub="پیش‌پرداخت و اقساط پروژه‌ها و پرداخت سفارش‌های فروشگاه اینجا دیده می‌شود." />
+   249→            ) : (
+   250→              <div className="card-base overflow-x-auto">
+   251→                <table className="data-table min-w-[560px]">
+   252→                  <thead>
+   253→                    <tr>
+   254→                      <th>کد</th>
+   255→                      <th className="text-start">شرح</th>
+   256→                      <th>مبلغ</th>
+   257→                      <th>وضعیت</th>
+   258→                      <th>تاریخ</th>
+   259→                    </tr>
+   260→                  </thead>
+   261→                  <tbody>
+   262→                    {payments.map((p) => (
+   263→                      <tr key={p.code}>
+   264→                        <td><CodeChip code={p.code} /></td>
+   265→                        <td className="max-w-64">{p.milestone || p.description || "—"}</td>
+   266→                        <td><Money value={p.amount} className="font-bold" /></td>
+   267→                        <td><StatusChip value={p.status} kind="payment" /></td>
+   268→                        <td className="text-muted-foreground">{formatDate(p.paidAt ?? p.createdAt)}</td>
+   269→                      </tr>
+   270→                    ))}
+   271→                  </tbody>
+   272→                </table>
+   273→              </div>
+   274→            )}
+   275→          </div>
+   276→        </div>
+   277→      </Section>
+   278→    </>
+   279→  );
+   280→}
+   281→
+   282→/* ───────────────────────── پروژه در پرتال ───────────────────────── */
+   283→
+   284→type PortalProject = {
+   285→  code: string; title: string; status: string; priority: string;
+   286→  material: string; dimensions: string; tolerance: string; quantity: number;
+   287→  deadline: string | null; progressPercent: number; budget: number; createdAt: string;
+   288→  service: { title: string; slug: string } | null;
+   289→  manager: { fullName: string; jobTitle: string } | null;
+   290→  updates: { id: string; title: string; body: string; stage: string; progressPercent: number; isImportant: boolean; occurredAt: string }[];
+   291→  files: { id: string; label: string; originalName: string; version: number; sizeBytes: number; file: string; createdAt: string }[];
+   292→  messages: { id: string; body: string; createdAt: string; author: { fullName: string; role: string } }[];
+   293→};
+   294→
+   295→export function PortalProjectPage({ code }: { code: string }) {
+   296→  const { user, loaded } = useApp();
+   297→  const { toast } = useToast();
+   298→  const queryClient = useQueryClient();
+   299→  const [message, setMessage] = useState("");
+   300→  const [sending, setSending] = useState(false);
+   301→
+   302→  const { data, isLoading, isError, error, refetch } = useQuery({
+   303→    queryKey: ["portal-project", code],
+   304→    queryFn: () => api<{ project: PortalProject }>(`/api/portal/projects/${encodeURIComponent(code)}`),
+   305→    enabled: Boolean(user),
+   306→  });
+   307→
+   308→  if (!loaded) return <Loading />;
+   309→  if (!user) return <LoginRequired />;
+   310→  if (isLoading) return <Loading />;
+   311→  if (isError || !data) {
+   312→    return (
+   313→      <Section>
+   314→        <div className="mx-auto max-w-2xl">
+   315→          <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری پروژه."} retry={() => refetch()} />
+   316→          <div className="mt-6 text-center">
+   317→            <LinkButton to="/portal" variant="outline">بازگشت به پرتال</LinkButton>
+   318→          </div>
+   319→        </div>
+   320→      </Section>
+   321→    );
+   322→  }
+   323→
+   324→  const p = data.project;
+   325→
+   326→  const sendMessage = async (ev: React.FormEvent) => {
+   327→    ev.preventDefault();
+   328→    if (sending || !message.trim()) return;
+   329→    setSending(true);
+   330→    try {
+   331→      await post(`/api/portal/projects/${encodeURIComponent(code)}/message`, { body: message.trim() });
+   332→      setMessage("");
+   333→      await queryClient.invalidateQueries({ queryKey: ["portal-project", code] });
+   334→      toast({ title: "پیام ارسال شد." });
+   335→    } catch (err) {
+   336→      toast({ title: "ارسال پیام ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+   337→    } finally {
+   338→      setSending(false);
+   339→    }
+   340→  };
+   341→
+   342→  return (
+   343→    <>
+   344→      <PageHead kicker={`پروژه ${p.code}`} title={p.title}>
+   345→        <div className="mt-4 flex flex-wrap items-center gap-2">
+   346→          <StatusChip value={p.status} kind="project" />
+   347→          <StatusChip value={p.priority} kind="priority" />
+   348→          <CodeChip code={p.code} />
+   349→        </div>
+   350→      </PageHead>
+   351→
+   352→      <Section>
+   353→        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+   354→          <div>
+   355→            {/* پیشرفت */}
+   356→            <div className="card-base p-5">
+   357→              <ProgressBar percent={p.progressPercent} />
+   358→            </div>
+   359→
+   360→            <div className="mt-6">
+   361→              <Tabs defaultValue="updates">
+   362→                <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-2 p-1">
+   363→                  {[
+   364→                    ["updates", `گزارش‌های پیشرفت (${fa(p.updates.length)})`],
+   365→                    ["files", `فایل‌ها (${fa(p.files.length)})`],
+   366→                    ["messages", `گفت‌وگو (${fa(p.messages.length)})`],
+   367→                  ].map(([v, label]) => (
+   368→                    <TabsTrigger
+   369→                      key={v}
+   370→                      value={v}
+   371→                      className="h-9 flex-1 rounded-lg px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+   372→                    >
+   373→                      {label}
+   374→                    </TabsTrigger>
+   375→                  ))}
+   376→                </TabsList>
+   377→
+   378→                {/* ── گزارش‌ها ── */}
+   379→                <TabsContent value="updates">
+   380→                  {p.updates.length === 0 ? (
+   381→                    <Empty title="هنوز گزارشی ثبت نشده" sub="تیم ساخت پس از هر مرحله، گزارش پیشرفت را اینجا می‌نویسد." />
+   382→                  ) : (
+   383→                    <ol className="border-s-2 border-line">
+   384→                      {[...p.updates].reverse().map((u, i) => (
+   385→                        <li key={u.id} className="relative ps-6 pb-8 last:pb-0">
+   386→                          <span
+   387→                            className={`absolute -start-[9px] top-[7px] h-4 w-4 rounded-full border-2 border-background ${
+   388→                              i === 0 ? "bg-brand shadow-[0_0_0_4px_var(--brand-subtle)]" : "bg-line-strong"
+   389→                            }`}
+   390→                            aria-hidden="true"
+   391→                          />
+   392→                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+   393→                            <span className="text-[12px] text-muted-foreground">{formatDateTime(u.occurredAt)}</span>
+   394→                            <StatusChip value={u.stage} kind="project" />
+   395→                            <span className="num chip">پیشرفت {fa(u.progressPercent)}٪</span>
+   396→                            {u.isImportant && <span className="chip border-brand/40 font-bold text-brand">نکتهٔ مهم</span>}
+   397→                          </div>
+   398→                          <p className="mt-2 text-[14px] font-bold text-heading">{u.title}</p>
+   399→                          {u.body && <p className="mt-1 text-[13px] leading-7 text-foreground">{u.body}</p>}
+   400→                        </li>
+   401→                      ))}
+   402→                    </ol>
+   403→                  )}
+   404→                </TabsContent>
+   405→
+   406→                {/* ── فایل‌ها ── */}
+   407→                <TabsContent value="files">
+   408→                  {p.files.length === 0 ? (
+   409→                    <Empty title="فایلی بارگذاری نشده" sub="نقشه‌ها، گزارش‌های اندازه‌گیری و فایل‌های نهایی پروژه اینجا قرار می‌گیرند." />
+   410→                  ) : (
+   411→                    <ul className="divide-y divide-line card-base">
+   412→                      {p.files.map((f) => (
+   413→                        <li key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-surface-2/60">
+   414→                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+   415→                            <Download size={17} />
+   416→                          </span>
+   417→                          <div className="min-w-0 flex-1">
+   418→                            <p className="text-[13.5px] font-bold text-heading">{f.label}</p>
+   419→                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
+   420→                              <span className="lnum">{f.originalName}</span>
+   421→                              <span>نسخهٔ {fa(f.version)}</span>
+   422→                              <span className="num">{fileSize(f.sizeBytes)}</span>
+   423→                              <span>{formatDate(f.createdAt)}</span>
+   424→                            </p>
+   425→                          </div>
+   426→                          <a href={f.file} target="_blank" rel="noopener noreferrer" download>
+   427→                            <Button variant="outline" size="sm" className="h-9 rounded-xl px-4 text-[12.5px] font-bold">دریافت</Button>
+   428→                          </a>
+   429→                        </li>
+   430→                      ))}
+   431→                    </ul>
+   432→                  )}
+   433→                </TabsContent>
+   434→
+   435→                {/* ── گفت‌وگو ── */}
+   436→                <TabsContent value="messages">
+   437→                  <div className="space-y-4">
+   438→                    <form onSubmit={sendMessage} noValidate className="card-base p-5">
+   439→                      <Field label="پیام جدید">
+   440→                        <Textarea
+   441→                          value={message}
+   442→                          onChange={(e) => setMessage(e.target.value)}
+   443→                          placeholder="سؤال یا توضیح خود را بنویسید؛ تیم پروژه پاسخ می‌دهد."
+   444→                          rows={3}
+   445→                          className="min-h-20 rounded-xl"
+   446→                        />
+   447→                      </Field>
+   448→                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+   449→                        <Button type="submit" disabled={sending || !message.trim()} className="btn-primary h-10 px-5 text-[13px]">
+   450→                          <Send size={15} />
+   451→                          {sending ? "در حال ارسال…" : "ارسال پیام"}
+   452→                        </Button>
+   453→                        <p className="text-[11.5px] text-muted-foreground">یادداشت‌های داخلی تیم برای شما نمایش داده نمی‌شود.</p>
+   454→                      </div>
+   455→                    </form>
+   456→
+   457→                    {p.messages.length === 0 ? (
+   458→                      <Empty title="گفت‌وگویی ثبت نشده" sub="اولین پیام را شما بنویسید." />
+   459→                    ) : (
+   460→                      <ol className="space-y-3">
+   461→                        {[...p.messages].reverse().map((m) => (
+   462→                          <li key={m.id} className={`rounded-2xl border p-4 ${m.author.role === "CUSTOMER" ? "border-line bg-card" : "border-line bg-surface-2/60"}`}>
+   463→                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+   464→                              <span className="flex items-center gap-1.5 text-[13px] font-bold text-heading">
+   465→                                <UserRound size={14} className="text-brand" />
+   466→                                {m.author.fullName}
+   467→                              </span>
+   468→                              <span className="chip">{ROLE_TITLES[m.author.role] ?? m.author.role}</span>
+   469→                              <span className="text-[11.5px] text-muted-foreground">{timeAgo(m.createdAt)}</span>
+   470→                            </div>
+   471→                            <p className="mt-2 text-[13px] leading-7 text-foreground">{m.body}</p>
+   472→                          </li>
+   473→                        ))}
+   474→                      </ol>
+   475→                    )}
+   476→                  </div>
+   477→                </TabsContent>
+   478→              </Tabs>
+   479→            </div>
+   480→          </div>
+   481→
+   482→          {/* ── مشخصات پروژه ── */}
+   483→          <aside className="space-y-6">
+   484→            <div className="card-base p-5">
+   485→              <h2 className="text-[14px] font-extrabold text-heading">مشخصات پروژه</h2>
+   486→              <div className="mt-3">
+   487→                <SpecTable
+   488→                  rows={[
+   489→                    ["خدمت", p.service?.title],
+   490→                    ["متریال", p.material],
+   491→                    ["ابعاد", p.dimensions],
+   492→                    ["تلرانس", p.tolerance],
+   493→                    ["تعداد", fa(p.quantity)],
+   494→                    ["بودجه", p.budget ? formatToman(p.budget) : undefined],
+   495→                    ["مهلت تحویل", formatDate(p.deadline)],
+   496→                    ["شروع", formatDate(p.createdAt)],
+   497→                  ]}
+   498→                />
+   499→              </div>
+   500→            </div>
+   501→
+   502→            <div className="card-base p-5">
+   503→              <h2 className="text-[14px] font-extrabold text-heading">مسئول پروژه</h2>
+   504→              {p.manager ? (
+   505→                <div className="mt-3 text-[13px]">
+   506→                  <p className="font-bold text-heading">{p.manager.fullName}</p>
+   507→                  <p className="mt-1 text-[12px] text-muted-foreground">{p.manager.jobTitle}</p>
+   508→                </div>
+   509→              ) : (
+   510→                <p className="mt-3 text-[12.5px] text-muted-foreground">هنوز مسئول مشخص نشده است.</p>
+   511→              )}
+   512→            </div>
+   513→
+   514→            <LinkButton to="/portal" variant="outline" className="w-full">بازگشت به پرتال</LinkButton>
+   515→          </aside>
+   516→        </div>
+   517→      </Section>
+   518→    </>
+   519→  );
+   520→}
+   521→
+   522→/* ───────────────────────── سفارش‌های پرتال ───────────────────────── */
+   523→
+   524→type PortalOrders = {
+   525→  code: string; status: string; total: number; createdAt: string; trackingNo: string;
+   526→  items: { titleSnapshot: string; quantity: number; unitPrice: number; lineTotal: number }[];
+   527→  payments: { code: string; status: string; amount: number; referenceId: string }[];
+   528→}[];
+   529→
+   530→export function PortalOrdersPage() {
+   531→  const { user, loaded } = useApp();
+   532→
+   533→  const { data, isLoading, isError, error, refetch } = useQuery({
+   534→    queryKey: ["portal-orders"],
+   535→    queryFn: () => api<{ orders: PortalOrders }>("/api/portal/orders"),
+   536→    enabled: Boolean(user),
+   537→  });
+   538→
+   539→  if (!loaded) return <Loading />;
+   540→  if (!user) return <LoginRequired />;
+   541→  if (isLoading) return <Loading />;
+   542→  if (isError || !data) {
+   543→    return (
+   544→      <Section>
+   545→        <div className="mx-auto max-w-2xl">
+   546→          <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری سفارش‌ها."} retry={() => refetch()} />
+   547→        </div>
+   548→      </Section>
+   549→    );
+   550→  }
+   551→
+   552→  const orders = data.orders;
+   553→
+   554→  return (
+   555→    <>
+   556→      <PageHead kicker="پرتال مشتری" title="سفارش‌های فروشگاه" lead="اقلام هر سفارش، وضعیت پرداخت و کد رهگیری ارسال." />
+   557→      <Section>
+   558→        {orders.length === 0 ? (
+   559→          <Empty title="سفارشی ثبت نشده" sub="از فروشگاه متریال و ابزار سفارش دهید." action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>} />
+   560→        ) : (
+   561→          <div className="space-y-5">
+   562→            {orders.map((o) => {
+   563→              const paid = o.payments.find((p) => p.status === "PAID") ?? null;
+   564→              return (
+   565→                <article key={o.code} className="card-base">
+   566→                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4">
+   567→                    <div className="flex flex-wrap items-center gap-2">
+   568→                      <A to={`/track/${o.code}`} className="link-accent" aria-label={`پیگیری سفارش ${o.code}`}>
+   569→                        <CodeChip code={o.code} />
+   570→                      </A>
+   571→                      <StatusChip value={o.status} kind="order" />
+   572→                    </div>
+   573→                    <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-muted-foreground">
+   574→                      <span>{formatDate(o.createdAt)}</span>
+   575→                      <Money value={o.total} className="text-[14px] font-bold text-heading" />
+   576→                    </div>
+   577→                  </div>
+   578→
+   579→                  <ul className="divide-y divide-line px-5">
+   580→                    {o.items.map((it, i) => (
+   581→                      <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-[13px]">
+   582→                        <span className="min-w-0 flex-1">
+   583→                          <span className="font-bold text-heading">{it.titleSnapshot}</span>
+   584→                          <span className="num ms-2 text-muted-foreground">× {fa(it.quantity)}</span>
+   585→                        </span>
+   586→                        <Money value={it.lineTotal} />
+   587→                      </li>
+   588→                    ))}
+   589→                  </ul>
+   590→
+   591→                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-5 py-3.5 text-[12.5px]">
+   592→                    {paid ? (
+   593→                      <span className="flex items-center gap-2">
+   594→                        <StatusChip value={paid.status} kind="payment" />
+   595→                        <span className="text-muted-foreground">مرجع:</span>
+   596→                        <span className="lnum">{paid.referenceId || "—"}</span>
+   597→                      </span>
+   598→                    ) : (
+   599→                      <span className="text-muted-foreground">پرداخت ثبت‌شده‌ای ندارد.</span>
+   600→                    )}
+   601→                    {o.trackingNo && (
+   602→                      <span className="flex items-center gap-2">
+   603→                        <Truck size={14} className="text-muted-foreground" />
+   604→                        <span className="text-muted-foreground">کد رهگیری پست:</span>
+   605→                        <span className="lnum">{o.trackingNo}</span>
+   606→                      </span>
+   607→                    )}
+   608→                    <A to={`/track/${o.code}`} className="link-accent ms-auto inline-flex items-center gap-1 text-[12.5px]">
+   609→                      <PackageSearch size={14} />
+   610→                      پیگیری سفارش
+   611→                    </A>
+   612→                  </div>
+   613→                </article>
+   614→              );
+   615→            })}
+   616→          </div>
+   617→        )}
+   618→        <div className="mt-8">
+   619→          <LinkButton to="/portal" variant="outline">بازگشت به پرتال</LinkButton>
+   620→        </div>
+   621→      </Section>
+   622→    </>
+   623→  );
+   624→}
+   625→

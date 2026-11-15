@@ -1,0 +1,735 @@
+     1→"use client";
+     2→
+     3→import { useState } from "react";
+     4→import { useQuery } from "@tanstack/react-query";
+     5→import { motion } from "framer-motion";
+     6→import { PageHead, Section, Field, CodeChip, Money, StatusChip, Loading, ErrorBox, LinkButton, Reveal } from "@/components/site/ui";
+     7→import { Input } from "@/components/ui/input";
+     8→import { Button } from "@/components/ui/button";
+     9→import { api, post } from "@/lib/client";
+    10→import { navigate, useRoute } from "@/lib/router";
+    11→import { useToast } from "@/hooks/use-toast";
+    12→import { formatDate, formatDateTime } from "@/lib/format";
+    13→import { EVENT_KIND, REQUEST_STAGES, ORDER_STATUS } from "@/lib/labels";
+    14→import { useApp } from "@/store/app";
+    15→import {
+    16→  Search, PackageSearch, CreditCard, BadgeCheck, Cog, Truck, CheckCircle,
+    17→  Check, AlertCircle, Clock3, Box, MapPin, Receipt,
+    18→} from "@/components/site/icons";
+    19→
+    20→/* ───────────────────────── صفحهٔ جست‌وجوی کد ───────────────────────── */
+    21→
+    22→type DemoData = {
+    23→  orders: { code: string; status: string; buyerName: string; total: number }[];
+    24→  requests: { code: string; stage: string; title: string }[];
+    25→};
+    26→
+    27→export function TrackPage() {
+    28→  const [code, setCode] = useState("");
+    29→  const [error, setError] = useState("");
+    30→  const { data: demo } = useQuery({
+    31→    queryKey: ["track-demo"],
+    32→    queryFn: () => api<DemoData>("/api/track/demo"),
+    33→  });
+    34→
+    35→  const submit = (ev: React.FormEvent) => {
+    36→    ev.preventDefault();
+    37→    const value = code.trim().toUpperCase();
+    38→    if (!value) {
+    39→      setError("کد پیگیری را وارد کنید.");
+    40→      return;
+    41→    }
+    42→    navigate(`/track/${encodeURIComponent(value)}`);
+    43→  };
+    44→
+    45→  return (
+    46→    <>
+    47→      <PageHead
+    48→        kicker="پیگیری"
+    49→        title="پیگیری سفارش و درخواست"
+    50→        lead="کد پیگیری را وارد کنید؛ وضعیت سفارش فروشگاه یا درخواست ساخت — همراه با رویدادها و پرداخت‌ها — بدون نیاز به ورود نمایش داده می‌شود."
+    51→      />
+    52→      <Section>
+    53→        <div className="mx-auto max-w-xl">
+    54→          <Reveal>
+    55→            <form onSubmit={submit} noValidate className="card-base p-5 shadow-md md:p-7">
+    56→              <Field label="کد پیگیری" error={error} hint="کد سفارش مانند ORD-1405-0005 یا کد درخواست مانند REQ-1405-0002 است.">
+    57→                <div className="relative">
+    58→                  <Search size={17} className="absolute inset-y-0 start-3.5 my-auto text-muted-foreground" />
+    59→                  <Input
+    60→                    value={code}
+    61→                    onChange={(e) => {
+    62→                      setCode(e.target.value);
+    63→                      if (error) setError("");
+    64→                    }}
+    65→                    placeholder="ORD-1405-0005"
+    66→                    dir="ltr"
+    67→                    className="h-12 ps-10 text-start font-mono text-[14px] tracking-wide"
+    68→                    aria-label="کد پیگیری"
+    69→                  />
+    70→                </div>
+    71→              </Field>
+    72→              <Button type="submit" className="btn-primary mt-5 h-12 w-full px-6 text-[14px]">
+    73→                <PackageSearch size={17} />
+    74→                پیگیری
+    75→              </Button>
+    76→            </form>
+    77→          </Reveal>
+    78→
+    79→          {/* ── کدهای آزمایشی — همهٔ حالت‌ها ── */}
+    80→          {demo && (demo.orders.length > 0 || demo.requests.length > 0) && (
+    81→            <Reveal delay={0.12} className="mt-8">
+    82→              <div className="card-base p-5 md:p-6">
+    83→                <p className="flex items-center gap-2 text-[13.5px] font-extrabold text-heading">
+    84→                  <Clock3 size={16} className="text-brand" /> کدهای آزمایشی — برای تست هر وضعیت
+    85→                </p>
+    86→                <p className="mt-1.5 text-[11.5px] leading-5 text-muted-foreground">
+    87→                  روی هر کد کلیک کنید تا صفحهٔ پیگیری همان حالت را ببینید.
+    88→                </p>
+    89→
+    90→                {demo.orders.length > 0 && (
+    91→                  <div className="mt-4">
+    92→                    <p className="mb-2.5 text-[11.5px] font-bold text-muted-foreground">سفارش فروشگاه</p>
+    93→                    <div className="grid gap-2 sm:grid-cols-2">
+    94→                      {demo.orders.map((o) => (
+    95→                        <button
+    96→                          key={o.code}
+    97→                          type="button"
+    98→                          onClick={() => navigate(`/track/${o.code}`)}
+    99→                          className="group flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5 text-start transition-all hover:border-brand/40 hover:bg-brand-subtle/50 hover:shadow-sm"
+   100→                        >
+   101→                          <span className="font-mono text-[12px] font-bold text-foreground" dir="ltr">{o.code}</span>
+   102→                          <StatusChip value={o.status} kind="order" />
+   103→                        </button>
+   104→                      ))}
+   105→                    </div>
+   106→                  </div>
+   107→                )}
+   108→
+   109→                {demo.requests.length > 0 && (
+   110→                  <div className="mt-5">
+   111→                    <p className="mb-2.5 text-[11.5px] font-bold text-muted-foreground">درخواست ساخت</p>
+   112→                    <div className="grid gap-2 sm:grid-cols-2">
+   113→                      {demo.requests.map((r) => (
+   114→                        <button
+   115→                          key={r.code}
+   116→                          type="button"
+   117→                          onClick={() => navigate(`/track/${r.code}`)}
+   118→                          className="group flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5 text-start transition-all hover:border-brand/40 hover:bg-brand-subtle/50 hover:shadow-sm"
+   119→                        >
+   120→                          <span className="font-mono text-[12px] font-bold text-foreground" dir="ltr">{r.code}</span>
+   121→                          <StatusChip value={r.stage} kind="request" />
+   122→                        </button>
+   123→                      ))}
+   124→                    </div>
+   125→                  </div>
+   126→                )}
+   127→              </div>
+   128→            </Reveal>
+   129→          )}
+   130→
+   131→          <Reveal delay={0.2} className="mt-8 grid gap-4 sm:grid-cols-3">
+   132→            {[
+   133→              ["وضعیت لحظه‌ای", "سفارش در کدام ایستگاه است: پرداخت، آماده‌سازی، ارسال یا تحویل — با نوار پیشرفت.", Box],
+   134→              ["رویدادهای ثبت‌شده", "هر تغییر مرحله و یادداشتی که برای شما ثبت شده با تاریخ و ساعت.", Clock3],
+   135→              ["پرداخت‌ها", "وضعیت پرداخت‌ها؛ اقساط در انتظار همین‌جا قابل پرداخت آنلاین است.", Receipt],
+   136→            ].map(([title, desc, Icon]) => {
+   137→              const I = Icon as typeof Box;
+   138→              return (
+   139→                <div key={title as string} className="card-base p-4">
+   140→                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand"><I size={17} /></span>
+   141→                  <p className="mt-3 text-[13px] font-extrabold text-heading">{title as string}</p>
+   142→                  <p className="mt-1.5 text-[11.5px] leading-5.5 text-muted-foreground">{desc as string}</p>
+   143→                </div>
+   144→              );
+   145→            })}
+   146→          </Reveal>
+   147→        </div>
+   148→      </Section>
+   149→    </>
+   150→  );
+   151→}
+   152→
+   153→/* ───────────────────────── جزئیات پیگیری ───────────────────────── */
+   154→
+   155→type TrackData =
+   156→  | {
+   157→      kind: "ORDER";
+   158→      order: {
+   159→        code: string; status: string; createdAt: string; buyerName: string;
+   160→        items: { title: string; sku: string; unitPrice: number; quantity: number; unit: string; lineTotal: number; isDigital: boolean }[];
+   161→        subtotal: number; servicesTotal: number; shippingCost: number; taxPercent: number; taxAmount: number; total: number;
+   162→        freightMethod: string; trackingNo: string; shipProvince: string; shipCity: string; shippedAt: string | null; deliveredAt: string | null;
+   163→      };
+   164→      events: TrackEvent[];
+   165→      payments: { code: string; amount: number; status: string; milestone: string; description: string; createdAt: string }[];
+   166→    }
+   167→  | {
+   168→      kind: "REQUEST";
+   169→      request: {
+   170→        code: string; title: string; stage: string; createdAt: string; deadline: string | null;
+   171→        service: { title: string; slug: string } | null;
+   172→        project: { code: string; title: string; status: string; progressPercent: number; deadline: string | null } | null;
+   173→        quantity: number; material: string;
+   174→      };
+   175→      events: TrackEvent[];
+   176→      payments: { code: string; amount: number; status: string; milestone: string; description: string; createdAt: string }[];
+   177→    };
+   178→
+   179→export type TrackEvent = {
+   180→  id: string;
+   181→  actorName: string;
+   182→  actorRole: string;
+   183→  kind: string;
+   184→  fromStage: string;
+   185→  toStage: string;
+   186→  fromAssigneeName: string;
+   187→  toAssigneeName: string;
+   188→  message: string;
+   189→  payload: string;
+   190→  createdAt: string;
+   191→};
+   192→
+   193→/** رندر متن تک‌رویداد — مشترک بین پیگیری و کنسول */
+   194→export function EventBody({ ev, stages = REQUEST_STAGES }: { ev: TrackEvent; stages?: Record<string, string> }) {
+   195→  let payload: Record<string, unknown> = {};
+   196→  try {
+   197→    payload = ev.payload ? JSON.parse(ev.payload) : {};
+   198→  } catch {
+   199→    payload = {};
+   200→  }
+   201→  const amount = Number(payload.amount);
+   202→
+   203→  return (
+   204→    <div className="mt-1.5 space-y-1.5 text-[13px] leading-7 text-foreground">
+   205→      {ev.kind === "STAGE" && (ev.fromStage || ev.toStage) && (
+   206→        <p className="text-[12.5px] text-muted-foreground">
+   207→          {stages[ev.fromStage] ?? "—"}
+   208→          <span className="mx-2 text-line-strong" aria-hidden="true">→</span>
+   209→          {stages[ev.toStage] ?? "—"}
+   210→        </p>
+   211→      )}
+   212→      {ev.kind === "QUOTE" && amount > 0 && (
+   213→        <p className="text-[12.5px] text-muted-foreground">
+   214→          مبلغ: <Money value={amount} className="font-bold text-foreground" />
+   215→          {payload.valid_days ? <span> · اعتبار {new Intl.NumberFormat("fa-IR").format(Number(payload.valid_days))} روز</span> : null}
+   216→        </p>
+   217→      )}
+   218→      {ev.kind === "ASSIGNED" && ev.toAssigneeName && (
+   219→        <p className="text-[12.5px] text-muted-foreground">
+   220→          مسئول پیگیری: <span className="font-bold text-foreground">{ev.toAssigneeName}</span>
+   221→        </p>
+   222→      )}
+   223→      {ev.message && <p>{ev.message}</p>}
+   224→    </div>
+   225→  );
+   226→}
+   227→
+   228→/** خط زمانی عمودی */
+   229→export function Timeline({ children }: { children: React.ReactNode }) {
+   230→  return <ol className="border-s-2 border-line">{children}</ol>;
+   231→}
+   232→
+   233→export function TimelineItem({ children, accent = false }: { children: React.ReactNode; accent?: boolean }) {
+   234→  return (
+   235→    <li className="relative ps-6 pb-8 last:pb-0">
+   236→      <span
+   237→        className={`absolute -start-[9px] top-[7px] h-4 w-4 rounded-full border-2 border-background ${
+   238→          accent ? "bg-brand shadow-[0_0_0_4px_var(--brand-subtle)]" : "bg-line-strong"
+   239→        }`}
+   240→        aria-hidden="true"
+   241→      />
+   242→      {children}
+   243→    </li>
+   244→  );
+   245→}
+   246→
+   247→/* ── نوار پیشرفت وضعیت سفارش ── */
+   248→const ORDER_STEPS: { key: string; label: string; icon: typeof CreditCard }[] = [
+   249→  { key: "PENDING_PAYMENT", label: "ثبت و پرداخت", icon: CreditCard },
+   250→  { key: "PAID", label: "تأیید پرداخت", icon: BadgeCheck },
+   251→  { key: "PROCESSING", label: "آماده‌سازی", icon: Cog },
+   252→  { key: "SHIPPED", label: "ارسال", icon: Truck },
+   253→  { key: "DELIVERED", label: "تحویل", icon: CheckCircle },
+   254→];
+   255→
+   256→function OrderStepper({ status }: { status: string }) {
+   257→  if (status === "CANCELED") {
+   258→    return (
+   259→      <div className="flex items-center gap-3 rounded-2xl border border-err/30 bg-err-subtle px-5 py-4">
+   260→        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-err/15 text-err"><AlertCircle size={22} /></span>
+   261→        <div>
+   262→          <p className="text-[14px] font-extrabold text-err">این سفارش لغو شده است.</p>
+   263→          <p className="mt-0.5 text-[12px] text-err/80">جزئیات لغو در رویدادهای پایین ثبت شده است.</p>
+   264→        </div>
+   265→      </div>
+   266→    );
+   267→  }
+   268→
+   269→  const currentIdx = Math.max(0, ORDER_STEPS.findIndex((s) => s.key === status));
+   270→
+   271→  return (
+   272→    <div className="relative px-2 py-2">
+   273→      <div className="absolute start-[10%] end-[10%] top-7 h-1.5 rounded-full bg-surface-3" aria-hidden="true" />
+   274→      <motion.div
+   275→        className="absolute start-[10%] top-7 h-1.5 rounded-full"
+   276→        style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+   277→        initial={{ width: 0 }}
+   278→        whileInView={{ width: `${(currentIdx / (ORDER_STEPS.length - 1)) * 80}%` }}
+   279→        viewport={{ once: true }}
+   280→        transition={{ duration: 1.1, ease: "easeOut" }}
+   281→        aria-hidden="true"
+   282→      />
+   283→      <ol className="relative grid grid-cols-5">
+   284→        {ORDER_STEPS.map((s, i) => {
+   285→          const done = i < currentIdx;
+   286→          const current = i === currentIdx;
+   287→          return (
+   288→            <li key={s.key} className="flex flex-col items-center gap-2.5">
+   289→              <motion.span
+   290→                initial={{ scale: 0.4, opacity: 0 }}
+   291→                whileInView={{ scale: 1, opacity: 1 }}
+   292→                viewport={{ once: true }}
+   293→                transition={{ delay: 0.15 + i * 0.12, type: "spring", stiffness: 300, damping: 20 }}
+   294→                className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 transition-colors ${
+   295→                  done
+   296→                    ? "border-brand bg-brand text-primary-foreground shadow-md"
+   297→                    : current
+   298→                      ? "animate-[rv-pulse-ring_2.2s_ease-out_infinite] border-brand bg-brand-subtle text-brand shadow-lg"
+   299→                      : "border-line bg-card text-muted-foreground"
+   300→                }`}
+   301→              >
+   302→                {done ? <Check size={22} /> : <s.icon size={22} />}
+   303→              </motion.span>
+   304→              <span className={`text-center text-[10px] font-bold leading-4 sm:text-[11.5px] ${current ? "text-brand" : done ? "text-foreground" : "text-muted-foreground"}`}>
+   305→                {s.label}
+   306→              </span>
+   307→            </li>
+   308→          );
+   309→        })}
+   310→      </ol>
+   311→    </div>
+   312→  );
+   313→}
+   314→
+   315→/* ── صفحهٔ جزئیات ── */
+   316→export function TrackDetailPage({ code }: { code: string }) {
+   317→  const route = useRoute();
+   318→  const { toast } = useToast();
+   319→  const { user } = useApp();
+   320→  const [paying, setPaying] = useState<string | null>(null);
+   321→  const state = route.query.get("state");
+   322→
+   323→  const { data, isLoading, isError, error, refetch } = useQuery({
+   324→    queryKey: ["track", code],
+   325→    queryFn: () => api<TrackData>(`/api/track/${encodeURIComponent(code)}`),
+   326→    refetchOnMount: "always",
+   327→  });
+   328→
+   329→  const pay = async (paymentCode: string) => {
+   330→    if (paying) return;
+   331→    setPaying(paymentCode);
+   332→    try {
+   333→      const res = await post<{ ok: boolean; kind: string; payment: { code: string; amount: number; token: string } }>(
+   334→        `/api/track/${encodeURIComponent(code)}/pay`,
+   335→        { paymentCode },
+   336→      );
+   337→      navigate(`/gateway?token=${res.payment.token}&amount=${res.payment.amount}&code=${res.payment.code}&back=/track/${code}`);
+   338→    } catch (err) {
+   339→      toast({ title: "شروع پرداخت ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+   340→    } finally {
+   341→      setPaying(null);
+   342→    }
+   343→  };
+   344→
+   345→  if (isLoading) return <Loading />;
+   346→  if (isError || !data) {
+   347→    return (
+   348→      <Section>
+   349→        <div className="mx-auto max-w-2xl">
+   350→          <ErrorBox message={error instanceof Error ? error.message : "خطا در دریافت اطلاعات پیگیری."} retry={() => refetch()} />
+   351→          <div className="mt-6 text-center">
+   352→            <LinkButton to="/track" variant="outline">جست‌وجوی کد دیگر</LinkButton>
+   353→          </div>
+   354→        </div>
+   355→      </Section>
+   356→    );
+   357→  }
+   358→
+   359→  const payments = data.payments;
+   360→  const pendingPayments = payments.filter((p) => p.status === "PENDING");
+   361→
+   362→  const stateBanner = state === "paid" ? (
+   363→    <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-ok/30 bg-ok-subtle px-4 py-3 text-[13px] font-extrabold text-ok" role="status">
+   364→      <CheckCircle size={18} /> پرداخت با موفقیت انجام شد.
+   365→    </div>
+   366→  ) : state === "fail" ? (
+   367→    <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-err/30 bg-err-subtle px-4 py-3 text-[13px] font-extrabold text-err" role="alert">
+   368→      <AlertCircle size={18} /> پرداخت ناموفق بود یا لغو شد.
+   369→    </div>
+   370→  ) : null;
+   371→
+   372→  /* ═══ سفارش فروشگاه ═══ */
+   373→  if (data.kind === "ORDER") {
+   374→    const o = data.order;
+   375→    const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+   376→    return (
+   377→      <>
+   378→        <PageHead kicker={`پیگیری سفارش ${o.code}`} title={`سفارش ${o.buyerName || ""}`}>
+   379→          {stateBanner}
+   380→        </PageHead>
+   381→
+   382→        <Section>
+   383→          <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+   384→            <div className="space-y-6">
+   385→              {/* وضعیت */}
+   386→              <div className="card-base p-5 shadow-md md:p-7">
+   387→                <div className="flex flex-wrap items-center justify-between gap-3">
+   388→                  <h2 className="text-[16px] font-extrabold text-heading">وضعیت سفارش</h2>
+   389→                  <StatusChip value={o.status} kind="order" live={o.status === "PROCESSING"} />
+   390→                </div>
+   391→                <div className="mt-7">
+   392→                  <OrderStepper status={o.status} />
+   393→                </div>
+   394→                {o.status === "SHIPPED" && o.trackingNo && (
+   395→                  <div className="mt-6 flex items-center gap-2.5 rounded-xl border border-info/30 bg-info-subtle px-4 py-3 text-[13px] font-bold text-info">
+   396→                    <Truck size={17} /> کد رهگیری مرسوله: <span className="font-mono" dir="ltr">{o.trackingNo}</span>
+   397→                  </div>
+   398→                )}
+   399→                {o.status === "DELIVERED" && (
+   400→                  <div className="mt-6 flex items-center gap-2.5 rounded-xl border border-ok/30 bg-ok-subtle px-4 py-3 text-[13px] font-bold text-ok">
+   401→                    <CheckCircle size={17} /> سفارش در تاریخ {formatDate(o.deliveredAt)} تحویل داده شد.
+   402→                  </div>
+   403→                )}
+   404→              </div>
+   405→
+   406→              {/* اقلام */}
+   407→              <div className="card-base p-5 md:p-6">
+   408→                <h2 className="text-[16px] font-extrabold text-heading">اقلام سفارش</h2>
+   409→                <div className="mt-5 overflow-x-auto">
+   410→                  <table className="data-table min-w-[520px]">
+   411→                    <thead>
+   412→                      <tr>
+   413→                        <th>کالا</th>
+   414→                        <th>تعداد</th>
+   415→                        <th>فی واحد</th>
+   416→                        <th>جمع</th>
+   417→                      </tr>
+   418→                    </thead>
+   419→                    <tbody>
+   420→                      {o.items.map((it, i) => (
+   421→                        <tr key={i}>
+   422→                          <td>
+   423→                            <span className="font-bold text-heading">{it.title}</span>
+   424→                            {it.sku && <span className="code-chip ms-2">{it.sku}</span>}
+   425→                          </td>
+   426→                          <td className="num">{fa(it.quantity)} {it.unit}</td>
+   427→                          <td><Money value={it.unitPrice} /></td>
+   428→                          <td><Money value={it.lineTotal} className="font-bold" /></td>
+   429→                        </tr>
+   430→                      ))}
+   431→                    </tbody>
+   432→                  </table>
+   433→                </div>
+   434→                <dl className="mt-5 space-y-2 border-t border-line pt-4 text-[13px]">
+   435→                  <div className="flex justify-between"><dt className="text-muted-foreground">جمع اقلام</dt><dd><Money value={o.subtotal} /></dd></div>
+   436→                  {o.servicesTotal > 0 && <div className="flex justify-between"><dt className="text-muted-foreground">خدمات جانبی</dt><dd><Money value={o.servicesTotal} /></dd></div>}
+   437→                  <div className="flex justify-between"><dt className="text-muted-foreground">هزینهٔ ارسال</dt><dd><Money value={o.shippingCost} /></dd></div>
+   438→                  <div className="flex justify-between"><dt className="text-muted-foreground">مالیات ({fa(o.taxPercent)}٪)</dt><dd><Money value={o.taxAmount} /></dd></div>
+   439→                  <div className="flex justify-between border-t border-line pt-2.5 text-[15px] font-black text-heading"><dt>مبلغ کل</dt><dd className="text-brand"><Money value={o.total} /></dd></div>
+   440→                </dl>
+   441→              </div>
+   442→
+   443→              {/* رویدادها */}
+   444→              <div className="card-base p-5 md:p-6">
+   445→                <h2 className="text-[16px] font-extrabold text-heading">روند سفارش</h2>
+   446→                <p className="mt-1 text-[12.5px] text-muted-foreground">رویدادهای ثبت‌شده برای این سفارش — به ترتیب وقوع.</p>
+   447→                {data.events.length === 0 ? (
+   448→                  <p className="mt-6 text-[13px] text-muted-foreground">هنوز رویدادی ثبت نشده است.</p>
+   449→                ) : (
+   450→                  <div className="mt-6">
+   451→                    <Timeline>
+   452→                      {[...data.events].reverse().map((ev, i) => (
+   453→                        <TimelineItem key={ev.id} accent={i === 0}>
+   454→                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+   455→                            <span className="text-[12px] text-muted-foreground">{formatDateTime(ev.createdAt)}</span>
+   456→                            <span className="chip">{EVENT_KIND[ev.kind] ?? ev.kind}</span>
+   457→                          </div>
+   458→                          {ev.actorName && <p className="mt-1 text-[12.5px] font-bold text-heading">{ev.actorName}</p>}
+   459→                          <EventBody ev={ev} stages={ORDER_STATUS} />
+   460→                        </TimelineItem>
+   461→                      ))}
+   462→                    </Timeline>
+   463→                  </div>
+   464→                )}
+   465→              </div>
+   466→
+   467→              {/* پرداخت‌ها */}
+   468→              <div className="card-base p-5 md:p-6">
+   469→                <div className="flex flex-wrap items-center justify-between gap-3">
+   470→                  <h2 className="text-[16px] font-extrabold text-heading">پرداخت‌ها</h2>
+   471→                  {pendingPayments.length > 0 && (
+   472→                    <span className="chip border-warn/30 bg-warn-subtle text-warn">{fa(pendingPayments.length)} پرداخت در انتظار</span>
+   473→                  )}
+   474→                </div>
+   475→                {payments.length === 0 ? (
+   476→                  <p className="mt-5 text-[13px] text-muted-foreground">برای این سفارش پرداختی ثبت نشده است.</p>
+   477→                ) : (
+   478→                  <div className="mt-5 overflow-x-auto">
+   479→                    <table className="data-table min-w-[560px]">
+   480→                      <thead>
+   481→                        <tr>
+   482→                          <th>کد</th>
+   483→                          <th>شرح</th>
+   484→                          <th>مبلغ</th>
+   485→                          <th>وضعیت</th>
+   486→                          <th>تاریخ</th>
+   487→                          <th></th>
+   488→                        </tr>
+   489→                      </thead>
+   490→                      <tbody>
+   491→                        {payments.map((p) => (
+   492→                          <tr key={p.code}>
+   493→                            <td><CodeChip code={p.code} /></td>
+   494→                            <td className="max-w-56">{p.milestone || p.description || "—"}</td>
+   495→                            <td><Money value={p.amount} className="font-bold" /></td>
+   496→                            <td><StatusChip value={p.status} kind="payment" /></td>
+   497→                            <td className="text-muted-foreground">{formatDate(p.createdAt)}</td>
+   498→                            <td>
+   499→                              {p.status === "PENDING" && o.status === "PENDING_PAYMENT" && (
+   500→                                <Button
+   501→                                  size="sm"
+   502→                                  className="btn-primary h-9 px-4 text-[12.5px]"
+   503→                                  disabled={paying === p.code}
+   504→                                  onClick={() => pay(p.code)}
+   505→                                >
+   506→                                  {paying === p.code ? "در حال انتقال…" : "پرداخت آنلاین"}
+   507→                                </Button>
+   508→                              )}
+   509→                            </td>
+   510→                          </tr>
+   511→                        ))}
+   512→                      </tbody>
+   513→                    </table>
+   514→                  </div>
+   515→                )}
+   516→              </div>
+   517→            </div>
+   518→
+   519→            {/* ستون کنار */}
+   520→            <aside className="space-y-6">
+   521→              <div className="card-base p-5">
+   522→                <div className="flex flex-wrap items-center gap-2">
+   523→                  <StatusChip value={o.status} kind="order" live={o.status === "PROCESSING"} />
+   524→                  <CodeChip code={o.code} />
+   525→                </div>
+   526→                <dl className="mt-4 space-y-2.5 text-[13px]">
+   527→                  <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   528→                    <dt className="text-muted-foreground">تاریخ ثبت</dt>
+   529→                    <dd>{formatDate(o.createdAt)}</dd>
+   530→                  </div>
+   531→                  <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   532→                    <dt className="text-muted-foreground">خریدار</dt>
+   533→                    <dd className="font-bold">{o.buyerName || "—"}</dd>
+   534→                  </div>
+   535→                  {(o.shipCity || o.shipProvince) && (
+   536→                    <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   537→                      <dt className="text-muted-foreground">مقصد ارسال</dt>
+   538→                      <dd className="flex items-center gap-1.5 font-bold"><MapPin size={13} className="text-brand" />{o.shipCity || o.shipProvince}</dd>
+   539→                    </div>
+   540→                  )}
+   541→                  {o.freightMethod && (
+   542→                    <div className="flex justify-between gap-3">
+   543→                      <dt className="text-muted-foreground">شیوهٔ ارسال</dt>
+   544→                      <dd className="max-w-[180px] text-end">{o.freightMethod}</dd>
+   545→                    </div>
+   546→                  )}
+   547→                </dl>
+   548→              </div>
+   549→
+   550→              {o.status === "PENDING_PAYMENT" && pendingPayments.length > 0 && (
+   551→                <div className="rounded-2xl border border-brand/30 bg-brand-subtle p-5">
+   552→                  <p className="text-[13.5px] font-extrabold text-brand">این سفارش در انتظار پرداخت است.</p>
+   553→                  <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">
+   554→                    برای ورود سفارش به صف آماده‌سازی، مبلغ را از بخش پرداخت‌ها تسویه کنید.
+   555→                  </p>
+   556→                </div>
+   557→              )}
+   558→
+   559→              <div className="rounded-2xl border border-dashed border-line-strong px-5 py-4 text-[12.5px] leading-6 text-muted-foreground">
+   560→                سؤالی دربارهٔ این سفارش دارید؟ با کارگاه تماس بگیرید و کد
+   561→                <CodeChip code={o.code} /> را بگویید.
+   562→              </div>
+   563→            </aside>
+   564→          </div>
+   565→        </Section>
+   566→      </>
+   567→    );
+   568→  }
+   569→
+   570→  /* ═══ درخواست ساخت ═══ */
+   571→  const r = data.request;
+   572→  return (
+   573→    <>
+   574→      <PageHead kicker={`پیگیری ${r.code}`} title={r.title}>
+   575→        {stateBanner}
+   576→      </PageHead>
+   577→
+   578→      <Section>
+   579→        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+   580→          <div>
+   581→            <div className="card-base p-5 shadow-md md:p-6">
+   582→              <h2 className="text-[16px] font-extrabold text-heading">روند رسیدگی</h2>
+   583→              <p className="mt-1 text-[12.5px] text-muted-foreground">رویدادهایی که برای شما ثبت شده‌اند — به ترتیب وقوع.</p>
+   584→              {data.events.length === 0 ? (
+   585→                <p className="mt-6 text-[13px] text-muted-foreground">هنوز رویدادی ثبت نشده است.</p>
+   586→              ) : (
+   587→                <div className="mt-6">
+   588→                  <Timeline>
+   589→                    {[...data.events].reverse().map((ev, i) => (
+   590→                      <TimelineItem key={ev.id} accent={i === 0}>
+   591→                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+   592→                          <span className="text-[12px] text-muted-foreground">{formatDateTime(ev.createdAt)}</span>
+   593→                          <span className="chip">{EVENT_KIND[ev.kind] ?? ev.kind}</span>
+   594→                        </div>
+   595→                        {ev.actorName && (
+   596→                          <p className="mt-1 text-[12.5px] font-bold text-heading">{ev.actorName}</p>
+   597→                        )}
+   598→                        <EventBody ev={ev} />
+   599→                      </TimelineItem>
+   600→                    ))}
+   601→                  </Timeline>
+   602→                </div>
+   603→              )}
+   604→            </div>
+   605→
+   606→            <div className="card-base mt-6 p-5 md:p-6">
+   607→              <div className="flex flex-wrap items-center justify-between gap-3">
+   608→                <h2 className="text-[16px] font-extrabold text-heading">پرداخت‌ها</h2>
+   609→                {pendingPayments.length > 0 && (
+   610→                  <span className="chip border-warn/30 bg-warn-subtle text-warn">{new Intl.NumberFormat("fa-IR").format(pendingPayments.length)} پرداخت در انتظار</span>
+   611→                )}
+   612→              </div>
+   613→              {payments.length === 0 ? (
+   614→                <p className="mt-5 text-[13px] text-muted-foreground">برای این درخواست پرداختی ثبت نشده است.</p>
+   615→              ) : (
+   616→                <div className="mt-5 overflow-x-auto">
+   617→                  <table className="data-table min-w-[560px]">
+   618→                    <thead>
+   619→                      <tr>
+   620→                        <th>کد</th>
+   621→                        <th>شرح</th>
+   622→                        <th>مبلغ</th>
+   623→                        <th>وضعیت</th>
+   624→                        <th>تاریخ</th>
+   625→                        <th></th>
+   626→                      </tr>
+   627→                    </thead>
+   628→                    <tbody>
+   629→                      {payments.map((p) => (
+   630→                        <tr key={p.code}>
+   631→                          <td><CodeChip code={p.code} /></td>
+   632→                          <td className="max-w-56">{p.milestone || p.description || "—"}</td>
+   633→                          <td><Money value={p.amount} className="font-bold" /></td>
+   634→                          <td><StatusChip value={p.status} kind="payment" /></td>
+   635→                          <td className="text-muted-foreground">{formatDate(p.createdAt)}</td>
+   636→                          <td>
+   637→                            {p.status === "PENDING" && (
+   638→                              <Button
+   639→                                size="sm"
+   640→                                className="btn-primary h-9 px-4 text-[12.5px]"
+   641→                                disabled={paying === p.code}
+   642→                                onClick={() => pay(p.code)}
+   643→                              >
+   644→                                {paying === p.code ? "در حال انتقال…" : "پرداخت آنلاین"}
+   645→                              </Button>
+   646→                            )}
+   647→                          </td>
+   648→                        </tr>
+   649→                      ))}
+   650→                    </tbody>
+   651→                  </table>
+   652→                </div>
+   653→              )}
+   654→            </div>
+   655→          </div>
+   656→
+   657→          <aside className="space-y-6">
+   658→            <div className="card-base p-5">
+   659→              <div className="flex flex-wrap items-center gap-2">
+   660→                <StatusChip value={r.stage} kind="request" />
+   661→                <CodeChip code={r.code} />
+   662→              </div>
+   663→              <dl className="mt-4 space-y-2.5 text-[13px]">
+   664→                <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   665→                  <dt className="text-muted-foreground">تاریخ ثبت</dt>
+   666→                  <dd>{formatDate(r.createdAt)}</dd>
+   667→                </div>
+   668→                {r.deadline && (
+   669→                  <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   670→                    <dt className="text-muted-foreground">مهلت تحویل</dt>
+   671→                    <dd>{formatDate(r.deadline)}</dd>
+   672→                  </div>
+   673→                )}
+   674→                {r.service && (
+   675→                  <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   676→                    <dt className="text-muted-foreground">خدمت</dt>
+   677→                    <dd className="text-end">{r.service.title}</dd>
+   678→                  </div>
+   679→                )}
+   680→                {r.material && (
+   681→                  <div className="flex justify-between gap-3 border-b border-line pb-2.5">
+   682→                    <dt className="text-muted-foreground">متریال</dt>
+   683→                    <dd>{r.material}</dd>
+   684→                  </div>
+   685→                )}
+   686→                <div className="flex justify-between gap-3">
+   687→                  <dt className="text-muted-foreground">تعداد</dt>
+   688→                  <dd className="num">{new Intl.NumberFormat("fa-IR").format(r.quantity)}</dd>
+   689→                </div>
+   690→              </dl>
+   691→            </div>
+   692→
+   693→            {r.project && (
+   694→              <div className="rounded-2xl border border-brand/30 bg-brand-subtle p-5">
+   695→                <p className="text-[13px] font-extrabold text-brand">این درخواست به پروژهٔ ساخت تبدیل شده است.</p>
+   696→                <p className="mt-2 text-[14px] font-extrabold text-heading">{r.project.title}</p>
+   697→                <div className="mt-3 flex flex-wrap items-center gap-2">
+   698→                  <StatusChip value={r.project.status} kind="project" />
+   699→                  <CodeChip code={r.project.code} />
+   700→                </div>
+   701→                <div className="mt-4">
+   702→                  <div className="mb-1.5 flex items-center justify-between text-[12px] text-muted-foreground">
+   703→                    <span>درصد پیشرفت</span>
+   704→                    <span className="num font-black text-foreground">{new Intl.NumberFormat("fa-IR").format(r.project.progressPercent)}٪</span>
+   705→                  </div>
+   706→                  <div className="h-2.5 overflow-hidden rounded-full border border-line bg-surface-2">
+   707→                    <motion.div
+   708→                      initial={{ width: 0 }}
+   709→                      whileInView={{ width: `${r.project.progressPercent}%` }}
+   710→                      viewport={{ once: true }}
+   711→                      transition={{ duration: 1, ease: "easeOut" }}
+   712→                      className="h-full rounded-full"
+   713→                      style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+   714→                    />
+   715→                  </div>
+   716→                </div>
+   717→                {user && (
+   718→                  <LinkButton to={`/portal/projects/${r.project.code}`} variant="outline" className="mt-4 w-full">
+   719→                    مشاهده در پرتال
+   720→                  </LinkButton>
+   721→                )}
+   722→              </div>
+   723→            )}
+   724→
+   725→            <div className="rounded-2xl border border-dashed border-line-strong px-5 py-4 text-[12.5px] leading-6 text-muted-foreground">
+   726→              سؤالی دربارهٔ این درخواست دارید؟ با کارگاه تماس بگیرید و کد
+   727→              <CodeChip code={r.code} /> را بگویید.
+   728→            </div>
+   729→          </aside>
+   730→        </div>
+   731→      </Section>
+   732→    </>
+   733→  );
+   734→}
+   735→

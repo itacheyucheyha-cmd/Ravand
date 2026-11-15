@@ -2,18 +2,20 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { api, post } from "@/lib/client";
 import {
   PageHead, Section, Figure, Money, SpecTable, StatusChip, RichText, A, LinkButton, Loading, ErrorBox, Empty, Field,
+  Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/format";
 import { COURSE_KIND, COURSE_LEVEL } from "@/lib/labels";
+import { Layers, CheckCircle } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -45,7 +47,7 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-s-2 border-brand ps-4 md:ps-5">
-      <h2 className="text-[16px] font-bold text-heading">{title}</h2>
+      <h2 className="text-[16px] font-extrabold text-heading">{title}</h2>
       <div className="mt-2 text-[14px] leading-[2] text-foreground">{children}</div>
     </section>
   );
@@ -97,38 +99,36 @@ export function TrainingPage() {
           <Empty title="دوره‌ای فعال نیست" sub="برای اطلاع از دوره‌های بعدی، در خبرنامه عضو شوید." />
         )}
         {data && data.courses.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-3">
+          <Stagger className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {data.courses.map((c) => (
-              <A
-                key={c.slug}
-                to={`/training/${c.slug}`}
-                className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-card transition-colors hover:border-line-strong"
-              >
-                <div className="aspect-[16/9] overflow-hidden border-b border-line">
-                  <img src={c.cover} alt={c.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="chip border-brand/40 text-brand">{COURSE_KIND[c.kind] ?? c.kind}</span>
-                    <span className="chip">{COURSE_LEVEL[c.level] ?? c.level}</span>
-                    <StatusChip value={c.status} kind="course" />
+              <StaggerItem key={c.slug}>
+                <A
+                  to={`/training/${c.slug}`}
+                  className="card-hover group flex h-full flex-col overflow-hidden"
+                >
+                  <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+                    <img src={c.cover} alt={c.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+                    <span className="absolute top-3 start-3"><StatusChip value={c.status} kind="course" /></span>
                   </div>
-                  <h3 className="mt-3 text-[15.5px] font-bold leading-7 text-heading">{c.title}</h3>
-                  <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{c.summary}</p>
-                  <p className="mt-4 border-t border-line pt-3 text-[12px] text-muted-foreground">
-                    <span className="num">{fa(c.sessionCount)}</span> جلسه · <span className="num">{fa(c.durationHours)}</span> ساعت
-                    {c.startDate && <> · شروع {formatDate(c.startDate)}</>}
-                  </p>
-                  <div className="mt-3 flex items-end justify-between">
-                    <Money value={c.price} className="text-[14px] font-bold text-heading" />
-                    <span className="text-[11.5px] text-muted-foreground">
-                      ظرفیت: <span className="num">{fa(Math.max(0, c.capacity - c.registrations))}</span> نفر
-                    </span>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-brand/25 bg-brand-subtle px-2.5 py-1 text-[11px] font-bold text-brand">{COURSE_KIND[c.kind] ?? c.kind}</span>
+                      <span className="chip">{COURSE_LEVEL[c.level] ?? c.level}</span>
+                    </div>
+                    <h3 className="mt-3 text-[15.5px] font-extrabold leading-7 text-heading">{c.title}</h3>
+                    <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{c.summary}</p>
+                    <div className="mt-auto flex items-end justify-between border-t border-line pt-3.5">
+                      <div className="text-[11.5px] text-muted-foreground">
+                        <span className="flex items-center gap-1.5"><Layers size={13} className="text-brand" /> <span className="num">{fa(c.sessionCount)}</span> جلسه</span>
+                        {c.startDate && <span className="mt-1 block">شروع: {formatDate(c.startDate)}</span>}
+                      </div>
+                      <Money value={c.price} className="text-[13.5px] font-black text-heading" />
+                    </div>
                   </div>
-                </div>
-              </A>
+                </A>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         )}
       </Section>
     </>
@@ -205,26 +205,30 @@ export function CourseDetailPage({ slug }: { slug: string }) {
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_340px]">
         {/* ── ستون اصلی ── */}
         <article>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="chip border-brand/40 text-brand">{COURSE_KIND[c.kind] ?? c.kind}</span>
-            <span className="chip">{COURSE_LEVEL[c.level] ?? c.level}</span>
-            <StatusChip value={c.status} kind="course" />
-          </div>
-          <h1 className="mt-3 text-[26px] font-bold leading-[1.45] text-heading md:text-[32px]">{c.title}</h1>
-          <p className="mt-3 max-w-3xl text-[14.5px] leading-[2] text-muted-foreground">{c.summary}</p>
+          <Reveal>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-brand/25 bg-brand-subtle px-2.5 py-1 text-[11px] font-bold text-brand">{COURSE_KIND[c.kind] ?? c.kind}</span>
+              <span className="chip">{COURSE_LEVEL[c.level] ?? c.level}</span>
+              <StatusChip value={c.status} kind="course" />
+            </div>
+            <h1 className="mt-4 text-[26px] font-black leading-[1.45] text-heading md:text-[32px]">{c.title}</h1>
+            <p className="mt-3 max-w-3xl text-[14.5px] leading-[2] text-muted-foreground">{c.summary}</p>
+          </Reveal>
 
-          <Figure src={c.cover} alt={c.title} ratio="aspect-[16/9]" className="mt-6" />
+          <Reveal delay={0.1} className="mt-6">
+            <Figure src={c.cover} alt={c.title} ratio="aspect-[16/9]" />
+          </Reveal>
 
           {c.description && (
-            <div className="mt-8">
+            <Reveal className="mt-8">
               <RichText body={c.description} />
-            </div>
+            </Reveal>
           )}
 
           <div className="mt-10 space-y-9">
             {syllabus.length > 0 && (
               <Block title="سرفصل">
-                <ol className="list-decimal space-y-1.5 ps-5">
+                <ol className="list-decimal space-y-1.5 ps-5 marker:text-brand">
                   {syllabus.map((s, i) => <li key={i}>{s}</li>)}
                 </ol>
               </Block>
@@ -244,59 +248,72 @@ export function CourseDetailPage({ slug }: { slug: string }) {
 
         {/* ── ستون کنار ── */}
         <aside className="space-y-4 self-start lg:sticky lg:top-24">
-          <div className="rounded-[4px] border border-line bg-card p-5">
-            <h2 className="text-[14px] font-bold text-heading">جزئیات برگزاری</h2>
-            <div className="mt-3">
-              <SpecTable
-                rows={[
-                  ["نوع", COURSE_KIND[c.kind] ?? c.kind],
-                  ["سطح", COURSE_LEVEL[c.level] ?? c.level],
-                  ["مدرس", c.instructorName],
-                  ["تعداد جلسات", `${fa(c.sessionCount)} جلسه`],
-                  ["مدت", `${fa(c.durationHours)} ساعت`],
-                  ["زمان‌بندی", c.scheduleNote],
-                  ["محل برگزاری", c.location],
-                  ["شروع", formatDate(c.startDate)],
-                ]}
-              />
-            </div>
-
-            {/* ظرفیت */}
-            <div className="mt-5 border-t border-line pt-4">
-              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-                <span>ظرفیت باقیمانده</span>
-                <span className="num font-bold text-foreground">{fa(remaining)} نفر</span>
+          <Reveal delay={0.15}>
+            <div className="card-base p-5 shadow-sm">
+              <h2 className="text-[14px] font-extrabold text-heading">جزئیات برگزاری</h2>
+              <div className="mt-3">
+                <SpecTable
+                  rows={[
+                    ["نوع", COURSE_KIND[c.kind] ?? c.kind],
+                    ["سطح", COURSE_LEVEL[c.level] ?? c.level],
+                    ["مدرس", c.instructorName],
+                    ["تعداد جلسات", `${fa(c.sessionCount)} جلسه`],
+                    ["مدت", `${fa(c.durationHours)} ساعت`],
+                    ["زمان‌بندی", c.scheduleNote],
+                    ["محل برگزاری", c.location],
+                    ["شروع", formatDate(c.startDate)],
+                  ]}
+                />
               </div>
-              <div className="mt-2 rounded-[4px] border border-line p-1">
-                <Progress value={pct} className="h-[10px] rounded-[2px]" aria-label={`${fa(pct)} درصد ظرفیت تکمیل شده`} />
-              </div>
-            </div>
 
-            {/* قیمت و ثبت‌نام */}
-            <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
-              <span className="text-[12px] text-muted-foreground">شهریه</span>
-              <Money value={c.price} className="text-[18px] font-bold text-heading" />
+              {/* ظرفیت */}
+              <div className="mt-5 border-t border-line pt-4">
+                <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+                  <span>ظرفیت باقیمانده</span>
+                  <span className="num font-black text-heading">{fa(remaining)} نفر</span>
+                </div>
+                <div
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3"
+                  role="progressbar"
+                  aria-label={`${fa(pct)} درصد ظرفیت تکمیل شده`}
+                >
+                  <motion.div
+                    initial={{ width: 0 }}
+                    whileInView={{ width: `${pct}%` }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 1.1, ease: "easeOut" }}
+                    className="h-full rounded-full"
+                    style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+                  />
+                </div>
+              </div>
+
+              {/* قیمت و ثبت‌نام */}
+              <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
+                <span className="text-[12px] text-muted-foreground">شهریه</span>
+                <Money value={c.price} className="text-[18px] font-black text-heading" />
+              </div>
+              <Button
+                className="btn-primary mt-4 h-12 w-full text-[14px]"
+                disabled={c.status !== "OPEN" || submitting}
+                onClick={() => {
+                  setResult(null);
+                  setErrors({});
+                  setOpen(true);
+                }}
+              >
+                {buttonLabel}
+              </Button>
+              {c.status !== "OPEN" && (
+                <p className="mt-3 text-[12px] leading-6 text-muted-foreground">
+                  {c.status === "FULL"
+                    ? "ظرفیت این دوره تکمیل شده است؛ برای دورهٔ بعدی با کارگاه تماس بگیرید."
+                    : "ثبت‌نام این دوره بسته است. فهرست دوره‌های فعال را ببینید."}
+                </p>
+              )}
+              <LinkButton to="/contact" variant="outline" className="mt-3 w-full justify-center">سؤال دربارهٔ دوره</LinkButton>
             </div>
-            <Button
-              className="mt-4 h-11 w-full rounded-[4px] font-bold"
-              disabled={c.status !== "OPEN" || submitting}
-              onClick={() => {
-                setResult(null);
-                setErrors({});
-                setOpen(true);
-              }}
-            >
-              {buttonLabel}
-            </Button>
-            {c.status !== "OPEN" && (
-              <p className="mt-3 text-[12px] leading-6 text-muted-foreground">
-                {c.status === "FULL"
-                  ? "ظرفیت این دوره تکمیل شده است؛ برای دورهٔ بعدی با کارگاه تماس بگیرید."
-                  : "ثبت‌نام این دوره بسته است. فهرست دوره‌های فعال را ببینید."}
-              </p>
-            )}
-            <LinkButton to="/contact" variant="outline" className="mt-3 w-full justify-center">سؤال دربارهٔ دوره</LinkButton>
-          </div>
+          </Reveal>
         </aside>
       </div>
 
@@ -311,7 +328,7 @@ export function CourseDetailPage({ slug }: { slug: string }) {
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>ثبت‌نام در دوره</DialogTitle>
             <DialogDescription>
@@ -321,7 +338,15 @@ export function CourseDetailPage({ slug }: { slug: string }) {
 
           {result ? (
             <div className="pb-3 text-center">
-              <p className="text-[16px] font-bold text-heading">
+              <motion.span
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-ok/25 bg-ok-subtle text-ok"
+              >
+                <CheckCircle size={30} />
+              </motion.span>
+              <p className="mt-4 text-[16px] font-extrabold text-heading">
                 {result.status === "WAITLIST" ? "در لیست انتظار قرار گرفتید" : "ثبت‌نام ثبت شد"}
               </p>
               <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
@@ -330,38 +355,38 @@ export function CourseDetailPage({ slug }: { slug: string }) {
                   : "برای تأیید نهایی با شما تماس می‌گیریم."}
               </p>
               <div className="mt-5 flex justify-center">
-                <span className="code-chip px-3 py-1.5 text-[15px]">{result.code}</span>
+                <span className="code-chip px-3 py-1.5 text-[15px] font-bold">{result.code}</span>
               </div>
               <p className="mt-3 text-[12px] text-muted-foreground">کد پیگیری را نگه دارید.</p>
-              <Button variant="outline" className="mt-6 h-11 w-full rounded-[4px] font-bold" onClick={() => setOpen(false)}>
+              <Button variant="outline" className="mt-6 h-11 w-full rounded-xl font-bold" onClick={() => setOpen(false)}>
                 بستن
               </Button>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4" noValidate>
               <Field label="نام و نام خانوادگی" required error={errors.name}>
-                <Input value={form.name} onChange={set("name")} className="h-11 rounded-[4px]" placeholder="مثلاً: علی کریمی" />
+                <Input value={form.name} onChange={set("name")} className="h-11 rounded-xl" placeholder="مثلاً: علی کریمی" />
               </Field>
               <Field label="شمارهٔ همراه" required error={errors.phone}>
                 <Input
                   value={form.phone}
                   onChange={set("phone")}
-                  className="h-11 rounded-[4px]"
+                  className="h-11 rounded-xl"
                   placeholder="09xxxxxxxxx"
                   inputMode="numeric"
                   dir="ltr"
                 />
               </Field>
               <Field label="ایمیل" hint="برای ارسال فایل‌های دوره (اختیاری)">
-                <Input value={form.email} onChange={set("email")} className="h-11 rounded-[4px]" type="email" dir="ltr" />
+                <Input value={form.email} onChange={set("email")} className="h-11 rounded-xl" type="email" dir="ltr" />
               </Field>
               <Field label="سازمان">
-                <Input value={form.org} onChange={set("org")} className="h-11 rounded-[4px]" placeholder="نام شرکت یا دانشگاه (اختیاری)" />
+                <Input value={form.org} onChange={set("org")} className="h-11 rounded-xl" placeholder="نام شرکت یا دانشگاه (اختیاری)" />
               </Field>
               <Field label="یادداشت">
-                <Textarea value={form.note} onChange={set("note")} className="min-h-24 rounded-[4px]" placeholder="سؤال یا نکته‌ای دربارهٔ پیش‌زمینهٔ خودتان (اختیاری)" />
+                <Textarea value={form.note} onChange={set("note")} className="min-h-24 rounded-xl" placeholder="سؤال یا نکته‌ای دربارهٔ پیش‌زمینهٔ خودتان (اختیاری)" />
               </Field>
-              <Button type="submit" className="h-11 w-full rounded-[4px] font-bold" disabled={submitting}>
+              <Button type="submit" className="btn-primary h-11 w-full" disabled={submitting}>
                 {submitting ? "در حال ثبت…" : "ثبت اطلاعات"}
               </Button>
             </form>

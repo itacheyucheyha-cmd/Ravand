@@ -9,31 +9,32 @@ import { persianYear } from "../src/lib/services";
 const db = new PrismaClient();
 
 const IMG = {
-  hero: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/32fd9c4d37e1.jpg",
-  workshopWide: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/7f4b5388e11c.jpg",
-  cnc5axis: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/fd8c13a58c54.jpeg",
-  cnc5axisB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/812317e61902.jpg",
-  haas: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/0534bd399e68.jpg",
-  edm: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/a40c6d2cb152.jpg",
-  scanner: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/836c2f07a79e.jpg",
-  fdm: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3fe73029b3af.webp",
-  fdmB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/cec62ef33a87.webp",
-  sla: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/266974678451.png",
-  slaB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/530168e34e80.jpg",
-  cad: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/5b118e78d2c8.jpg",
-  cadB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/5611a9e5133a.png",
-  lathe: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c86db267be5c.jpg",
-  latheB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3d9b021e67a6.jpg",
-  turbine: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d2bbed02da65.jpg",
-  turbineB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/8bcbe5469658.jpg",
-  laser: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/09dd60240ae6.jpg",
-  laserB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/090bcd6dca4d.jpg",
-  blueprint: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/0aee85508349.jpg",
-  blueprintB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/809e575b5cd3.jpg",
-  medical: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/6ee5160daf1f.png",
-  medicalB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/11959b04ab8a.png",
-  metalPrint: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/4f7d5a6cda57.jpg",
-  metalPrintB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/412d41c4e39f.png",
+  hero: "/img/hero-cnc.png",
+  workshopWide: "/img/workshop-wide.png",
+  cnc5axis: "/img/hero-cnc.png",
+  cnc5axisB: "/img/svc-5axis.png",
+  haas: "/img/mach-vmill.png",
+  edm: "/img/mach-edm.png",
+  scanner: "/img/mach-scanner.png",
+  fdm: "/img/svc-fdm.png",
+  fdmB: "/img/svc-fdm.png",
+  sla: "/img/svc-sla.png",
+  slaB: "/img/svc-sla.png",
+  cad: "/img/svc-cad.png",
+  cadB: "/img/svc-cad.png",
+  lathe: "/img/svc-lathe.png",
+  latheB: "/img/svc-lathe.png",
+  turbine: "/img/svc-turbine.png",
+  turbineB: "/img/svc-turbine.png",
+  laser: "/img/svc-laser.png",
+  laserB: "/img/svc-laser.png",
+  blueprint: "/img/svc-metrology.png",
+  blueprintB: "/img/svc-metrology.png",
+  medical: "/img/svc-sla.png",
+  medicalB: "/img/svc-sla.png",
+  metalPrint: "/img/svc-turbine.png",
+  metalPrintB: "/img/svc-fdm.png",
+  cmm: "/img/svc-metrology.png",
   caliper: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/4fe898309f1f.jpg",
   tiRod: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/334f73fc6309.png",
   tiRodB: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/bb3fe4a12dde.jpg",
@@ -112,6 +113,8 @@ async function main() {
     ["contact.hours", "شنبه تا چهارشنبه، ۸ تا ۱۶", "ساعت کاری", "general"],
     ["finance.tax_percent", "10", "درصد مالیات بر ارزش افزوده", "finance"],
     ["finance.default_currency", "IRR", "واحد پول", "finance"],
+    ["theme.palette", "forest", "پالت رنگی سایت", "general"],
+    ["theme.mode", "light", "حالت نمایش پیش‌فرض", "general"],
   ];
   for (const [key, value, label, group] of settings) {
     await db.siteSetting.create({ data: { key, value, label, group } });
@@ -451,14 +454,12 @@ async function main() {
   await db.contactMessage.create({ data: { kind: "TECHNICAL", name: "فاطمه احمدی", email: "ahmadi@example.com", phone: "09351112233", subject: "استعلام قیمت ماشین‌کاری", body: "برای ۵۰۰ عدد قطعهٔ آلومینیومی استعلام قیمت می‌خواهم.", status: "READ" } });
   await db.grantRequest.create({ data: { code: code("GRT", 1), applicantName: "دکتر احمد محمدی", affiliation: "دانشگاه سیستان و بلوچستان", email: "mohammadi@example.ac.ir", phone: "09121119988", title: "حمایت پژوهشی پروژهٔ چاپ پودر فلز", researchArea: "ساخت افزودنی فلز", abstract: "درخواست حمایت برای خرید پودر اینکونل و اجرای آزمون‌های مکانیکی.", requiredSupport: "تأمین متریال و هزینهٔ آزمون", status: "REVIEWING" } });
 
-  // ── سفارش‌های نمونه (برای پرتال) ──
+  // ── سفارش‌های نمونه (برای پرتال و پیگیری — همهٔ وضعیت‌ها) ──
   async function makeOrder(idx: number, status: string, itemsSpec: { slug: string; qty: number }[], opts: { paid?: boolean; tracking?: string } = {}) {
     const items: { titleSnapshot: string; skuSnapshot: string; unitPrice: number; quantity: number; unit: string; lineTotal: number; productId: string | null; isDigital: boolean }[] = [];
-    let productRows = [];
     for (const it of itemsSpec) {
       const p = await db.product.findUnique({ where: { slug: it.slug } });
       if (!p) continue;
-      productRows.push(p);
       items.push({ titleSnapshot: p.title, skuSnapshot: p.sku, unitPrice: p.price, quantity: it.qty, unit: p.unit, lineTotal: p.price * it.qty, productId: p.id, isDigital: p.kind === "DIGITAL" });
     }
     const subtotal = items.reduce((s, i) => s + i.lineTotal, 0);
@@ -466,15 +467,48 @@ async function main() {
     const taxPercent = 10;
     const taxAmount = Math.round(((subtotal + shippingCost) * taxPercent) / 100);
     const total = subtotal + shippingCost + taxAmount;
-    const order = await db.order.create({ data: { code: code("ORD", idx), customerId: customer.id, userId: customerUser.id, status, buyerName: "مشتری نمونه", buyerPhone: "09121234567", buyerEmail: "customer@example.ir", buyerType: "LEGAL", companyName: "شرکت آزمایشی پارس", needsOfficialInvoice: true, shipProvince: "سیستان و بلوچستان", shipCity: "زاهدان", shipAddress: "پارک علم و فناوری، ساختمان فناوری‌های پیشرفته", shipPostalCode: "9813733666", freightMethod: "پست پیشتاز — قرنطینهٔ بسته", packagingProtocol: "بسته‌بندی ضدضربه دو لایه", subtotal, shippingCost, taxPercent, taxAmount, total, trackingNo: opts.tracking ?? "", createdAt: daysAgo(20 - idx * 6), items: { create: items } } });
+    const createdAt = daysAgo(24 - idx * 3);
+    const order = await db.order.create({ data: { code: code("ORD", idx), customerId: customer.id, userId: customerUser.id, status, buyerName: "مشتری نمونه", buyerPhone: "09121234567", buyerEmail: "customer@example.ir", buyerType: "LEGAL", companyName: "شرکت آزمایشی پارس", needsOfficialInvoice: true, shipProvince: "سیستان و بلوچستان", shipCity: "زاهدان", shipAddress: "پارک علم و فناوری، ساختمان فناوری‌های پیشرفته", shipPostalCode: "9813733666", freightMethod: "پست پیشتاز — قرنطینهٔ بسته", packagingProtocol: "بسته‌بندی ضدضربه دو لایه", subtotal, shippingCost, taxPercent, taxAmount, total, trackingNo: opts.tracking ?? "", shippedAt: ["SHIPPED", "DELIVERED"].includes(status) ? daysAgo(24 - idx * 3 - 1) : null, deliveredAt: status === "DELIVERED" ? daysAgo(24 - idx * 3 - 0.5) : null, createdAt, items: { create: items } } });
+
+    // خط زمانی رویدادها — از ثبت تا وضعیت فعلی (همه قابل‌مشاهدهٔ مشتری)
+    const flow: { stage: string; message: string; kind: string; actor: string }[] = [
+      { stage: "PENDING_PAYMENT", message: "سفارش شما ثبت شد و در انتظار پرداخت آنلاین است.", kind: "CREATED", actor: "سیستم" },
+    ];
     if (opts.paid) {
-      await db.payment.create({ data: { code: code("PAY", idx + 10), orderId: order.id, customerId: customer.id, amount: total, status: "PAID", method: "GATEWAY", provider: "mock", referenceId: `MOCK-${Date.now() % 100000}`, cardMask: "6037-99**-**-4412", paidAt: daysAgo(20 - idx * 6, 2), description: "پرداخت سفارش فروشگاه", verificationCode: `RV-${100000 + idx}` } });
+      flow.push({ stage: "PENDING_PAYMENT", message: "پرداخت با موفقیت انجام شد.", kind: "PAYMENT_PAID", actor: "درگاه پرداخت" });
+    }
+    if (["PAID", "PROCESSING", "SHIPPED", "DELIVERED"].includes(status)) {
+      flow.push({ stage: "PAID", message: "پرداخت سفارش تأیید و ثبت شد.", kind: "STAGE", actor: "کارگاه روند" });
+    }
+    if (["PROCESSING", "SHIPPED", "DELIVERED"].includes(status)) {
+      flow.push({ stage: "PROCESSING", message: "سفارش وارد صف آماده‌سازی کارگاه شد.", kind: "STAGE", actor: "کارگاه روند" });
+    }
+    if (["SHIPPED", "DELIVERED"].includes(status)) {
+      flow.push({ stage: "SHIPPED", message: `سفارش به شرکت حمل تحویل شد. کد رهگیری مرسوله: ${opts.tracking ?? `RF${100000000 + idx}IR`}`, kind: "STAGE", actor: "کارگاه روند" });
+    }
+    if (status === "DELIVERED") {
+      flow.push({ stage: "DELIVERED", message: "سفارش تحویل داده شد. از خرید شما سپاسگزاریم.", kind: "STAGE", actor: "کارگاه روند" });
+    }
+    if (status === "CANCELED") {
+      flow.push({ stage: "CANCELED", message: "سفارش به درخواست مشتری لغو و مبلغ پرداختی بازگردانده شد.", kind: "STAGE", actor: "کارگاه روند" });
+    }
+    const span = Date.now() - createdAt.getTime();
+    for (let i = 0; i < flow.length; i++) {
+      const at = new Date(createdAt.getTime() + ((i + 1) / (flow.length + 1)) * span);
+      await db.workflowEvent.create({ data: { orderId: order.id, actorName: flow[i].actor, actorRole: "", kind: flow[i].kind, fromStage: i === 0 ? "" : flow[i - 1].stage === "PENDING_PAYMENT" && flow[i].kind === "PAYMENT_PAID" ? "PENDING_PAYMENT" : flow[i - 1].stage, toStage: flow[i].stage, message: flow[i].message, customerVisible: true, createdAt: at } });
+    }
+
+    if (opts.paid) {
+      await db.payment.create({ data: { code: code("PAY", idx + 10), orderId: order.id, customerId: customer.id, amount: total, status: "PAID", method: "GATEWAY", provider: "mock", referenceId: `MOCK-${Date.now() % 100000}`, cardMask: "6037-99**-**-4412", paidAt: daysAgo(24 - idx * 3, 2), description: "پرداخت سفارش فروشگاه", verificationCode: `RV-${100000 + idx}` } });
     }
     return order;
   }
   await makeOrder(1, "DELIVERED", [{ slug: "ti64-rod-20mm", qty: 2 }, { slug: "mill-cutter-6mm", qty: 3 }], { paid: true, tracking: "RF123456789IR" });
   await makeOrder(2, "SHIPPED", [{ slug: "al7075-plate-10mm", qty: 5 }], { paid: true, tracking: "RF987654321IR" });
   await makeOrder(3, "PROCESSING", [{ slug: "manifold-al7075", qty: 1 }, { slug: "spindle-er32-adapter", qty: 1 }], { paid: true });
+  await makeOrder(4, "PAID", [{ slug: "ti64-rod-20mm", qty: 1 }], { paid: true });
+  await makeOrder(5, "PENDING_PAYMENT", [{ slug: "mill-cutter-6mm", qty: 2 }, { slug: "al7075-plate-10mm", qty: 1 }]);
+  await makeOrder(6, "CANCELED", [{ slug: "seal-gasket-set", qty: 2 }, { slug: "cad-flange-stl", qty: 1 }], { paid: true });
 
   // مالکیت درخواست‌ها روی کارتابل‌ها دقیق شد
   void itemA2; void itemB3; void itemC1; void itemD1;

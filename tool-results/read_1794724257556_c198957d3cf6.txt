@@ -1,0 +1,491 @@
+     1→"use client";
+     2→
+     3→import { useQuery } from "@tanstack/react-query";
+     4→import { motion } from "framer-motion";
+     5→import { api } from "@/lib/client";
+     6→import { Section, Figure, Money, StatusChip, A, LinkButton, Loading, Empty, Reveal, Stagger, StaggerItem, Counter } from "@/components/site/ui";
+     7→import { formatDate } from "@/lib/format";
+     8→import { COURSE_KIND, COURSE_LEVEL } from "@/lib/labels";
+     9→import {
+    10→  ArrowLeft, Ruler, Clock, Layers, CncMachine, Printer3d, LaserCut, Metrology,
+    11→  Scan3d, PenTool, Cog, Sparkles, ShieldCheck, Truck, Leaf, CheckCircle,
+    12→} from "@/components/site/icons";
+    13→
+    14→type HomeData = {
+    15→  services: { slug: string; title: string; summary: string; tolerance: string; leadTime: string; cover: string; isFeatured: boolean; category: { title: string } | null }[];
+    16→  machines: { code: string; name: string; modelName: string; manufacturer: string; workEnvelope: string; axisCount: number; accuracy: string; status: string; utilizationPercent: number; photo: string; specNotes: string }[];
+    17→  caseStudies: { slug: string; title: string; industry: string; material: string; leadTime: number; summary: string; cover: string }[];
+    18→  products: { slug: string; title: string; summary: string; price: number; unit: string; cover: string; stock: number; kind: string; category: { title: string } | null }[];
+    19→  articles: { slug: string; title: string; excerpt: string; cover: string; readMinutes: number; publishedAt: string; kind: string; category: { title: string } | null; authorName: string }[];
+    20→  courses: { slug: string; title: string; summary: string; kind: string; level: string; startDate: string | null; sessionCount: number; price: number; capacity: number; cover: string }[];
+    21→  labs: { name: string; summary: string; capabilities: string; accreditation: string; photo: string }[];
+    22→  certifications: { title: string; issuer: string; description: string }[];
+    23→  stats: { requests: number; projects: number };
+    24→};
+    25→
+    26→const STEPS: [string, string][] = [
+    27→  ["ثبت درخواست", "فرم قطعه را با فایل یا نقشه پر می‌کنید؛ کد پیگیری می‌گیرید."],
+    28→  ["تماس و بررسی DFM", "کارشناس تماس می‌گیرد، هندسه را از دید ساخت چک می‌کند."],
+    29→  ["پیشنهاد قیمت", "قیمت و زمان تحویل کتبی اعلام می‌شود؛ پیش‌پرداخت ۵۰٪."],
+    30→  ["ساخت", "برنامه‌نویسی، ماشین‌کاری یا چاپ روی دستگاه‌های کارگاه."],
+    31→  ["بازرسی", "اندازه‌گیری CMM ابعاد بحرانی و گزارش انطباق."],
+    32→  ["تحویل", "بسته‌بندی طبق پروتکل، ارسال یا تحویل حضوری."],
+    33→];
+    34→
+    35→const MATERIALS = [
+    36→  "آلومینیوم ۷۰۷۵", "تیتانیوم Grade 5", "اینکونل ۷۱۸", "فولاد ابزار H13",
+    37→  "فسفر برنز", "PEEK", "POM", "ULTEM 9085", "ABS-CF", "رزین مهندسی Tough",
+    38→];
+    39→
+    40→function ServiceIcon({ category }: { category?: string | null }) {
+    41→  const c = category ?? "";
+    42→  if (c.includes("ماشین")) return <CncMachine size={22} />;
+    43→  if (c.includes("چاپ")) return <Printer3d size={22} />;
+    44→  if (c.includes("لیزر") || c.includes("برش") || c.includes("ورق")) return <LaserCut size={22} />;
+    45→  if (c.includes("اندازه") || c.includes("مترولوژی") || c.includes("بازرسی")) return <Metrology size={22} />;
+    46→  if (c.includes("اسکن") || c.includes("معکوس")) return <Scan3d size={22} />;
+    47→  if (c.includes("طراحی") || c.includes("مهندسی")) return <PenTool size={22} />;
+    48→  return <Cog size={22} />;
+    49→}
+    50→
+    51→export function HomePage() {
+    52→  const { data, isLoading, isError, refetch } = useQuery({
+    53→    queryKey: ["home"],
+    54→    queryFn: () => api<HomeData>("/api/home"),
+    55→  });
+    56→
+    57→  if (isLoading) return <Loading />;
+    58→  if (isError || !data) {
+    59→    return (
+    60→      <div className="container-site py-16">
+    61→        <Empty title="خطا در بارگذاری صفحه" sub="اتصال به سرور برقرار نشد." action={<button type="button" className="btn btn-soft" onClick={() => refetch()}>تلاش دوباره</button>} />
+    62→      </div>
+    63→    );
+    64→  }
+    65→
+    66→  const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+    67→  const heroMachine = data.machines[0];
+    68→
+    69→  return (
+    70→    <>
+    71→      {/* ═══ هیرو ═══ */}
+    72→      <section className="relative overflow-hidden border-b border-line">
+    73→        <div className="grid-bg absolute inset-0" aria-hidden="true" />
+    74→        <div className="hero-glow-a -top-24 start-[-140px] h-96 w-96" aria-hidden="true" />
+    75→        <div className="hero-glow-b top-40 end-[-120px] h-[420px] w-[420px]" aria-hidden="true" />
+    76→
+    77→        <div className="container-site relative grid items-center gap-12 py-16 md:py-24 lg:grid-cols-[1.08fr_1fr]">
+    78→          <motion.div
+    79→            initial={{ opacity: 0, y: 28 }}
+    80→            animate={{ opacity: 1, y: 0 }}
+    81→            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+    82→          >
+    83→            <p className="kicker">
+    84→              <Leaf size={14} /> کارگاه ساخت دیجیتال — زاهدان
+    85→            </p>
+    86→            <h1 className="mt-5 text-[34px] font-black leading-[1.35] text-heading md:text-[50px]">
+    87→              قطعه‌ات را می‌سازیم.
+    88→              <br />
+    89→              <span className="bg-gradient-to-l from-brand to-brand-2 bg-clip-text text-transparent">از فایل تا تحویل.</span>
+    90→            </h1>
+    91→            <p className="mt-6 max-w-xl text-[15px] leading-[2.1] text-muted-foreground">
+    92→              ماشین‌کاری CNC پنج‌محوره، چاپ سه‌بعدی صنعتی و مترولوژی زیر یک سقف.
+    93→              فایل STEP بفرستید؛ قیمت و زمان تحویل را کتبی می‌گیرید و قطعه را با گزارش اندازه‌گیری تحویل می‌دهید.
+    94→            </p>
+    95→            <div className="mt-8 flex flex-wrap gap-3">
+    96→              <LinkButton to="/request" className="!min-h-12 px-7 text-[14.5px]">
+    97→                درخواست ساخت قطعه <ArrowLeft size={17} />
+    98→              </LinkButton>
+    99→              <LinkButton to="/services" variant="outline" className="!min-h-12 px-7 text-[14.5px]">
+   100→                مشاهدهٔ خدمات کارگاه
+   101→              </LinkButton>
+   102→            </div>
+   103→
+   104→            {/* آمار واقعی */}
+   105→            <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+   106→              {[
+   107→                [<Counter key="s" value={data.services.length} />, "خدمت فعال"],
+   108→                [<Counter key="m" value={data.machines.length} />, "دستگاه CNC و چاپ"],
+   109→                [<>۳ روز</>, "سریع‌ترین تحویل"],
+   110→                [<>±۰٫۰۱<span className="text-[0.7em]">mm</span></>, "بهترین تلرانس"],
+   111→              ].map(([v, l], i) => (
+   112→                <Reveal key={i} delay={0.15 + i * 0.08} y={16}>
+   113→                  <div className="rounded-2xl border border-line bg-card/70 px-4 py-3.5 shadow-sm backdrop-blur-sm">
+   114→                    <dt className="text-[17px] font-black text-heading" style={{ direction: "rtl" }}>{v}</dt>
+   115→                    <dd className="mt-1 text-[11.5px] text-muted-foreground">{l}</dd>
+   116→                  </div>
+   117→                </Reveal>
+   118→              ))}
+   119→            </dl>
+   120→          </motion.div>
+   121→
+   122→          {/* تصویر هیرو + نشان‌های شناور */}
+   123→          <motion.div
+   124→            initial={{ opacity: 0, scale: 0.96, y: 24 }}
+   125→            animate={{ opacity: 1, scale: 1, y: 0 }}
+   126→            transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+   127→            className="relative"
+   128→          >
+   129→            <Figure
+   130→              src={heroMachine?.photo ?? ""}
+   131→              alt="مرکز ماشین‌کاری پنج‌محوره در حال برش قطعهٔ فلزی با خنک‌کاری پرفشار"
+   132→              caption={`${heroMachine?.manufacturer} ${heroMachine?.modelName} — مرکز ماشین‌کاری پنج‌محوره، سلول اصلی کارگاه`}
+   133→              ratio="aspect-[4/3]"
+   134→              className="shadow-xl"
+   135→            />
+   136→            <motion.div
+   137→              animate={{ y: [0, -10, 0] }}
+   138→              transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+   139→              className="absolute -top-4 -start-3 flex items-center gap-2.5 rounded-2xl border border-line bg-card/90 px-4 py-3 shadow-lg backdrop-blur-sm sm:-start-6"
+   140→            >
+   141→              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand"><Ruler size={18} /></span>
+   142→              <span>
+   143→                <span className="block text-[13px] font-black text-heading">تلرانس ±۰٫۰۰۵</span>
+   144→                <span className="block text-[10.5px] text-muted-foreground">میلی‌متر</span>
+   145→              </span>
+   146→            </motion.div>
+   147→            <motion.div
+   148→              animate={{ y: [0, 10, 0] }}
+   149→              transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
+   150→              className="absolute -bottom-4 -end-2 flex items-center gap-2.5 rounded-2xl border border-line bg-card/90 px-4 py-3 shadow-lg backdrop-blur-sm sm:-end-5"
+   151→            >
+   152→              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-2-subtle text-brand-2"><Truck size={18} /></span>
+   153→              <span>
+   154→                <span className="block text-[13px] font-black text-heading">تحویل از ۳ روز</span>
+   155→                <span className="block text-[10.5px] text-muted-foreground">کاری با گزارش بازرسی</span>
+   156→              </span>
+   157→            </motion.div>
+   158→          </motion.div>
+   159→        </div>
+   160→
+   161→        {/* نوار متریال */}
+   162→        <div className="relative border-t border-line bg-surface-2/50 py-3.5" dir="ltr">
+   163→          <div className="marquee-track gap-10 opacity-80">
+   164→            {[...MATERIALS, ...MATERIALS].map((m, i) => (
+   165→              <span key={i} className="flex shrink-0 items-center gap-2.5 text-[12.5px] font-semibold text-muted-foreground" dir="rtl">
+   166→                <Leaf size={13} className="text-brand" /> {m}
+   167→              </span>
+   168→            ))}
+   169→          </div>
+   170→        </div>
+   171→      </section>
+   172→
+   173→      {/* ═══ خدمات ═══ */}
+   174→      <Section
+   175→        kicker="خدمات کارگاه"
+   176→        title="هشت خدمت فعال"
+   177→        sub="هر خدمت با تلرانس و زمان تحویل مشخص. اگر مطمئن نیستید کدام مسیر برای قطعهٔ شما درست است، درخواست بدهید تا کارشناس راهنمایی کند."
+   178→        action={<LinkButton to="/services" variant="ghost">همهٔ خدمات <ArrowLeft size={15} /></LinkButton>}
+   179→      >
+   180→        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+   181→          {data.services.map((s) => (
+   182→            <StaggerItem key={s.slug}>
+   183→              <A
+   184→                to={`/services/${s.slug}`}
+   185→                className="card-hover group flex h-full flex-col overflow-hidden"
+   186→              >
+   187→                <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+   188→                  <img src={s.cover} alt={s.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+   189→                  <span className="absolute bottom-3 start-3 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card/90 text-brand shadow-md backdrop-blur-sm">
+   190→                    <ServiceIcon category={s.category?.title} />
+   191→                  </span>
+   192→                </div>
+   193→                <div className="flex flex-1 flex-col p-5">
+   194→                  <p className="text-[11.5px] font-semibold text-brand-2">{s.category?.title ?? "خدمت"}</p>
+   195→                  <h3 className="mt-1.5 text-[15.5px] font-extrabold leading-6 text-heading">{s.title}</h3>
+   196→                  <p className="mt-2 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{s.summary}</p>
+   197→                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+   198→                    {s.tolerance && <span className="chip"><Ruler size={12} className="text-brand" />{s.tolerance}</span>}
+   199→                    {s.leadTime && <span className="chip"><Clock size={12} className="text-brand" />{s.leadTime}</span>}
+   200→                  </div>
+   201→                </div>
+   202→              </A>
+   203→            </StaggerItem>
+   204→          ))}
+   205→        </Stagger>
+   206→      </Section>
+   207→
+   208→      {/* ═══ دستگاه‌ها ═══ */}
+   209→      <Section
+   210→        kicker="تجهیزات"
+   211→        title="دستگاه‌های کارگاه"
+   212→        sub="وضعیت لحظه‌ای دستگاه‌ها روی سایت نمایش داده می‌شود؛ برای زمان‌بندی سفارش فوری با ما تماس بگیرید."
+   213→        action={<LinkButton to="/about" variant="ghost">معرفی کامل کارگاه <ArrowLeft size={15} /></LinkButton>}
+   214→        className="border-y border-line bg-surface-2/40"
+   215→      >
+   216→        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+   217→          {data.machines.map((m) => (
+   218→            <StaggerItem key={m.code}>
+   219→              <article className="card-hover group h-full overflow-hidden">
+   220→                <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+   221→                  <img src={m.photo} alt={`${m.name} ${m.manufacturer} ${m.modelName}`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" />
+   222→                  <span className="absolute top-3 start-3"><StatusChip value={m.status} kind="machine" live={m.status === "OPERATIONAL"} /></span>
+   223→                </div>
+   224→                <div className="p-5">
+   225→                  <div className="flex items-start justify-between gap-3">
+   226→                    <div>
+   227→                      <h3 className="text-[14.5px] font-extrabold text-heading">{m.name}</h3>
+   228→                      <p className="mt-0.5 text-[12px] text-muted-foreground">{m.manufacturer} {m.modelName}</p>
+   229→                    </div>
+   230→                    <span className="code-chip">{m.code}</span>
+   231→                  </div>
+   232→                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
+   233→                    <div className="flex justify-between gap-2"><dt className="text-muted-foreground">محور</dt><dd className="num font-bold">{fa(m.axisCount)} محور</dd></div>
+   234→                    <div className="flex justify-between gap-2"><dt className="text-muted-foreground">دقت</dt><dd className="font-bold">{m.accuracy}</dd></div>
+   235→                    <div className="flex justify-between gap-2 col-span-2"><dt className="text-muted-foreground">محدودهٔ کاری</dt><dd className="font-bold">{m.workEnvelope.split(" ").slice(0, 3).join(" ")}</dd></div>
+   236→                  </dl>
+   237→                  <div className="mt-4">
+   238→                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
+   239→                      <span className="text-muted-foreground">بهره‌وری</span>
+   240→                      <span className="num font-black text-brand">{fa(m.utilizationPercent)}٪</span>
+   241→                    </div>
+   242→                    <div className="h-2 overflow-hidden rounded-full bg-surface-3">
+   243→                      <motion.div
+   244→                        initial={{ width: 0 }}
+   245→                        whileInView={{ width: `${m.utilizationPercent}%` }}
+   246→                        viewport={{ once: true }}
+   247→                        transition={{ duration: 1.1, ease: "easeOut" }}
+   248→                        className="h-full rounded-full"
+   249→                        style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
+   250→                      />
+   251→                    </div>
+   252→                  </div>
+   253→                </div>
+   254→              </article>
+   255→            </StaggerItem>
+   256→          ))}
+   257→        </Stagger>
+   258→      </Section>
+   259→
+   260→      {/* ═══ مسیر سفارش ═══ */}
+   261→      <Section
+   262→        kicker="فرایند"
+   263→        title="مسیر سفارش از اول تا آخر"
+   264→        sub="بدون بروکراسی اضافه: هر مرحله خروجی مشخصی دارد که در پرتال پیگیری‌اش می‌کنید."
+   265→      >
+   266→        <Stagger className="grid gap-5 md:grid-cols-3">
+   267→          {STEPS.map(([title, desc], i) => (
+   268→            <StaggerItem key={title}>
+   269→              <div className="card-hover relative h-full p-6">
+   270→                <span className="num flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-[15px] font-black text-primary-foreground shadow-md">
+   271→                  {String(i + 1).padStart(2, "۰")}
+   272→                </span>
+   273→                <h3 className="mt-4 text-[15.5px] font-extrabold text-heading">{title}</h3>
+   274→                <p className="mt-2 text-[12.5px] leading-7 text-muted-foreground">{desc}</p>
+   275→                {i < 5 && (
+   276→                  <span className="absolute top-10 -start-3 hidden h-px w-3 border-t-2 border-dashed border-line-strong md:block" aria-hidden="true" />
+   277→                )}
+   278→              </div>
+   279→            </StaggerItem>
+   280→          ))}
+   281→        </Stagger>
+   282→      </Section>
+   283→
+   284→      {/* ═══ نمونه‌کارها ═══ */}
+   285→      <Section
+   286→        kicker="نمونه‌کارها"
+   287→        title="کارهایی که تحویل داده‌ایم"
+   288→        sub="پروژه‌های مشتری محرمانه‌اند؛ فقط مواردی که اجازهٔ انتشار دارند اینجا می‌آیند."
+   289→        action={<LinkButton to="/projects" variant="ghost">همهٔ نمونه‌کارها <ArrowLeft size={15} /></LinkButton>}
+   290→        className="border-y border-line bg-surface-2/40"
+   291→      >
+   292→        <Stagger className="grid gap-5 md:grid-cols-2">
+   293→          {data.caseStudies.map((c) => (
+   294→            <StaggerItem key={c.slug}>
+   295→              <A to={`/projects/${c.slug}`} className="card-hover group grid h-full overflow-hidden sm:grid-cols-[1fr_1.1fr]">
+   296→                <div className="relative aspect-[4/3] overflow-hidden bg-surface-2 sm:aspect-auto sm:border-e sm:border-line">
+   297→                  <img src={c.cover} alt={c.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+   298→                </div>
+   299→                <div className="flex flex-col p-6">
+   300→                  <div className="flex flex-wrap gap-2">
+   301→                    <span className="chip">{c.industry}</span>
+   302→                    <span className="chip">{c.material}</span>
+   303→                  </div>
+   304→                  <h3 className="mt-3 text-[16.5px] font-extrabold leading-7 text-heading">{c.title}</h3>
+   305→                  <p className="mt-2 line-clamp-3 text-[13px] leading-7 text-muted-foreground">{c.summary}</p>
+   306→                  <p className="mt-auto pt-4 text-[12px] text-muted-foreground">
+   307→                    زمان اجرا: <span className="num font-black text-brand">{fa(c.leadTime)} روز</span>
+   308→                  </p>
+   309→                </div>
+   310→              </A>
+   311→            </StaggerItem>
+   312→          ))}
+   313→        </Stagger>
+   314→      </Section>
+   315→
+   316→      {/* ═══ فروشگاه ═══ */}
+   317→      <Section
+   318→        kicker="فروشگاه متریال"
+   319→        title="متریال و ابزار با گواهی"
+   320→        sub="شمش تیتانیوم و آلومینیوم با گواهی متریال، ابزار برش و قطعات ساخته‌شدهٔ کارگاه. قیمت‌ها به‌روز هستند."
+   321→        action={<LinkButton to="/shop" variant="ghost">همهٔ محصولات <ArrowLeft size={15} /></LinkButton>}
+   322→      >
+   323→        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+   324→          {data.products.map((p) => (
+   325→            <StaggerItem key={p.slug}>
+   326→              <A to={`/shop/${p.slug}`} className="card-hover group flex h-full flex-col overflow-hidden">
+   327→                <div className="relative aspect-[5/4] overflow-hidden bg-surface-2">
+   328→                  <img src={p.cover} alt={p.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+   329→                  {p.stock > 0 && p.stock <= 3 && (
+   330→                    <span className="absolute top-3 end-3 rounded-full border border-warn/30 bg-warn-subtle px-2.5 py-1 text-[10.5px] font-bold text-warn">
+   331→                      آخرین موجودی
+   332→                    </span>
+   333→                  )}
+   334→                </div>
+   335→                <div className="flex flex-1 flex-col p-5">
+   336→                  <p className="text-[11.5px] font-semibold text-brand-2">{p.category?.title}</p>
+   337→                  <h3 className="mt-1 line-clamp-2 text-[13.5px] font-extrabold leading-6 text-heading">{p.title}</h3>
+   338→                  <div className="mt-auto flex items-end justify-between pt-3">
+   339→                    <Money value={p.price} className="text-[14.5px] font-black text-heading" />
+   340→                    <span className="text-[11px] text-muted-foreground">هر {p.unit}</span>
+   341→                  </div>
+   342→                </div>
+   343→              </A>
+   344→            </StaggerItem>
+   345→          ))}
+   346→        </Stagger>
+   347→      </Section>
+   348→
+   349→      {/* ═══ دانش‌نامه و آموزش ═══ */}
+   350→      <Section
+   351→        kicker="دانش فنی"
+   352→        title="یادداشت‌های کارگاهی"
+   353→        sub="آنچه در کارگاه یاد گرفتیم — بدون ترجمهٔ متن‌های عمومی."
+   354→        className="border-y border-line bg-surface-2/40"
+   355→      >
+   356→        <Stagger className="grid gap-5 md:grid-cols-3">
+   357→          {data.articles.map((a) => (
+   358→            <StaggerItem key={a.slug}>
+   359→              <A to={`/knowledge/${a.slug}`} className="card-hover group flex h-full flex-col overflow-hidden">
+   360→                <div className="aspect-[16/8] overflow-hidden bg-surface-2">
+   361→                  <img src={a.cover} alt={a.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+   362→                </div>
+   363→                <div className="flex flex-1 flex-col p-5">
+   364→                  <div className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
+   365→                    <span className="font-semibold text-brand-2">{a.category?.title}</span>
+   366→                    <span className="h-3 w-px bg-line-strong" aria-hidden="true" />
+   367→                    <span className="num">{fa(a.readMinutes)} دقیقه مطالعه</span>
+   368→                  </div>
+   369→                  <h3 className="mt-2 text-[15.5px] font-extrabold leading-7 text-heading">{a.title}</h3>
+   370→                  <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{a.excerpt}</p>
+   371→                  <p className="mt-auto pt-3 text-[11px] text-muted-foreground">{formatDate(a.publishedAt)}</p>
+   372→                </div>
+   373→              </A>
+   374→            </StaggerItem>
+   375→          ))}
+   376→        </Stagger>
+   377→
+   378→        {/* دوره‌ها */}
+   379→        <div className="mt-12 border-t border-line pt-12">
+   380→          <Reveal className="mb-8 flex flex-wrap items-end justify-between gap-4">
+   381→            <div>
+   382→              <p className="kicker">آموزش</p>
+   383→              <h2 className="sec-title mt-3">دوره‌های کارگاهی</h2>
+   384→            </div>
+   385→            <LinkButton to="/training" variant="ghost">همهٔ دوره‌ها <ArrowLeft size={15} /></LinkButton>
+   386→          </Reveal>
+   387→          <Stagger className="grid gap-5 md:grid-cols-3">
+   388→            {data.courses.map((c) => (
+   389→              <StaggerItem key={c.slug}>
+   390→                <A to={`/training/${c.slug}`} className="card-hover flex h-full flex-col p-6">
+   391→                  <div className="flex items-center gap-2">
+   392→                    <span className="rounded-full border border-brand/25 bg-brand-subtle px-2.5 py-1 text-[11px] font-bold text-brand">{COURSE_KIND[c.kind] ?? c.kind}</span>
+   393→                    <span className="chip">{COURSE_LEVEL[c.level] ?? c.level}</span>
+   394→                  </div>
+   395→                  <h3 className="mt-3 text-[15.5px] font-extrabold leading-7 text-heading">{c.title}</h3>
+   396→                  <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{c.summary}</p>
+   397→                  <div className="mt-4 flex items-end justify-between border-t border-line pt-3.5">
+   398→                    <div className="text-[11.5px] text-muted-foreground">
+   399→                      <span className="flex items-center gap-1.5"><Layers size={13} className="text-brand" /> <span className="num">{fa(c.sessionCount)}</span> جلسه</span>
+   400→                      {c.startDate && <span className="mt-1 block">شروع: {formatDate(c.startDate)}</span>}
+   401→                    </div>
+   402→                    <Money value={c.price} className="text-[13.5px] font-black text-heading" />
+   403→                  </div>
+   404→                </A>
+   405→              </StaggerItem>
+   406→            ))}
+   407→          </Stagger>
+   408→        </div>
+   409→      </Section>
+   410→
+   411→      {/* ═══ آزمایشگاه و اعتبار ═══ */}
+   412→      <Section
+   413→        kicker="زیرساخت"
+   414→        title="آزمایشگاه‌های اختصاصی"
+   415→        sub="اندازه‌گیری و آزمون داخل کارگاه انجام می‌شود؛ برای برون‌سپاری لازم نیست منتظر بمانید."
+   416→      >
+   417→        <Stagger className="grid gap-5 md:grid-cols-3">
+   418→          {data.labs.map((l) => (
+   419→            <StaggerItem key={l.name}>
+   420→              <article className="card-hover group h-full overflow-hidden">
+   421→                <div className="aspect-[16/8] overflow-hidden bg-surface-2">
+   422→                  <img src={l.photo} alt={l.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]" loading="lazy" />
+   423→                </div>
+   424→                <div className="p-5">
+   425→                  <h3 className="flex items-center gap-2 text-[14.5px] font-extrabold text-heading">
+   426→                    <ShieldCheck size={17} className="text-brand" /> {l.name}
+   427→                  </h3>
+   428→                  <p className="mt-1.5 text-[12.5px] leading-6 text-muted-foreground">{l.summary}</p>
+   429→                  <div className="mt-3 flex flex-wrap gap-2">
+   430→                    {l.capabilities.split("|").map((cap) => <span key={cap} className="chip">{cap}</span>)}
+   431→                  </div>
+   432→                </div>
+   433→              </article>
+   434→            </StaggerItem>
+   435→          ))}
+   436→        </Stagger>
+   437→
+   438→        {data.certifications.length > 0 && (
+   439→          <Reveal className="mt-10 flex flex-wrap items-center justify-center gap-3">
+   440→            {data.certifications.map((c) => (
+   441→              <span key={c.title} className="flex items-center gap-2 rounded-2xl border border-ok/25 bg-ok-subtle px-4 py-2.5 text-[12.5px] font-bold text-ok">
+   442→                <CheckCircle size={15} /> {c.title}
+   443→                <span className="font-medium opacity-75">— {c.issuer}</span>
+   444→              </span>
+   445→            ))}
+   446→          </Reveal>
+   447→        )}
+   448→      </Section>
+   449→
+   450→      {/* ═══ فراخوان ═══ */}
+   451→      <section className="border-t border-line">
+   452→        <div className="container-site py-16 md:py-24">
+   453→          <Reveal>
+   454→            <div className="relative overflow-hidden rounded-3xl p-8 text-primary-foreground shadow-xl md:p-14" style={{ background: "linear-gradient(130deg, var(--brand) 0%, var(--brand-strong) 55%, var(--brand-2) 145%)" }}>
+   455→              <div className="grid-bg absolute inset-0 opacity-20" aria-hidden="true" />
+   456→              <div className="hero-glow-a -top-32 -start-24 h-80 w-80 !bg-[radial-gradient(circle,rgba(255,255,255,0.16)_0%,transparent_68%)]" aria-hidden="true" />
+   457→              <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
+   458→                <div>
+   459→                  <p className="flex items-center gap-2 text-[13px] font-bold opacity-90">
+   460→                    <Sparkles size={16} /> قدم بعدی
+   461→                  </p>
+   462→                  <h2 className="mt-3 text-[26px] font-black leading-[1.45] md:text-[32px]">
+   463→                    قطعه‌ای در دست دارید؟
+   464→                  </h2>
+   465→                  <p className="mt-4 max-w-xl text-[14px] leading-[2.1] opacity-90">
+   466→                    فایل STEP، STL یا نقشهٔ PDF را با فرم درخواست بفرستید. تا پایان روز کاری بعد
+   467→                    کارشناس تماس می‌گیرد و مسیر ساخت قطعهٔ شما را مشخص می‌کند. اگر فقط سؤال فنی دارید،
+   468→                    همین‌قدر هم کافی است.
+   469→                  </p>
+   470→                </div>
+   471→                <div className="flex flex-col gap-3 md:items-end">
+   472→                  <A to="/request" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary-foreground px-7 text-[14px] font-black text-brand shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]">
+   473→                    ثبت درخواست ساخت <ArrowLeft size={17} />
+   474→                  </A>
+   475→                  <A to="/track" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-primary-foreground/40 px-7 text-[14px] font-bold transition-colors hover:bg-primary-foreground/10">
+   476→                    پیگیری درخواست قبلی
+   477→                  </A>
+   478→                </div>
+   479→              </div>
+   480→            </div>
+   481→          </Reveal>
+   482→          <p className="mt-5 text-center text-[12.5px] leading-6 text-muted-foreground">
+   483→            تا امروز <span className="num font-black text-brand"><Counter value={data.stats.requests} /></span> درخواست ثبت شده و
+   484→            <span className="num font-black text-brand"> <Counter value={data.stats.projects} /></span> پروژهٔ ساخت در کارگاه اجرا شده است.
+   485→          </p>
+   486→        </div>
+   487→      </section>
+   488→    </>
+   489→  );
+   490→}
+   491→

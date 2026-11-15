@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { PageHead, Section, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A, Field } from "@/components/site/ui";
+import { PageHead, Section, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A, Field, Stagger, StaggerItem, Counter } from "@/components/site/ui";
 import { Timeline, TimelineItem, EventBody, type TrackEvent } from "@/pages/track";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,9 +18,15 @@ import { api, post } from "@/lib/client";
 import { useRoute } from "@/lib/router";
 import { useToast } from "@/hooks/use-toast";
 import { useApp } from "@/store/app";
+import { usePaletteStore } from "@/store/theme";
+import { PALETTES } from "@/lib/palettes";
 import { ROLE_TITLES, isStaff } from "@/lib/permissions";
 import { formatDate, formatDateTime, formatToman, timeAgo } from "@/lib/format";
-import { EVENT_KIND, PAYMENT_STATUS, PRIORITY, PROJECT_STATUS, REQUEST_STAGES, REQUEST_STAGE_ORDER } from "@/lib/labels";
+import { EVENT_KIND, ORDER_STATUS, PAYMENT_STATUS, PRIORITY, PROJECT_STATUS, REQUEST_STAGES, REQUEST_STAGE_ORDER } from "@/lib/labels";
+import {
+  CreditCard, Bell, Inbox, Clock, FileText, Workflow, ArrowLeft,
+  Palette, Sun, Moon, Check, Users, ShieldCheck, KeyRound, X,
+} from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 
@@ -60,6 +66,7 @@ function ConsoleFrame({ children }: { children: React.ReactNode }) {
   const nav: [string, string][] = [
     ["/console/inbox", "کارتابل"],
     ["/console/requests", "درخواست‌ها"],
+    ["/console/orders", "سفارش‌ها"],
     ["/console/workflow", "گردش کار"],
     ["/console", "داشبورد"],
   ];
@@ -68,14 +75,16 @@ function ConsoleFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <nav className="border-b border-line bg-surface-2/30 no-print" aria-label="ناوبری کنسول">
-        <div className="container-site flex flex-wrap items-center gap-1">
+      <nav className="border-b border-line bg-surface-2/40 no-print" aria-label="ناوبری کنسول">
+        <div className="container-site flex flex-wrap items-center gap-1.5 py-3">
           {nav.map(([to, label]) => (
             <A
               key={to}
               to={to}
-              className={`-mb-px border-b-2 px-4 py-3.5 text-[13.5px] font-bold transition-colors ${
-                isActive(to) ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:text-foreground"
+              className={`rounded-full px-4 py-2 text-[13px] font-bold transition-colors ${
+                isActive(to)
+                  ? "bg-brand-subtle text-brand"
+                  : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"
               }`}
             >
               {label}
@@ -111,7 +120,7 @@ function ScopeToggle({ value, onChange, options }: {
   options: [string, string][];
 }) {
   return (
-    <div className="inline-flex gap-1 rounded-[4px] border border-line bg-surface-2 p-1" role="tablist">
+    <div className="inline-flex gap-1 rounded-full border border-line bg-surface-2 p-1" role="tablist">
       {options.map(([v, label]) => (
         <button
           key={v}
@@ -119,8 +128,8 @@ function ScopeToggle({ value, onChange, options }: {
           role="tab"
           aria-selected={value === v}
           onClick={() => onChange(v)}
-          className={`h-9 rounded-[4px] px-5 text-[13px] font-bold transition-colors ${
-            value === v ? "bg-brand text-[#180d06]" : "text-muted-foreground hover:text-foreground"
+          className={`h-9 rounded-full px-5 text-[13px] font-bold transition-colors ${
+            value === v ? "bg-brand text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
           }`}
         >
           {label}
@@ -165,11 +174,17 @@ export function ConsolePage() {
   const { stats, recentOrders } = data;
   const stageStrip = [...REQUEST_STAGE_ORDER, "LOST", "ON_HOLD"].filter((k) => (stats.stages[k] ?? 0) > 0);
 
-  const cards: [string, number, string][] = [
-    ["کارهای باز", stats.openItems, "/console/inbox"],
-    ["کارهای من", stats.myItems, "/console/inbox"],
-    ["پرداخت‌های در انتظار", stats.pendingPayments, "/console/requests"],
-    ["پیام‌های خوانده‌نشده", stats.unreadContacts, "/console/inbox"],
+  const cards: [string, number, string, typeof Inbox][] = [
+    ["کارهای باز", stats.openItems, "/console/inbox", Inbox],
+    ["کارهای من", stats.myItems, "/console/inbox", Clock],
+    ["پرداخت‌های در انتظار", stats.pendingPayments, "/console/requests", CreditCard],
+    ["پیام‌های خوانده‌نشده", stats.unreadContacts, "/console/inbox", Bell],
+  ];
+
+  const shortcuts: { to: string; title: string; desc: string; icon: typeof Inbox }[] = [
+    { to: "/console/inbox", title: "کارتابل", desc: "کارهای باز روی میز شما و صف عمومی؛ برداشتن، نتیجه‌گذاری و ارجاع.", icon: Inbox },
+    { to: "/console/requests", title: "درخواست‌های ساخت", desc: "فهرست درخواست‌ها با فیلتر مرحله و جزئیات کامل هر پرونده.", icon: FileText },
+    { to: "/console/orders", title: "سفارش‌های فروشگاه", desc: "پیشبرد وضعیت سفارش‌ها: تأیید پرداخت، آماده‌سازی، ارسال و تحویل.", icon: Workflow },
   ];
 
   return (
@@ -179,23 +194,26 @@ export function ConsolePage() {
         <Section className="pt-8">
           <div className="space-y-10">
             {/* ── کارت‌های آماری ── */}
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {cards.map(([label, value, to]) => (
-                <A
-                  key={label}
-                  to={to}
-                  className="rounded-[4px] border border-line bg-card p-5 transition-colors hover:border-line-strong"
-                >
-                  <p className="num text-[28px] font-bold leading-none text-heading">{fa(value)}</p>
-                  <p className="mt-2.5 text-[12.5px] text-muted-foreground">{label}</p>
-                </A>
+            <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {cards.map(([label, value, to, Icon]) => (
+                <StaggerItem key={label} className="h-full">
+                  <A to={to} className="card-hover flex h-full items-center gap-4 p-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
+                    <span className="min-w-0">
+                      <Counter value={value} className="block text-[26px] font-black leading-none text-heading" />
+                      <span className="mt-1.5 block truncate text-[12px] text-muted-foreground">{label}</span>
+                    </span>
+                  </A>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
 
             {/* ── نوار مراحل ── */}
             {stageStrip.length > 0 && (
               <div>
-                <h2 className="mb-4 text-[15px] font-bold text-heading">درخواست‌ها به تفکیک مرحله</h2>
+                <h2 className="mb-4 text-[15.5px] font-extrabold text-heading">درخواست‌ها به تفکیک مرحله</h2>
                 <div className="flex flex-wrap gap-2">
                   {stageStrip.map((k) => (
                     <A key={k} to="/console/requests" className="chip transition-colors hover:border-line-strong hover:text-foreground">
@@ -208,12 +226,15 @@ export function ConsolePage() {
 
             {/* ── سفارش‌های اخیر ── */}
             <div>
-              <h2 className="mb-4 text-[15px] font-bold text-heading">سفارش‌های اخیر فروشگاه</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[15.5px] font-extrabold text-heading">سفارش‌های اخیر فروشگاه</h2>
+                <A to="/console/orders" className="link-accent text-[13px]">مدیریت سفارش‌ها ←</A>
+              </div>
               {recentOrders.length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">سفارشی ثبت نشده است.</p>
               ) : (
-                <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
-                  <table className="data-table min-w-[520px]">
+                <div className="card-base overflow-x-auto">
+                  <table className="data-table min-w-[560px]">
                     <thead>
                       <tr>
                         <th>کد</th>
@@ -226,8 +247,12 @@ export function ConsolePage() {
                     <tbody>
                       {recentOrders.map((o) => (
                         <tr key={o.code}>
-                          <td><CodeChip code={o.code} /></td>
-                          <td>{o.buyerName}</td>
+                          <td>
+                            <A to={`/track/${o.code}`} className="link-accent">
+                              <CodeChip code={o.code} />
+                            </A>
+                          </td>
+                          <td className="font-bold text-heading">{o.buyerName}</td>
                           <td><StatusChip value={o.status} kind="order" /></td>
                           <td><Money value={o.total} className="font-bold" /></td>
                           <td className="text-muted-foreground">{formatDate(o.createdAt)}</td>
@@ -241,23 +266,20 @@ export function ConsolePage() {
 
             {/* ── دسترسی سریع ── */}
             <div>
-              <h2 className="mb-4 text-[15px] font-bold text-heading">میان‌برها</h2>
-              <div className="grid gap-4 sm:grid-cols-3">
-                {[
-                  ["/console/inbox", "کارتابل", "کارهای باز روی میز شما و صف عمومی؛ برداشتن، نتیجه‌گذاری و ارجاع."],
-                  ["/console/requests", "درخواست‌های ساخت", "فهرست درخواست‌ها با فیلتر مرحله و جزئیات کامل هر پرونده."],
-                  ["/console/workflow", "گردش کار", "سلامت مسیر درخواست‌ها و درخواست‌های نیازمند رسیدگی."],
-                ].map(([to, title, desc]) => (
-                  <A
-                    key={to}
-                    to={to}
-                    className="rounded-[4px] border border-line bg-card p-5 transition-colors hover:border-line-strong"
-                  >
-                    <p className="text-[14px] font-bold text-heading">{title}</p>
-                    <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{desc}</p>
-                  </A>
+              <h2 className="mb-4 text-[15.5px] font-extrabold text-heading">میان‌برها</h2>
+              <Stagger className="grid gap-4 sm:grid-cols-3">
+                {shortcuts.map((s) => (
+                  <StaggerItem key={s.to} className="h-full">
+                    <A to={s.to} className="card-hover flex h-full flex-col p-5">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-subtle text-brand" aria-hidden="true">
+                        <s.icon size={19} />
+                      </span>
+                      <p className="mt-3.5 text-[14px] font-extrabold text-heading">{s.title}</p>
+                      <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{s.desc}</p>
+                    </A>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             </div>
           </div>
         </Section>
@@ -325,7 +347,7 @@ function InboxCard({ item, staff, myId, onDone }: {
   const canWork = mine && item.status === "IN_PROGRESS";
 
   return (
-    <article className="rounded-[4px] border border-line bg-card p-5">
+    <article className="card-base p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +374,7 @@ function InboxCard({ item, staff, myId, onDone }: {
               — {item.request.title} ({item.request.contactName})
             </>
           )}
-          {item.order && <>سفارش <A to="/console" className="link-accent">{item.order.code}</A> — {item.order.buyerName}</>}
+          {item.order && <>سفارش <A to="/console/orders" className="link-accent">{item.order.code}</A> — {item.order.buyerName}</>}
           {item.project && !item.request && <>پروژهٔ {item.project.code} — {item.project.title}</>}
           {item.payment && (
             <span className="ms-2">
@@ -397,12 +419,12 @@ function InboxCard({ item, staff, myId, onDone }: {
               onChange={(e) => setResult(e.target.value)}
               placeholder="چه شد؛ خروجی کار را در یک جمله بنویسید."
               rows={2}
-              className="min-h-16"
+              className="min-h-16 rounded-xl"
             />
           </Field>
           <Button
             size="sm"
-            className="h-9 px-4 text-[12.5px] font-bold"
+            className="btn-primary h-9 px-4 text-[12.5px] font-bold"
             disabled={pending === "answer" || !result.trim()}
             onClick={() => void run({ action: "answer", result: result.trim() }, "answer")}
           >
@@ -432,14 +454,14 @@ function InboxCard({ item, staff, myId, onDone }: {
               </Select>
             </Field>
             <Field label="یادداشت ارجاع" hint="اختیاری — دلیل یا توضیح ارجاع.">
-              <Input value={handoffNote} onChange={(e) => setHandoffNote(e.target.value)} placeholder="مثلاً: بررسی DFM نیازمند تخصص ساخت است." className="h-11" />
+              <Input value={handoffNote} onChange={(e) => setHandoffNote(e.target.value)} placeholder="مثلاً: بررسی DFM نیازمند تخصص ساخت است." className="h-11 rounded-xl" />
             </Field>
           </div>
           <div className="mt-5 flex justify-start gap-3">
             <Button
               disabled={!handoffTo || pending === "handoff"}
               onClick={() => void run({ action: "handoff", assigneeId: handoffTo, note: handoffNote.trim() }, "handoff")}
-              className="font-bold"
+              className="btn-primary font-bold"
             >
               {pending === "handoff" ? "در حال ارجاع…" : "ارجاع"}
             </Button>
@@ -573,7 +595,7 @@ export function ConsoleRequestsPage() {
             ) : !data || data.items.length === 0 ? (
               <Empty title="درخواستی در این نما نیست" sub="فیلتر مرحله یا دامنه را تغییر دهید." />
             ) : (
-              <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
+              <div className="card-base overflow-x-auto">
                 <table className="data-table min-w-[820px]">
                   <thead>
                     <tr>
@@ -739,8 +761,8 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
             {/* ── ستون اصلی ── */}
             <div className="space-y-6">
               {/* مشخصات تماس */}
-              <div className="rounded-[4px] border border-line bg-card p-5">
-                <h2 className="text-[15px] font-bold text-heading">اطلاعات پرونده</h2>
+              <div className="card-base p-5">
+                <h2 className="text-[15px] font-extrabold text-heading">اطلاعات پرونده</h2>
                 <div className="mt-4">
                   <SpecTable
                     rows={[
@@ -763,8 +785,8 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
               </div>
 
               {/* شرح نیاز */}
-              <div className="rounded-[4px] border border-line bg-card p-5">
-                <h2 className="text-[15px] font-bold text-heading">شرح نیاز</h2>
+              <div className="card-base p-5">
+                <h2 className="text-[15px] font-extrabold text-heading">شرح نیاز</h2>
                 <p className="mt-3 whitespace-pre-line text-[13.5px] leading-8 text-foreground">{r.problem || "—"}</p>
                 {r.notes && (
                   <div className="mt-4 border-t border-line pt-4">
@@ -779,7 +801,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                   </div>
                 )}
                 {r.lostReason && (
-                  <div className="mt-4 rounded-[4px] border border-err/40 bg-err/5 px-4 py-3">
+                  <div className="mt-4 rounded-xl border border-err/30 bg-err-subtle px-4 py-3">
                     <p className="text-[12.5px] font-bold text-err">دلیل از دست رفتن: {r.lostReason}</p>
                   </div>
                 )}
@@ -787,7 +809,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
 
               {/* پروژهٔ متصل */}
               {r.project && (
-                <div className="rounded-[4px] border border-brand/40 bg-brand-subtle p-5">
+                <div className="rounded-2xl border border-brand/40 bg-brand-subtle p-5">
                   <p className="text-[13px] font-bold text-brand">درخواست به پروژهٔ ساخت تبدیل شده است.</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <span className="text-[14.5px] font-bold text-heading">{r.project.title}</span>
@@ -801,7 +823,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
               {/* تب‌های اصلی */}
               <div>
                 <Tabs defaultValue="events">
-                  <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-[4px] border border-line bg-surface-2 p-1">
+                  <TabsList className="mb-6 flex h-auto w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-2 p-1">
                     {[
                       ["events", `گردش کار (${fa(data.events.length)})`],
                       ["tasks", `کارتابل‌ها (${fa(r.workItems.length)})`],
@@ -810,7 +832,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       <TabsTrigger
                         key={v}
                         value={v}
-                        className="h-9 flex-1 rounded-[4px] px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-[#180d06]"
+                        className="h-9 flex-1 rounded-lg px-3 text-[13px] font-bold data-[state=active]:bg-brand data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
                       >
                         {label}
                       </TabsTrigger>
@@ -822,7 +844,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                     {data.events.length === 0 ? (
                       <p className="text-[13px] text-muted-foreground">رویدادی ثبت نشده است.</p>
                     ) : (
-                      <div className="rounded-[4px] border border-line bg-card p-5">
+                      <div className="card-base p-5">
                         <Timeline>
                           {[...data.events].reverse().map((ev, i) => (
                             <TimelineItem key={ev.id} accent={i === 0}>
@@ -854,9 +876,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                     {r.workItems.length === 0 ? (
                       <Empty title="کارتابلی ساخته نشده" sub="از پنل اقدامات، با ارجاع به پرسنل، کارتابل بسازید." />
                     ) : (
-                      <ul className="divide-y divide-line rounded-[4px] border border-line bg-card">
+                      <ul className="divide-y divide-line card-base">
                         {r.workItems.map((w) => (
-                          <li key={w.code} className="p-4">
+                          <li key={w.code} className="p-4 transition-colors hover:bg-surface-2/60">
                             <div className="flex flex-wrap items-center gap-2">
                               <CodeChip code={w.code} />
                               <span className="text-[13.5px] font-bold text-heading">{w.title}</span>
@@ -883,7 +905,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       {r.payments.length === 0 ? (
                         <Empty title="پرداختی ثبت نشده" sub="برای پیش‌پرداخت یا اقساط، از فرم پایین درخواست پرداخت صادر کنید." />
                       ) : (
-                        <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
+                        <div className="card-base overflow-x-auto">
                           <table className="data-table min-w-[620px]">
                             <thead>
                               <tr>
@@ -928,9 +950,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                           });
                         }}
                         noValidate
-                        className="rounded-[4px] border border-line bg-card p-5"
+                        className="card-base p-5"
                       >
-                        <h3 className="text-[14px] font-bold text-heading">صدور درخواست پرداخت</h3>
+                        <h3 className="text-[14px] font-extrabold text-heading">صدور درخواست پرداخت</h3>
                         <div className="mt-4 grid gap-4 md:grid-cols-2">
                           <Field label="مبلغ (تومان)" required hint="حداقل ۱٬۰۰۰ تومان">
                             <Input
@@ -940,7 +962,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                               onChange={(e) => setPay({ ...pay, amount: e.target.value })}
                               placeholder="48000000"
                               dir="ltr"
-                              className="h-11 text-start"
+                              className="h-11 rounded-xl text-start"
                             />
                           </Field>
                           <Field label="عنوان مرحله">
@@ -948,7 +970,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                               value={pay.milestone}
                               onChange={(e) => setPay({ ...pay, milestone: e.target.value })}
                               placeholder="مثلاً: پیش‌پرداخت مهندسی"
-                              className="h-11"
+                              className="h-11 rounded-xl"
                             />
                           </Field>
                           <div className="md:col-span-2">
@@ -957,12 +979,12 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                                 value={pay.description}
                                 onChange={(e) => setPay({ ...pay, description: e.target.value })}
                                 placeholder="اختیاری — در صفحهٔ پیگیری مشتری دیده می‌شود."
-                                className="h-11"
+                                className="h-11 rounded-xl"
                               />
                             </Field>
                           </div>
                         </div>
-                        <Button type="submit" disabled={pending === "payment"} className="mt-4 h-11 px-6 text-[13.5px] font-bold">
+                        <Button type="submit" disabled={pending === "payment"} className="btn-primary mt-4 h-11 px-6 text-[13.5px] font-bold">
                           {pending === "payment" ? "در حال صدور…" : "صدور درخواست پرداخت"}
                         </Button>
                       </form>
@@ -993,9 +1015,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                   });
                 }}
                 noValidate
-                className="rounded-[4px] border border-line bg-card p-5"
+                className="card-base p-5"
               >
-                <h3 className="text-[14px] font-bold text-heading">جلو بردن مرحله</h3>
+                <h3 className="text-[14px] font-extrabold text-heading">جلو بردن مرحله</h3>
                 <div className="mt-4 space-y-4">
                   <Field label="مرحلهٔ مقصد" required>
                     <Select value={adv.toStage} onValueChange={(v) => setAdv({ ...adv, toStage: v })}>
@@ -1015,7 +1037,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       onChange={(e) => setAdv({ ...adv, note: e.target.value })}
                       placeholder="مثلاً: تماس گرفته شد؛ نقشهٔ STP دریافت شد."
                       rows={2}
-                      className="min-h-16"
+                      className="min-h-16 rounded-xl"
                     />
                   </Field>
                   <Field label="ارجاع به پرسنل" hint="با انتخاب همکار، یک کارتابل برای او ساخته می‌شود.">
@@ -1040,7 +1062,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                           value={adv.taskTitle}
                           onChange={(e) => setAdv({ ...adv, taskTitle: e.target.value })}
                           placeholder="مثلاً: بررسی DFM پروانه"
-                          className="h-11"
+                          className="h-11 rounded-xl"
                         />
                       </Field>
                       <Field label="اولویت">
@@ -1058,7 +1080,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                     </>
                   )}
                 </div>
-                <Button type="submit" disabled={pending === "advance"} className="mt-4 h-11 w-full text-[13.5px] font-bold">
+                <Button type="submit" disabled={pending === "advance"} className="btn-primary mt-4 h-11 w-full text-[13.5px] font-bold">
                   {pending === "advance" ? "در حال ثبت…" : "ثبت تغییر مرحله"}
                 </Button>
               </form>
@@ -1073,9 +1095,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                   });
                 }}
                 noValidate
-                className="rounded-[4px] border border-line bg-card p-5"
+                className="card-base p-5"
               >
-                <h3 className="text-[14px] font-bold text-heading">ثبت یادداشت داخلی</h3>
+                <h3 className="text-[14px] font-extrabold text-heading">ثبت یادداشت داخلی</h3>
                 <p className="mt-1 text-[12px] text-muted-foreground">فقط برای تیم کارگاه؛ مشتری آن را نمی‌بیند.</p>
                 <div className="mt-4">
                   <Field label="متن یادداشت">
@@ -1084,7 +1106,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       onChange={(e) => setNoteText(e.target.value)}
                       placeholder="مثلاً: مشتری اصرار دارد فلنج با روش آب‌کاری کروم سخت شود."
                       rows={3}
-                      className="min-h-20"
+                      className="min-h-20 rounded-xl"
                     />
                   </Field>
                 </div>
@@ -1110,9 +1132,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                   });
                 }}
                 noValidate
-                className="rounded-[4px] border border-line bg-card p-5"
+                className="card-base p-5"
               >
-                <h3 className="text-[14px] font-bold text-heading">ارسال پیشنهاد قیمت</h3>
+                <h3 className="text-[14px] font-extrabold text-heading">ارسال پیشنهاد قیمت</h3>
                 <p className="mt-1 text-[12px] text-muted-foreground">پس از ثبت، مرحلهٔ درخواست «پیشنهاد قیمت ارسال شد» می‌شود.</p>
                 <div className="mt-4 space-y-4">
                   <Field label="مبلغ (تومان)" required>
@@ -1123,7 +1145,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       onChange={(e) => setQuote({ ...quote, amount: e.target.value })}
                       placeholder="48000000"
                       dir="ltr"
-                      className="h-11 text-start"
+                      className="h-11 rounded-xl text-start"
                     />
                   </Field>
                   <Field label="اعتبار پیشنهاد (روز)">
@@ -1133,7 +1155,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       value={quote.validDays}
                       onChange={(e) => setQuote({ ...quote, validDays: e.target.value })}
                       dir="ltr"
-                      className="h-11 text-start"
+                      className="h-11 rounded-xl text-start"
                     />
                   </Field>
                   <Field label="یادداشت">
@@ -1142,11 +1164,11 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                       onChange={(e) => setQuote({ ...quote, note: e.target.value })}
                       placeholder="مثلاً: شامل آب‌کاری و بازرسی CMM."
                       rows={2}
-                      className="min-h-16"
+                      className="min-h-16 rounded-xl"
                     />
                   </Field>
                 </div>
-                <Button type="submit" disabled={pending === "quote"} className="mt-4 h-11 w-full text-[13.5px] font-bold">
+                <Button type="submit" disabled={pending === "quote"} className="btn-primary mt-4 h-11 w-full text-[13.5px] font-bold">
                   {pending === "quote" ? "در حال ثبت…" : "ثبت پیشنهاد قیمت"}
                 </Button>
               </form>
@@ -1169,9 +1191,9 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                   });
                 }}
                 noValidate
-                className="rounded-[4px] border border-line bg-card p-5"
+                className="card-base p-5"
               >
-                <h3 className="text-[14px] font-bold text-heading">به‌روزرسانی پروژه</h3>
+                <h3 className="text-[14px] font-extrabold text-heading">به‌روزرسانی پروژه</h3>
                 {r.project ? (
                   <>
                     <div className="mt-4 space-y-4">
@@ -1195,7 +1217,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                           value={proj.progress}
                           onChange={(e) => setProj({ ...proj, progress: e.target.value })}
                           dir="ltr"
-                          className="h-11 text-start"
+                          className="h-11 rounded-xl text-start"
                         />
                       </Field>
                       <Field label="یادداشت گزارش" hint="برای مشتری در پرتال نمایش داده می‌شود.">
@@ -1204,11 +1226,11 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
                           onChange={(e) => setProj({ ...proj, note: e.target.value })}
                           placeholder="مثلاً: برنامه‌نویسی مسیر ابزار تمام شد."
                           rows={2}
-                          className="min-h-16"
+                          className="min-h-16 rounded-xl"
                         />
                       </Field>
                     </div>
-                    <Button type="submit" disabled={pending === "project-status"} className="mt-4 h-11 w-full text-[13.5px] font-bold">
+                    <Button type="submit" disabled={pending === "project-status"} className="btn-primary mt-4 h-11 w-full text-[13.5px] font-bold">
                       {pending === "project-status" ? "در حال ثبت…" : "ثبت وضعیت پروژه"}
                     </Button>
                   </>
@@ -1266,16 +1288,16 @@ export function WorkflowPage() {
             <div className="space-y-10">
               {/* ── موارد نیازمند رسیدگی ── */}
               <div>
-                <h2 className="mb-4 text-[15px] font-bold text-heading">
+                <h2 className="mb-4 text-[15.5px] font-extrabold text-heading">
                   درخواست‌های نیازمند رسیدگی
                   <span className="num ms-2 text-[13px] font-normal text-muted-foreground">({fa(data.issues.length)} مورد)</span>
                 </h2>
                 {data.issues.length === 0 ? (
-                  <p className="rounded-[4px] border border-ok/40 bg-ok/10 px-4 py-3 text-[13px] text-ok">مسیر همهٔ درخواست‌ها سالم است.</p>
+                  <p className="rounded-2xl border border-ok/30 bg-ok-subtle px-4 py-3 text-[13px] font-bold text-ok">مسیر همهٔ درخواست‌ها سالم است.</p>
                 ) : (
-                  <ul className="divide-y divide-line rounded-[4px] border border-warn/40 bg-card">
+                  <ul className="divide-y divide-line rounded-2xl border border-warn/40 bg-card">
                     {data.issues.map((row) => (
-                      <li key={row.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
+                      <li key={row.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4 transition-colors hover:bg-surface-2/60">
                         <span className="min-w-0">
                           <A to={`/console/requests/${row.code}`} className="link-accent text-[13.5px] font-bold">
                             {row.title}
@@ -1293,8 +1315,8 @@ export function WorkflowPage() {
 
               {/* ── جدول کامل ── */}
               <div>
-                <h2 className="mb-4 text-[15px] font-bold text-heading">نمای کامل</h2>
-                <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
+                <h2 className="mb-4 text-[15.5px] font-extrabold text-heading">نمای کامل</h2>
+                <div className="card-base overflow-x-auto">
                   <table className="data-table min-w-[760px]">
                     <thead>
                       <tr>
@@ -1375,6 +1397,114 @@ type AccessData = {
   roleCaps: Record<string, string[]>;
 };
 
+/** پنل ظاهر سایت — پالت رنگی + حالت پیش‌فرض نمایش (فقط مدیر) */
+function ThemePanel() {
+  const { toast } = useToast();
+  const { palette, setPalette } = usePaletteStore();
+  const [paletteBusy, setPaletteBusy] = useState<string | null>(null);
+  const [modeBusy, setModeBusy] = useState(false);
+  // حالت فعلی نمایش — فقط برای نشاندادن وضعیت؛ پیش‌فرض سرور با ثبت عوض می‌شود
+  const [mode, setMode] = useState<"light" | "dark">(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light",
+  );
+
+  const applyMode = async (m: "light" | "dark") => {
+    if (modeBusy) return;
+    setModeBusy(true);
+    try {
+      await post("/api/site/theme", { mode: m });
+      setMode(m);
+      toast({ title: "حالت پیش‌فرض نمایش ذخیره شد." });
+    } catch (err) {
+      toast({ title: "ثبت حالت پیش‌فرض ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+    } finally {
+      setModeBusy(false);
+    }
+  };
+
+  return (
+    <div className="card-base p-5 md:p-6">
+      <h2 className="flex items-center gap-2 text-[16px] font-extrabold text-heading">
+        <Palette size={18} className="text-brand" /> ظاهر سایت
+      </h2>
+      <p className="mt-1.5 text-[12.5px] leading-6 text-muted-foreground">
+        پالت رنگی و حالت نمایش پیش‌فرض؛ انتخاب شما برای همهٔ بازدیدکنندگان ذخیره می‌شود.
+      </p>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {PALETTES.map((p) => {
+          const active = palette === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              disabled={paletteBusy !== null}
+              aria-pressed={active}
+              onClick={() => {
+                setPaletteBusy(p.id);
+                setPalette(p.id, { persist: true })
+                  .then(() => toast({ title: `پالت «${p.title}» برای کل سایت فعال شد.` }))
+                  .finally(() => setPaletteBusy(null));
+              }}
+              className={`flex flex-col items-start gap-3 rounded-2xl border p-4 text-start transition-all active:scale-[0.98] disabled:opacity-55 ${
+                active ? "border-brand bg-brand-subtle shadow-md" : "border-line bg-card hover:border-line-strong hover:shadow-sm"
+              }`}
+            >
+              <span className="flex w-full items-center justify-between">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface-2 p-1.5">
+                  <span className="flex h-full w-full overflow-hidden rounded-md">
+                    {p.swatches.map((c) => (
+                      <span key={c} className="h-full w-3" style={{ background: c }} />
+                    ))}
+                  </span>
+                </span>
+                {active && (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-primary-foreground" aria-hidden="true">
+                    <Check size={13} />
+                  </span>
+                )}
+              </span>
+              <span>
+                <span className="block text-[13px] font-bold text-heading">{p.title}</span>
+                <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">{p.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface-2/50 px-4 py-3.5">
+        <div>
+          <p className="text-[13.5px] font-bold text-heading">حالت پیش‌فرض نمایش</p>
+          <p className="mt-0.5 text-[11.5px] leading-5 text-muted-foreground">
+            روشن یا تاریک بودن سایت برای بازدیدکننده‌های جدید؛ حالت شخصی هر کاربر دست‌نخورده می‌ماند.
+          </p>
+        </div>
+        <div className="inline-flex gap-1 rounded-xl border border-line bg-card p-1" role="group" aria-label="حالت پیش‌فرض نمایش">
+          {([
+            ["light", "روشن", Sun],
+            ["dark", "تاریک", Moon],
+          ] as const).map(([m, label, Icon]) => (
+            <button
+              key={m}
+              type="button"
+              disabled={modeBusy}
+              aria-pressed={mode === m}
+              onClick={() => void applyMode(m)}
+              className={`flex h-9 items-center gap-1.5 rounded-lg px-4 text-[12.5px] font-bold transition-colors disabled:opacity-55 ${
+                mode === m ? "bg-brand text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AccessPage() {
   const { toast } = useToast();
   const { user, loaded } = useApp();
@@ -1439,37 +1569,46 @@ export function AccessPage() {
       <PageHead kicker="مدیریت دسترسی" title="نقش‌ها و دسترسی‌ها" lead="تغییرات نقش در لاگ حساس ثبت می‌شود." />
       <Section>
         <div className="space-y-12">
+          {/* ── ظاهر سایت ── */}
+          <ThemePanel />
+
           {/* ── مرجع نقش‌ها ── */}
           <div>
-            <h2 className="mb-5 text-[16px] font-bold text-heading">نقش‌های سیستم</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-5 flex items-center gap-2 text-[16px] font-extrabold text-heading">
+              <ShieldCheck size={18} className="text-brand" /> نقش‌های سیستم
+            </h2>
+            <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.roles.map((role) => {
                 const caps = data.roleCaps[role.code] ?? [];
                 return (
-                  <article key={role.id} className="rounded-[4px] border border-line bg-card p-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="text-[14.5px] font-bold text-heading">{role.title}</h3>
-                      <span className="chip">سطح {fa(role.level)}</span>
-                    </div>
-                    <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{role.description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {caps.includes("*") ? (
-                        <span className="chip border-brand/40 text-brand">دسترسی کامل</span>
-                      ) : caps.length === 0 ? (
-                        <span className="text-[11.5px] text-muted-foreground">فقط پرتال مشتری</span>
-                      ) : (
-                        caps.map((c) => <span key={c} className="chip lnum !text-[11px]">{c}</span>)
-                      )}
-                    </div>
-                  </article>
+                  <StaggerItem key={role.id} className="h-full">
+                    <article className="card-hover h-full bg-card p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="text-[14.5px] font-bold text-heading">{role.title}</h3>
+                        <span className="chip">سطح {fa(role.level)}</span>
+                      </div>
+                      <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">{role.description}</p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {caps.includes("*") ? (
+                          <span className="chip border-brand/40 text-brand">دسترسی کامل</span>
+                        ) : caps.length === 0 ? (
+                          <span className="text-[11.5px] text-muted-foreground">فقط پرتال مشتری</span>
+                        ) : (
+                          caps.map((c) => <span key={c} className="chip lnum !text-[11px]">{c}</span>)
+                        )}
+                      </div>
+                    </article>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </Stagger>
           </div>
 
           {/* ── افزودن استثنا ── */}
           <div>
-            <h2 className="mb-5 text-[16px] font-bold text-heading">افزودن استثنای دسترسی</h2>
+            <h2 className="mb-5 flex items-center gap-2 text-[16px] font-extrabold text-heading">
+              <KeyRound size={18} className="text-brand" /> افزودن استثنای دسترسی
+            </h2>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1488,7 +1627,7 @@ export function AccessPage() {
                 });
               }}
               noValidate
-              className="rounded-[4px] border border-line bg-card p-5"
+              className="card-base p-5 md:p-6"
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="کاربر" required>
@@ -1512,7 +1651,7 @@ export function AccessPage() {
                     onChange={(e) => setAddForm({ ...addForm, capability: e.target.value })}
                     placeholder="requests.view_all"
                     dir="ltr"
-                    className="h-11 text-start font-mono text-[12.5px]"
+                    className="h-11 rounded-xl text-start font-mono text-[12.5px]"
                   />
                   <datalist id="known-caps">
                     {KNOWN_CAPS.map((c) => <option key={c} value={c} />)}
@@ -1534,11 +1673,11 @@ export function AccessPage() {
                     value={addForm.note}
                     onChange={(e) => setAddForm({ ...addForm, note: e.target.value })}
                     placeholder="مثلاً: پوشش موقت مرخصی همکار"
-                    className="h-11"
+                    className="h-11 rounded-xl"
                   />
                 </Field>
               </div>
-              <Button type="submit" disabled={pending === "set-capability"} className="mt-4 h-11 px-6 text-[13.5px] font-bold">
+              <Button type="submit" disabled={pending === "set-capability"} className="btn-primary mt-4 h-11 px-6 text-[13.5px] font-bold">
                 {pending === "set-capability" ? "در حال ثبت…" : "ثبت استثنا"}
               </Button>
             </form>
@@ -1546,8 +1685,10 @@ export function AccessPage() {
 
           {/* ── کاربران ── */}
           <div>
-            <h2 className="mb-5 text-[16px] font-bold text-heading">کاربران</h2>
-            <div className="overflow-x-auto rounded-[4px] border border-line bg-card">
+            <h2 className="mb-5 flex items-center gap-2 text-[16px] font-extrabold text-heading">
+              <Users size={18} className="text-brand" /> کاربران
+            </h2>
+            <div className="card-base overflow-x-auto">
               <table className="data-table min-w-[820px]">
                 <thead>
                   <tr>
@@ -1594,12 +1735,12 @@ export function AccessPage() {
                                 {cap.mode === "GRANT" ? "+" : "−"} <span className="lnum">{cap.capability}</span>
                                 <button
                                   type="button"
-                                  className="ms-0.5 font-bold opacity-70 hover:opacity-100"
+                                  className="ms-0.5 opacity-70 transition-opacity hover:opacity-100"
                                   disabled={pending === "clear-capability"}
                                   onClick={() => void runAccess({ action: "clear-capability", userId: u.id, capability: cap.capability }, "استثنا حذف شد.")}
                                   aria-label={`حذف استثنای ${cap.capability}`}
                                 >
-                                  ✕
+                                  <X size={11} />
                                 </button>
                               </span>
                             ))}
@@ -1636,7 +1777,7 @@ export function AccessPage() {
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="font-bold">انصراف</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-brand font-bold text-[#180d06] hover:bg-brand-strong"
+              className="bg-brand font-bold text-primary-foreground hover:bg-brand-strong"
               onClick={() => {
                 if (confirmRole) void runAccess({ action: "set-role", userId: confirmRole.userId, role: confirmRole.role }, "نقش کاربر تغییر کرد.");
               }}
@@ -1646,6 +1787,253 @@ export function AccessPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </>
+  );
+}
+
+/* ───────────────────────── سفارش‌های فروشگاه (کنسول) ───────────────────────── */
+
+type ConsoleOrder = {
+  code: string;
+  status: string;
+  buyerName: string;
+  buyerPhone: string;
+  total: number;
+  createdAt: string;
+  trackingNo: string;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  _count: { items: number; payments: number };
+};
+
+/** جریان مجاز پیشبرد وضعیت — فقط حرکت رو به جلو + لغو (سازگار با API) */
+const ORDER_NEXT: Record<string, string[]> = {
+  PENDING_PAYMENT: ["PAID", "CANCELED"],
+  PAID: ["PROCESSING", "CANCELED"],
+  PROCESSING: ["SHIPPED", "CANCELED"],
+  SHIPPED: ["DELIVERED"],
+};
+
+const ORDER_FILTERS: [string, string][] = [
+  ["", "همه"],
+  ["PENDING_PAYMENT", ORDER_STATUS.PENDING_PAYMENT],
+  ["PAID", ORDER_STATUS.PAID],
+  ["PROCESSING", ORDER_STATUS.PROCESSING],
+  ["SHIPPED", ORDER_STATUS.SHIPPED],
+  ["DELIVERED", ORDER_STATUS.DELIVERED],
+  ["CANCELED", ORDER_STATUS.CANCELED],
+];
+
+export function ConsoleOrdersPage() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const g = useStaffGuard();
+
+  const [statusFilter, setStatusFilter] = useState("");
+  const [advance, setAdvance] = useState<ConsoleOrder | null>(null);
+  const [target, setTarget] = useState("");
+  const [trackingNo, setTrackingNo] = useState("");
+  const [note, setNote] = useState("");
+  const [pending, setPending] = useState(false);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ["console-orders", statusFilter],
+    queryFn: () => api<{ orders: ConsoleOrder[] }>(`/api/console/orders${statusFilter ? `?status=${statusFilter}` : ""}`),
+    enabled: g.state === "ok",
+  });
+
+  const openAdvance = (o: ConsoleOrder) => {
+    setAdvance(o);
+    setTarget(ORDER_NEXT[o.status]?.[0] ?? "");
+    setTrackingNo(o.trackingNo ?? "");
+    setNote("");
+  };
+
+  const confirmAdvance = async () => {
+    if (!advance || !target || pending) return;
+    setPending(true);
+    try {
+      await post("/api/console/orders", {
+        code: advance.code,
+        status: target,
+        note: note.trim() || undefined,
+        trackingNo: target === "SHIPPED" ? trackingNo.trim() : undefined,
+      });
+      toast({ title: `وضعیت سفارش ${advance.code} به‌روزرسانی شد.` });
+      setAdvance(null);
+      await queryClient.invalidateQueries({ queryKey: ["console-orders"] });
+    } catch (err) {
+      toast({ title: "به‌روزرسانی وضعیت ناموفق بود.", description: err instanceof Error ? err.message : "دوباره تلاش کنید." });
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <>
+      <PageHead
+        kicker="کنسول مدیریت"
+        title="سفارش‌های فروشگاه"
+        lead="پیشبرد وضعیت سفارش‌ها: تأیید پرداخت، آماده‌سازی، ارسال و تحویل — هر تغییر به‌عنوان رویداد برای مشتری ثبت می‌شود."
+      />
+      <Guarded>
+        <Section className="pt-8">
+          <div className="space-y-5">
+            {/* فیلتر وضعیت */}
+            <div className="flex flex-wrap gap-2" role="group" aria-label="فیلتر وضعیت سفارش">
+              {ORDER_FILTERS.map(([v, label]) => {
+                const active = statusFilter === v;
+                return (
+                  <button
+                    key={v || "ALL"}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(v)}
+                    className={`rounded-full border px-4 py-1.5 text-[12.5px] font-bold transition-all active:scale-[0.97] ${
+                      active
+                        ? "border-brand bg-brand text-primary-foreground shadow-md"
+                        : "border-line bg-surface-2 text-muted-foreground hover:border-line-strong hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isLoading ? (
+              <Loading />
+            ) : isError ? (
+              <ErrorBox message={error instanceof Error ? error.message : "خطا در بارگذاری سفارش‌ها."} retry={() => refetch()} />
+            ) : !data || data.orders.length === 0 ? (
+              <Empty title="سفارشی در این نما نیست" sub="فیلتر وضعیت را تغییر دهید یا منتظر سفارش جدید بمانید." />
+            ) : (
+              <div className="space-y-4">
+                {/* جمع‌بندی نما */}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[12.5px]">
+                  <span className="text-muted-foreground">
+                    سفارش‌های این نما: <span className="num font-black text-heading">{fa(data.orders.length)}</span>
+                  </span>
+                  <span className="text-muted-foreground">
+                    جمع مبالغ: <Money value={data.orders.reduce((s, o) => s + o.total, 0)} className="font-black text-brand" />
+                  </span>
+                </div>
+
+                <div className="card-base overflow-x-auto">
+                <table className="data-table min-w-[880px]">
+                  <thead>
+                    <tr>
+                      <th>کد</th>
+                      <th className="text-start">خریدار</th>
+                      <th>اقلام</th>
+                      <th>مبلغ</th>
+                      <th>تاریخ</th>
+                      <th>وضعیت</th>
+                      <th>عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.orders.map((o) => {
+                      const nexts = ORDER_NEXT[o.status] ?? [];
+                      return (
+                        <tr key={o.code}>
+                          <td>
+                            <A to={`/track/${o.code}`} className="link-accent">
+                              <CodeChip code={o.code} />
+                            </A>
+                          </td>
+                          <td>
+                            <span className="block font-bold text-heading">{o.buyerName}</span>
+                            {o.buyerPhone && <span className="text-ltr block text-[11px] text-muted-foreground">{o.buyerPhone}</span>}
+                          </td>
+                          <td className="num">{fa(o._count.items)}</td>
+                          <td><Money value={o.total} className="font-bold" /></td>
+                          <td className="text-muted-foreground">{formatDate(o.createdAt)}</td>
+                          <td><StatusChip value={o.status} kind="order" live={o.status === "PROCESSING"} /></td>
+                          <td>
+                            {nexts.length > 0 ? (
+                              <Button
+                                size="sm"
+                                className="btn-soft h-9 px-4 text-[12px]"
+                                onClick={() => openAdvance(o)}
+                              >
+                                پیشبرد وضعیت
+                                <ArrowLeft size={14} />
+                              </Button>
+                            ) : (
+                              <span className="text-[12px] text-muted-foreground">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </Section>
+      </Guarded>
+
+      {/* دیالوگ پیشبرد وضعیت سفارش */}
+      <Dialog open={Boolean(advance)} onOpenChange={(open) => !open && setAdvance(null)}>
+        <DialogContent className="border-line bg-card sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-start text-[15px]">
+              پیشبرد وضعیت سفارش {advance?.code}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="field-label">وضعیت جدید</p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="انتخاب وضعیت جدید">
+                {(ORDER_NEXT[advance?.status ?? ""] ?? []).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={target === s}
+                    onClick={() => setTarget(s)}
+                    className={`rounded-full border px-4 py-2 text-[12.5px] font-bold transition-colors ${
+                      target === s
+                        ? "border-brand bg-brand text-primary-foreground shadow-sm"
+                        : "border-line bg-surface-2 text-muted-foreground hover:border-line-strong hover:text-foreground"
+                    }`}
+                  >
+                    {ORDER_STATUS[s]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {target === "SHIPPED" && (
+              <Field label="کد رهگیری مرسوله" required hint="به مشتری در صفحهٔ پیگیری نمایش داده می‌شود.">
+                <Input
+                  value={trackingNo}
+                  onChange={(e) => setTrackingNo(e.target.value)}
+                  placeholder="RF123456789IR"
+                  dir="ltr"
+                  className="h-11 rounded-xl text-start font-mono"
+                />
+              </Field>
+            )}
+            <Field label="یادداشت رویداد" hint="اختیاری — برای مشتری در صفحهٔ پیگیری نمایش داده می‌شود.">
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="مثلاً: سفارش با پست پیشتاز ارسال شد."
+                rows={2}
+                className="min-h-16 rounded-xl"
+              />
+            </Field>
+          </div>
+          <div className="mt-5 flex justify-start gap-3">
+            <Button disabled={!target || pending} onClick={() => void confirmAdvance()} className="btn-primary font-bold">
+              {pending ? "در حال ثبت…" : "ثبت وضعیت جدید"}
+            </Button>
+            <Button variant="outline" onClick={() => setAdvance(null)} className="font-bold">انصراف</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
