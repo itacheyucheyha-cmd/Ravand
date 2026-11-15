@@ -192,7 +192,7 @@ export function CheckoutPage() {
 
   return (
     <>
-      <PageHead kicker="ثبت سفارش" title="تکمیل سفارش" lead="در سه مرحله سفارش را نهایی می‌کنید: اطلاعات خریدار، روش ارسال و پرداخت." />
+      <PageHead variant="checkout" kicker="ثبت سفارش" title="تکمیل سفارش" lead="در سه مرحله سفارش را نهایی می‌کنید: اطلاعات خریدار، روش ارسال و پرداخت." />
       <Section>
         <div className="mx-auto max-w-4xl">
           {route.query.get("state") === "notfound" && (
@@ -780,7 +780,7 @@ export function ReceiptPage({ code }: { code: string }) {
 
   return (
     <>
-      <PageHead kicker={`سفارش ${order.code}`} title="رسید پرداخت" lead={`پرداخت سفارش در تاریخ ${formatDateTime(payment?.paidAt ?? order.createdAt)} تأیید شد.`} />
+      <PageHead variant="receipt" kicker={`سفارش ${order.code}`} title="رسید پرداخت" lead={`پرداخت سفارش در تاریخ ${formatDateTime(payment?.paidAt ?? order.createdAt)} تأیید شد.`} />
       <Section>
         <div className="mx-auto max-w-3xl space-y-6">
           {/* ── هیرو موفقیت + بلوک تراکنش ── */}

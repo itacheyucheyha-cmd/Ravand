@@ -85,6 +85,7 @@ export function AboutPage() {
   return (
     <>
       <PageHead
+        variant="about"
         kicker="درباره ما"
         title="کارگاه فبلب روند"
         lead={`${legalName} — کارگاه ساخت دیجیتال در ${address}. ماشین‌کاری CNC، چاپ سه‌بعدی و مترولوژی زیر یک سقف، برای مشتریان صنعتی و پژوهشی.`}

@@ -45,6 +45,7 @@ export function TrackPage() {
   return (
     <>
       <PageHead
+        variant="track"
         kicker="پیگیری"
         title="پیگیری سفارش و درخواست"
         lead="کد پیگیری را وارد کنید؛ وضعیت سفارش فروشگاه یا درخواست ساخت — همراه با رویدادها و پرداخت‌ها — بدون نیاز به ورود نمایش داده می‌شود."
@@ -375,7 +376,7 @@ export function TrackDetailPage({ code }: { code: string }) {
     const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
     return (
       <>
-        <PageHead kicker={`پیگیری سفارش ${o.code}`} title={`سفارش ${o.buyerName || ""}`}>
+        <PageHead variant="order" kicker={`پیگیری سفارش ${o.code}`} title={`سفارش ${o.buyerName || ""}`}>
           {stateBanner}
         </PageHead>
 
@@ -571,7 +572,7 @@ export function TrackDetailPage({ code }: { code: string }) {
   const r = data.request;
   return (
     <>
-      <PageHead kicker={`پیگیری ${r.code}`} title={r.title}>
+      <PageHead variant="request" kicker={`پیگیری ${r.code}`} title={r.title}>
         {stateBanner}
       </PageHead>
 

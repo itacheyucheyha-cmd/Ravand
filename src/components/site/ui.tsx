@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format";
 import { navigate, href } from "@/lib/router";
 import { REQUEST_STAGES, ORDER_STATUS, PAYMENT_STATUS, WORK_STATUS, PRIORITY, MACHINE_STATUS, PROJECT_STATUS, REG_STATUS, CONTACT_STATUS, COURSE_STATUS } from "@/lib/labels";
 import { Box, AlertCircle } from "@/components/site/icons";
+import { PageDeco, type DecoKind } from "@/components/site/deco";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -103,18 +104,19 @@ export function Section({
   );
 }
 
-/* ── سربرگ صفحهٔ داخلی ── */
+/* ── سربرگ صفحهٔ داخلی — هر بخش تزئین اختصاصی خودش را می‌گیرد ── */
 export function PageHead({
-  kicker, title, lead, children,
+  kicker, title, lead, children, variant = "default",
 }: {
   kicker?: string;
   title: string;
   lead?: string;
   children?: ReactNode;
+  variant?: DecoKind;
 }) {
   return (
     <div className="page-head">
-      <HeadDeco />
+      <PageDeco variant={variant} />
       <div className="container-site">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: EASE }}>
           {kicker && <p className="kicker">{kicker}</p>}
@@ -124,52 +126,6 @@ export function PageHead({
         </motion.div>
       </div>
     </div>
-  );
-}
-
-/* ── تزئین فنی سربرگ — پرکردن نیمهٔ خالی با نقشهٔ برداری ── */
-function HeadDeco() {
-  return (
-    <svg className="page-head-deco" viewBox="0 0 400 300" fill="none" aria-hidden="true">
-      {/* دایره‌های هدف‌گیر */}
-      <circle cx="200" cy="150" r="132" stroke="var(--brand)" strokeOpacity="0.14" strokeWidth="1.4" />
-      <circle cx="200" cy="150" r="96" stroke="var(--brand)" strokeOpacity="0.2" strokeWidth="1.2" strokeDasharray="3 7" />
-      <circle cx="200" cy="150" r="58" stroke="var(--brand-2)" strokeOpacity="0.3" strokeWidth="1.4" />
-      {/* خطوط صلیب */}
-      <path d="M200 4v44M200 252v44M30 150h44M326 150h44" stroke="var(--brand)" strokeOpacity="0.22" strokeWidth="1.2" strokeDasharray="12 4 2 4" />
-      {/* چرخ‌دندهٔ مرکزی */}
-      <g stroke="var(--brand)" strokeOpacity="0.5" strokeWidth="2" strokeLinejoin="round" className="page-deco-spin">
-        {Array.from({ length: 12 }).map((_, i) => {
-          const a = (i * 30 * Math.PI) / 180;
-          return (
-            <line
-              key={i}
-              x1={200 + 40 * Math.cos(a)} y1={150 + 40 * Math.sin(a)}
-              x2={200 + 52 * Math.cos(a)} y2={150 + 52 * Math.sin(a)}
-            />
-          );
-        })}
-      </g>
-      <circle cx="200" cy="150" r="40" stroke="var(--brand)" strokeOpacity="0.5" strokeWidth="2.4" />
-      <circle cx="200" cy="150" r="15" stroke="var(--brand-2)" strokeOpacity="0.55" strokeWidth="2" />
-      <circle cx="200" cy="150" r="4.5" fill="var(--brand)" fillOpacity="0.65" />
-      {/* مدار بیرونی با نقطهٔ متحرک */}
-      <circle cx="200" cy="150" r="132" stroke="transparent" />
-      <g className="page-deco-orbit">
-        <circle cx="200" cy="18" r="5.5" fill="var(--brand-2)" fillOpacity="0.85" />
-        <circle cx="200" cy="18" r="10" stroke="var(--brand-2)" strokeOpacity="0.4" strokeWidth="1.2" />
-      </g>
-      {/* نشان‌های اندازه‌گذاری */}
-      <g stroke="var(--muted-foreground)" strokeOpacity="0.4" strokeWidth="1">
-        <path d="M36 262h84M36 256v12M120 256v12" />
-        <path d="M300 40h64M300 34v12M364 34v12" />
-      </g>
-      <text x="78" y="284" fontSize="10.5" textAnchor="middle" fill="var(--muted-foreground)" fillOpacity="0.75" fontFamily="var(--font-mono, monospace)">⌀82.0</text>
-      <text x="332" y="24" fontSize="10.5" textAnchor="middle" fill="var(--muted-foreground)" fillOpacity="0.75" fontFamily="var(--font-mono, monospace)">Ra 1.6</text>
-      {/* ربع‌ها */}
-      <text x="200" y="14" fontSize="9.5" textAnchor="middle" fill="var(--brand)" fillOpacity="0.6" fontFamily="var(--font-mono, monospace)">0°</text>
-      <text x="200" y="296" fontSize="9.5" textAnchor="middle" fill="var(--brand)" fillOpacity="0.6" fontFamily="var(--font-mono, monospace)">180°</text>
-    </svg>
   );
 }
 

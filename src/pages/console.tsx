@@ -189,7 +189,7 @@ export function ConsolePage() {
 
   return (
     <>
-      <PageHead kicker="کنسول مدیریت" title={`کارتابل ${user.fullName}`} lead="نمای کلی از کارهای باز، درخواست‌ها و پرداخت‌های در جریان کارگاه." />
+      <PageHead variant="console" kicker="کنسول مدیریت" title={`کارتابل ${user.fullName}`} lead="نمای کلی از کارهای باز، درخواست‌ها و پرداخت‌های در جریان کارگاه." />
       <Guarded>
         <Section className="pt-8">
           <div className="space-y-10">
@@ -492,7 +492,7 @@ export function InboxPage() {
 
   return (
     <>
-      <PageHead kicker="کنسول مدیریت" title="کارتابل" lead="کارهای باز روی میز شما و صف عمومی کارگاه. کار را بردارید، نتیجه را ثبت کنید یا به همکار ارجاع دهید." />
+      <PageHead variant="inbox" kicker="کنسول مدیریت" title="کارتابل" lead="کارهای باز روی میز شما و صف عمومی کارگاه. کار را بردارید، نتیجه را ثبت کنید یا به همکار ارجاع دهید." />
       <Guarded>
         <Section className="pt-8">
           <ScopeToggle
@@ -557,7 +557,7 @@ export function ConsoleRequestsPage() {
 
   return (
     <>
-      <PageHead kicker="کنسول مدیریت" title="درخواست‌های ساخت" lead="فهرست درخواست‌های رسیده از فرم سایت؛ با فیلتر مرحله و مسئول پیگیری." />
+      <PageHead variant="request" kicker="کنسول مدیریت" title="درخواست‌های ساخت" lead="فهرست درخواست‌های رسیده از فرم سایت؛ با فیلتر مرحله و مسئول پیگیری." />
       <Guarded>
         <Section className="pt-8">
           <div className="space-y-5">
@@ -743,7 +743,7 @@ export function ConsoleRequestDetailPage({ code }: { code: string }) {
 
   return (
     <>
-      <PageHead kicker={`پروندهٔ ${r.code}`} title={r.title}>
+      <PageHead variant="request" kicker={`پروندهٔ ${r.code}`} title={r.title}>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <StatusChip value={r.stage} kind="request" />
           <CodeChip code={r.code} />
@@ -1272,7 +1272,7 @@ export function WorkflowPage() {
 
   return (
     <>
-      <PageHead kicker="کنسول مدیریت" title="گردش کار" lead="سلامت مسیر درخواست‌ها: هر درخواست باید دقیقاً یک کارتابل باز داشته باشد (به‌جز موارد بسته‌شده)." />
+      <PageHead variant="workflow" kicker="کنسول مدیریت" title="گردش کار" lead="سلامت مسیر درخواست‌ها: هر درخواست باید دقیقاً یک کارتابل باز داشته باشد (به‌جز موارد بسته‌شده)." />
       <Guarded>
         <Section className="pt-8">
           {isLoading ? (
@@ -1566,7 +1566,7 @@ export function AccessPage() {
 
   return (
     <>
-      <PageHead kicker="مدیریت دسترسی" title="نقش‌ها و دسترسی‌ها" lead="تغییرات نقش در لاگ حساس ثبت می‌شود." />
+      <PageHead variant="access" kicker="مدیریت دسترسی" title="نقش‌ها و دسترسی‌ها" lead="تغییرات نقش در لاگ حساس ثبت می‌شود." />
       <Section>
         <div className="space-y-12">
           {/* ── ظاهر سایت ── */}
@@ -1872,6 +1872,7 @@ export function ConsoleOrdersPage() {
   return (
     <>
       <PageHead
+        variant="order"
         kicker="کنسول مدیریت"
         title="سفارش‌های فروشگاه"
         lead="پیشبرد وضعیت سفارش‌ها: تأیید پرداخت، آماده‌سازی، ارسال و تحویل — هر تغییر به‌عنوان رویداد برای مشتری ثبت می‌شود."

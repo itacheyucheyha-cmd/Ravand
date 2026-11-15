@@ -909,9 +909,56 @@ html[data-palette="cypress"].dark {
   transform-origin: 200px 150px;
   animation: rv-deco-spin 12s linear infinite;
 }
+/* ═══ میکروموشن‌های تزئین‌های اختصاصی هر بخش ═══ */
+@keyframes deco-march {
+  to { stroke-dashoffset: -26px; }
+}
+@keyframes deco-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes deco-pulse {
+  0%, 100% { opacity: 0.15; transform: scale(0.92); }
+  50% { opacity: 0.5; transform: scale(1.1); }
+}
+@keyframes deco-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+.deco-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rv-deco-spin 22s linear infinite;
+}
+.deco-spin-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rv-deco-spin 44s linear infinite;
+}
+.deco-march { animation: deco-march 1.5s linear infinite; }
+.deco-bob { animation: deco-bob 3.4s ease-in-out infinite; }
+.deco-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: deco-pulse 2.8s ease-in-out infinite;
+}
+.deco-blink { animation: deco-blink 2.4s ease-in-out infinite; }
+/* ═══ لوگوموشن — مدار زندهٔ نشان برند ═══ */
+.brand-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rv-deco-spin 18s linear infinite;
+}
+.brand-orbit-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rv-deco-spin 11s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .map-road, .map-ring, .map-pin, .map-bob, .map-rail-dash, .map-needle,
-  .map-blink, .map-park-area, .page-deco-spin, .page-deco-orbit {
+  .map-blink, .map-park-area, .page-deco-spin, .page-deco-orbit,
+  .deco-spin, .deco-spin-slow, .deco-march, .deco-bob, .deco-pulse,
+  .deco-blink, .brand-orbit, .brand-orbit-dot {
     animation: none !important;
   }
 }

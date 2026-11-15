@@ -126,6 +126,7 @@ export function RequestPage() {
   return (
     <>
       <PageHead
+        variant="request"
         kicker="درخواست ساخت"
         title="درخواست ساخت قطعه"
         lead="فرم را پر کنید؛ تا پایان روز کاری بعد تماس می‌گیریم و مسیر ساخت را مشخص می‌کنیم."

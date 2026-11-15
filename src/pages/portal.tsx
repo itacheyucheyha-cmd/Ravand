@@ -84,7 +84,7 @@ export function PortalPage() {
 
   return (
     <>
-      <PageHead kicker="پرتال مشتری" title={`سلام، ${user.fullName}`} lead="پروژه‌های ساخت، سفارش‌های فروشگاه و پرداخت‌های شما در یک نما." />
+      <PageHead variant="portal" kicker="پرتال مشتری" title={`سلام، ${user.fullName}`} lead="پروژه‌های ساخت، سفارش‌های فروشگاه و پرداخت‌های شما در یک نما." />
 
       {customer && (
         <div className="border-b border-line bg-surface-2/30">
@@ -324,7 +324,7 @@ export function PortalProjectPage({ code }: { code: string }) {
 
   return (
     <>
-      <PageHead kicker={`پروژه ${p.code}`} title={p.title}>
+      <PageHead variant="projects" kicker={`پروژه ${p.code}`} title={p.title}>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <StatusChip value={p.status} kind="project" />
           <StatusChip value={p.priority} kind="priority" />
@@ -536,7 +536,7 @@ export function PortalOrdersPage() {
 
   return (
     <>
-      <PageHead kicker="پرتال مشتری" title="سفارش‌های فروشگاه" lead="اقلام هر سفارش، وضعیت پرداخت و کد رهگیری ارسال." />
+      <PageHead variant="order" kicker="پرتال مشتری" title="سفارش‌های فروشگاه" lead="اقلام هر سفارش، وضعیت پرداخت و کد رهگیری ارسال." />
       <Section>
         {orders.length === 0 ? (
           <Empty title="سفارشی ثبت نشده" sub="از فروشگاه متریال و ابزار سفارش دهید." action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>} />

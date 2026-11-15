@@ -66,6 +66,7 @@ export function ProjectsPage() {
   return (
     <>
       <PageHead
+        variant="projects"
         kicker="نمونه‌کارها"
         title="کارهای تحویل‌شده"
         lead="پروژه‌های مشتری برای ما محرمانه‌اند؛ فقط مواردی که اجازهٔ انتشار دارند اینجا می‌آیند. برای هر پروژه متریال، تلرانس و زمان اجرا را هم نوشته‌ایم تا کیفیت کار قابل قضاوت باشد."
@@ -148,7 +149,7 @@ export function ProjectDetailPage({ slug }: { slug: string }) {
         <Crumbs items={[{ label: "خانه", to: "/" }, { label: "نمونه‌کارها", to: "/projects" }, { label: item.title }]} />
       </div>
 
-      <PageHead kicker="نمونه‌کارها" title={item.title} lead={item.summary}>
+      <PageHead variant="case" kicker="نمونه‌کارها" title={item.title} lead={item.summary}>
         <div className="mt-5 flex flex-wrap gap-2">
           <span className="chip">{item.industry}</span>
           <span className="chip">{item.material}</span>

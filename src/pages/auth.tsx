@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PageHead, Section, Field, CodeChip, Loading, LinkButton, Monogram, BlueprintDraw } from "@/components/site/ui";
+import { PageHead, Section, Field, CodeChip, Loading, LinkButton, Monogram } from "@/components/site/ui";
+import { PageDeco } from "@/components/site/deco";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -350,7 +351,7 @@ export function AuthPage() {
                 })}
               </ul>
               <div className="mt-8 overflow-hidden rounded-2xl border border-white/25 bg-card p-3 shadow-lg">
-                <BlueprintDraw className="h-auto w-full max-w-[230px]" delay={0.8} />
+                <PageDeco variant="auth" plain className="h-auto w-full max-w-[230px]" />
               </div>
             </div>
           </aside>
@@ -418,7 +419,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageHead kicker="حساب کاربری" title="پروفایل" lead="اطلاعات حساب خود را به‌روز نگه دارید؛ پرسنل کارگاه با همین اطلاعات با شما تماس می‌گیرند." />
+      <PageHead variant="auth" kicker="حساب کاربری" title="پروفایل" lead="اطلاعات حساب خود را به‌روز نگه دارید؛ پرسنل کارگاه با همین اطلاعات با شما تماس می‌گیرند." />
       <Section>
         <div className="mx-auto max-w-2xl space-y-6">
           <div className="card-base p-5 shadow-sm md:p-6">

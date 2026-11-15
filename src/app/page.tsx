@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRoute } from "@/lib/router";
 import { SiteHeader, SiteFooter, BackToTop } from "@/components/site/chrome";
+import { LogoIntro } from "@/components/site/brand";
 import { HomePage } from "@/pages/home";
 import { ServicesPage, ServiceDetailPage } from "@/pages/services";
 import { ProjectsPage, ProjectDetailPage } from "@/pages/projects";
@@ -105,6 +106,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       {mounted ? (
         <div className="flex min-h-screen flex-col">
+          <LogoIntro />
           <SiteHeader />
           <main className="relative flex-1" id="main">
             <AnimatePresence mode="wait" initial={false}>

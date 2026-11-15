@@ -102,7 +102,7 @@ export function CartPage() {
   if (!cart || cart.items.length === 0) {
     return (
       <>
-        <PageHead kicker="سبد خرید" title="سبد خرید" lead="قیمت‌ها با احتساب مالیات در مرحلهٔ پرداخت نهایی می‌شوند." />
+        <PageHead variant="cart" kicker="سبد خرید" title="سبد خرید" lead="قیمت‌ها با احتساب مالیات در مرحلهٔ پرداخت نهایی می‌شوند." />
         <Section>
           <div className="mx-auto max-w-xl">
             <Empty
@@ -121,6 +121,7 @@ export function CartPage() {
   return (
     <>
       <PageHead
+        variant="cart"
         kicker="سبد خرید"
         title="سبد خرید"
         lead="قیمت‌ها با احتساب مالیات در مرحلهٔ پرداخت نهایی می‌شوند."
