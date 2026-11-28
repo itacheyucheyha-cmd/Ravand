@@ -2,24 +2,40 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { apiError, getSessionUser, getClientIp } from "@/lib/auth";
 import { nextCode, logEvent, logAction } from "@/lib/services";
+import { text, num, date, type JsonBody } from "@/lib/form";
+import { formLimit } from "@/lib/form-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  if (!body) return apiError("درخواست نامعتبر است.");
-  const {
-    contactName, companyName, email, phone, title, serviceSlug,
-    problem, material, dimensions, tolerance, quantity, deadline, budgetEstimate, notes,
-  } = body as Record<string, string | number>;
+  const limited = formLimit(req, "project-request", 8);
+  if (limited) return limited;
 
-  if (!contactName?.trim() || !phone?.trim() || !title?.trim()) {
+  const body = (await req.json().catch(() => null)) as JsonBody | null;
+  if (!body) return apiError("درخواست نامعتبر است.");
+
+  const contactName = text(body.contactName, 200);
+  const companyName = text(body.companyName, 200);
+  const email = text(body.email, 254);
+  const phone = text(body.phone);
+  const title = text(body.title, 250);
+  const serviceSlug = text(body.serviceSlug);
+  const problem = text(body.problem, 6000);
+  const material = text(body.material, 150);
+  const dimensions = text(body.dimensions, 150);
+  const tolerance = text(body.tolerance, 60);
+  const notes = text(body.notes, 4000);
+  const qty = num(body.quantity, 1);
+  const budget = num(body.budgetEstimate, 0);
+  const deadline = date(body.deadline);
+
+  if (!contactName || !phone || !title) {
     return apiError("نام، شمارهٔ تماس و عنوان قطعه الزامی است.");
   }
-  if (!/^09\d{9}$/.test(String(phone).trim())) {
+  if (!/^09\d{9}$/.test(phone)) {
     return apiError("شمارهٔ همراه باید ۱۱ رقم و با ۰۹ شروع شود.");
   }
-  if (!problem?.trim()) return apiError("شرح مشکل یا نیاز فنی الزامی است.");
+  if (!problem) return apiError("شرح مشکل یا نیاز فنی الزامی است.");
 
   const service = serviceSlug ? await db.service.findUnique({ where: { slug: serviceSlug } }) : null;
 
@@ -35,20 +51,20 @@ export async function POST(req: Request) {
     data: {
       code,
       customerId,
-      contactName: contactName.trim().slice(0, 200),
-      companyName: (companyName ?? "").trim().slice(0, 200),
-      email: (email ?? "").trim().slice(0, 254),
-      phone: String(phone).trim(),
-      title: title.trim().slice(0, 250),
+      contactName,
+      companyName,
+      email,
+      phone,
+      title,
       serviceId: service?.id ?? null,
-      problem: problem.trim().slice(0, 6000),
-      material: (material ?? "").trim().slice(0, 150),
-      dimensions: (dimensions ?? "").trim().slice(0, 150),
-      tolerance: (tolerance ?? "").trim().slice(0, 60),
-      quantity: Number(quantity) > 0 ? Number(quantity) : 1,
-      deadline: deadline ? new Date(deadline) : null,
-      budgetEstimate: Number(budgetEstimate) > 0 ? Number(budgetEstimate) : 0,
-      notes: (notes ?? "").trim().slice(0, 4000),
+      problem,
+      material,
+      dimensions,
+      tolerance,
+      quantity: qty > 0 ? qty : 1,
+      deadline,
+      budgetEstimate: budget > 0 ? budget : 0,
+      notes,
       stage: "NEW",
     },
   });

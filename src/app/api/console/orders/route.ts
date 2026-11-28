@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireCapability, apiError, apiNotFound, getClientIp } from "@/lib/auth";
 import { logAction, logEvent } from "@/lib/services";
+import { text, type JsonBody } from "@/lib/form";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,18 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const status = url.searchParams.get("status");
 
+  // پیش‌فرض بدون فیلتر، سبدهای رهاشده (DRAFT) را نشان نمی‌دهد.
+  // قبلاً `undefined` یعنی «همه» و هر سبدی که فقط یک کالا داشت با سفارش‌های
+  // واقعی قاطی می‌شد؛ داشبورد کنسول همان‌ها را حساب نمی‌کرد (ناسازگاری) و
+  // اسپم سبد می‌توانست سفارش‌های واقعی را از ۶۰ ردیف اول بیرون بیندازد.
+  // حالا DRAFT فقط با `?status=DRAFT` صریح می‌آید.
+  const where =
+    status && (ALL_STATUSES as readonly string[]).includes(status)
+      ? { status }
+      : { status: { not: "DRAFT" } };
+
   const orders = await db.order.findMany({
-    where: status && (ALL_STATUSES as readonly string[]).includes(status) ? { status } : undefined,
+    where,
     orderBy: { createdAt: "desc" },
     take: 60,
     select: {
@@ -53,14 +64,17 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => null);
   if (!body) return apiError("درخواست نامعتبر است.");
-  const { code, status, note, trackingNo } = body as {
-    code?: string; status?: string; note?: string; trackingNo?: string;
-  };
+  // ورودی نامطمئن: `note?.trim()` روی عدد TypeError می‌داد → ۵۰۰.
+  const raw = body as JsonBody;
+  const code = text(raw.code, 64);
+  const status = text(raw.status, 40);
+  const note = text(raw.note, 2000);
+  const trackingNo = text(raw.trackingNo, 60);
 
   if (!code || !status) return apiError("کد سفارش و وضعیت جدید لازم است.");
   if (!(ALL_STATUSES as readonly string[]).includes(status)) return apiError("وضعیت نامعتبر است.");
 
-  const order = await db.order.findUnique({ where: { code: String(code).toUpperCase().trim() } });
+  const order = await db.order.findUnique({ where: { code: code.toUpperCase() } });
   if (!order) return apiNotFound();
 
   const oldIndex = ORDER_FLOW.indexOf(order.status as (typeof ORDER_FLOW)[number]);
@@ -80,7 +94,7 @@ export async function POST(req: Request) {
     where: { id: order.id },
     data: {
       status,
-      ...(typeof trackingNo === "string" && trackingNo.trim() ? { trackingNo: trackingNo.trim() } : {}),
+      ...(trackingNo ? { trackingNo } : {}),
       ...(status === "SHIPPED" && !order.shippedAt ? { shippedAt: now } : {}),
       ...(status === "DELIVERED" && !order.deliveredAt ? { deliveredAt: now } : {}),
     },
@@ -94,7 +108,7 @@ export async function POST(req: Request) {
     kind: "STAGE",
     fromStage: order.status,
     toStage: status,
-    message: [note?.trim() || STAGE_MESSAGES[status], status === "SHIPPED" && (trackingNo ?? updated.trackingNo) ? `کد رهگیری مرسوله: ${trackingNo ?? updated.trackingNo}` : null]
+    message: [note || STAGE_MESSAGES[status], status === "SHIPPED" && (trackingNo || updated.trackingNo) ? `کد رهگیری مرسوله: ${trackingNo || updated.trackingNo}` : null]
       .filter(Boolean)
       .join(" — "),
     customerVisible: true,

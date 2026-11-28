@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { db } from "@/lib/db";
 import { apiError, apiNotFound } from "@/lib/auth";
+import { text, type JsonBody } from "@/lib/form";
+import { formLimit } from "@/lib/form-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +12,16 @@ export const dynamic = "force-dynamic";
  * دو مسیر: پیش‌پرداخت پروژه (REQ-…) و سفارش فروشگاه (ORD-…).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ code: string }> }) {
+  // این روت بدون ورود قابل صدا زدن است و هر بار providerRef پرداخت را
+  // می‌چرخاند؛ سقف جلوی چرخاندن پیاپی توکن یک سفارش واقعی را می‌گیرد.
+  const limited = formLimit(req, "track-pay", 30);
+  if (limited) return limited;
+
   const { code } = await params;
   const c = code.toUpperCase().trim();
   const body = await req.json().catch(() => ({}));
-  const { paymentCode } = (body ?? {}) as { paymentCode?: string };
+  // ورودی نامطمئن: paymentCode عددی قبلاً به Prisma می‌رسید و ۵۰۰ می‌داد.
+  const paymentCode = text((body as JsonBody | null)?.paymentCode, 64);
 
   const token = crypto.randomBytes(16).toString("hex");
 

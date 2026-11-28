@@ -2,29 +2,42 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { apiError } from "@/lib/auth";
 import { nextCode } from "@/lib/services";
+import { text, type JsonBody } from "@/lib/form";
+import { formLimit } from "@/lib/form-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  if (!body) return apiError("درخواست نامعتبر است.");
-  const { applicantName, affiliation, email, phone, title, researchArea, abstract, requiredSupport } = body as Record<string, string>;
+  const limited = formLimit(req, "grant-request", 6);
+  if (limited) return limited;
 
-  if (!applicantName?.trim() || !title?.trim() || !abstract?.trim() || !email?.trim()) {
+  const body = (await req.json().catch(() => null)) as JsonBody | null;
+  if (!body) return apiError("درخواست نامعتبر است.");
+
+  const applicantName = text(body.applicantName, 200);
+  const affiliation = text(body.affiliation, 250);
+  const email = text(body.email, 254);
+  const phone = text(body.phone, 20);
+  const title = text(body.title, 250);
+  const researchArea = text(body.researchArea, 200);
+  const abstract = text(body.abstract, 6000);
+  const requiredSupport = text(body.requiredSupport, 4000);
+
+  if (!applicantName || !title || !abstract || !email) {
     return apiError("نام متقاضی، عنوان، چکیده و ایمیل الزامی است.");
   }
   const code = await nextCode(db, "GrantRequest");
   const grant = await db.grantRequest.create({
     data: {
       code,
-      applicantName: applicantName.trim().slice(0, 200),
-      affiliation: (affiliation ?? "").trim().slice(0, 250),
-      email: email.trim().slice(0, 254),
-      phone: (phone ?? "").trim().slice(0, 20),
-      title: title.trim().slice(0, 250),
-      researchArea: (researchArea ?? "").trim().slice(0, 200),
-      abstract: abstract.trim().slice(0, 6000),
-      requiredSupport: (requiredSupport ?? "").trim().slice(0, 4000),
+      applicantName,
+      affiliation,
+      email,
+      phone,
+      title,
+      researchArea,
+      abstract,
+      requiredSupport,
       status: "REVIEWING",
     },
   });

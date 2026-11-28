@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeShell } from "@/components/site/theme";
@@ -7,32 +8,75 @@ import { isPaletteId, DEFAULT_PALETTE, DEFAULT_MODE } from "@/lib/palettes";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: {
-    default: "فبلب روند | کارگاه ساخت دیجیتال و ماشین‌کاری CNC",
-    template: "%s | فبلب روند",
-  },
-  description:
-    "کارگاه ساخت دیجیتال فبلب روند — ماشین‌کاری CNC پنج‌محوره، چاپ سه‌بعدی صنعتی، مترولوژی و ساخت قطعات فلزی. تحویل قطعه از ۳ روز کاری، تلرانس از ±۰٫۰۱ میلی‌متر.",
-  keywords: [
-    "ماشین‌کاری CNC",
-    "چاپ سه‌بعدی صنعتی",
-    "فبلب روند",
-    "ساخت قطعات فلزی",
-    "مترولوژی",
-    "اینکونل",
-    "تیتانیوم",
-    "زاهدان",
-  ],
-  applicationName: "فبلب روند",
-  icons: {
-    icon: [
-      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/brand/favicon-64.png", sizes: "64x64", type: "image/png" },
+const TITLE = "فبلب روند | کارگاه ساخت دیجیتال و ماشین‌کاری CNC";
+const DESCRIPTION =
+  "کارگاه ساخت دیجیتال فبلب روند — ماشین‌کاری CNC پنج‌محوره، چاپ سه‌بعدی صنعتی، مترولوژی و ساخت قطعات فلزی. تحویل قطعه از ۳ روز کاری، تلرانس از ±۰٫۰۱ میلی‌متر.";
+
+/**
+ * میزبان از هدر درخواست خوانده می‌شود، نه هاردکد.
+ * بدون metadataBase، آدرس‌های نسبی (canonical، og:image) بی‌اثر یا ناقص‌اند؛
+ * و دامنهٔ تولیدی را نمی‌دانیم، پس هر دامنهٔ ثابتی یک canonical اشتباه می‌سازد.
+ */
+async function siteBase(): Promise<URL> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return new URL(`${proto}://${host}`);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const base = await siteBase();
+
+  return {
+    metadataBase: base,
+    title: {
+      default: TITLE,
+      template: "%s | فبلب روند",
+    },
+    description: DESCRIPTION,
+    applicationName: "فبلب روند",
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      url: "/",
+      siteName: "فبلب روند",
+      title: TITLE,
+      description: DESCRIPTION,
+      images: [
+        {
+          url: "/brand/og-cover.png",
+          width: 1200,
+          height: 630,
+          alt: "فبلب روند — کارگاه ساخت دیجیتال و ماشین‌کاری CNC",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: TITLE,
+      description: DESCRIPTION,
+      images: ["/brand/og-cover.png"],
+    },
+    keywords: [
+      "ماشین‌کاری CNC",
+      "چاپ سه‌بعدی صنعتی",
+      "فبلب روند",
+      "ساخت قطعات فلزی",
+      "مترولوژی",
+      "اینکونل",
+      "تیتانیوم",
+      "زاهدان",
     ],
-    apple: "/brand/apple-touch-icon.png",
-  },
-};
+    icons: {
+      icon: [
+        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/favicon-64.png", sizes: "64x64", type: "image/png" },
+      ],
+      apple: "/brand/apple-touch-icon.png",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

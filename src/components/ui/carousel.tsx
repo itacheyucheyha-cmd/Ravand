@@ -95,6 +95,7 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- الگوی رسمی shadcn/ui؛ onSelect وضعیت انتخاب اسلاید را هم‌گام می‌کند
     onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)

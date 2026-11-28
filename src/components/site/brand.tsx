@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { A } from "@/components/site/ui";
 
@@ -116,6 +116,7 @@ const INTRO_KEY = "rv-logo-intro-played";
 
 export function LogoIntro() {
   const [phase, setPhase] = useState<"hidden" | "play" | "done">("hidden");
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // یک‌بار در هر نشست + احترام به کاهش حرکت
@@ -132,6 +133,10 @@ export function LogoIntro() {
   useEffect(() => {
     if (phase !== "play") return;
     document.body.style.overflow = "hidden";
+    // افتتاحیه کل صفحه را می‌پوشاند و ۳ ثانیه محتوا را قفل می‌کند؛
+    // فوکوس باید داخلش باشد وگرنه کاربر کیبورد راهی برای رد کردن ندارد
+    // (قبلاً فقط onClick روی div بود — ماوس‌محور).
+    overlayRef.current?.focus({ preventScroll: true });
     const t = setTimeout(() => setPhase("done"), 3050);
     return () => {
       document.body.style.overflow = "";
@@ -141,17 +146,28 @@ export function LogoIntro() {
 
   const skip = () => setPhase("done");
 
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      skip();
+    }
+  };
+
   return (
     <AnimatePresence>
       {phase === "play" && (
         <motion.div
           key="logo-intro"
+          ref={overlayRef}
+          tabIndex={0}
+          role="button"
+          aria-label="رد کردن افتتاحیه"
+          onKeyDown={onKeyDown}
           initial={{ y: 0 }}
           exit={{ y: "-100%" }}
           transition={{ duration: 0.72, ease: [0.76, 0, 0.24, 1] }}
           onClick={skip}
-          role="presentation"
-          className="noise fixed inset-0 z-[90] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-background"
+          className="noise fixed inset-0 z-[90] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-background outline-none"
         >
           {/* تزئین پس‌زمینه */}
           <div className="hero-glow-a -top-32 -start-32 h-96 w-96" aria-hidden="true" />
@@ -188,15 +204,16 @@ export function LogoIntro() {
             />
           </div>
 
-          {/* ── نام برند ── */}
-          <motion.h1
+          {/* ── نام برند — تزئینی، نه h1: صفحهٔ زیرش h1 خودش را دارد و
+                دو h1 هم‌زمان هم برای screen reader و هم برای SEO بد است ── */}
+          <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 1.35, ease: [0.22, 1, 0.36, 1] }}
             className="mt-8 text-[30px] font-black text-heading md:text-[36px]"
           >
             فبلب روند
-          </motion.h1>
+          </motion.div>
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}

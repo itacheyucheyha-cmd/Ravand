@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CART_COOKIE } from "@/lib/auth";
 import { logEvent, nextCode } from "@/lib/services";
+import { requestOrigin } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -12,33 +13,51 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  // مبدأ از هدرها، نه از req.url — وگرنه ریدایرکت به http://0.0.0.0:PORT می‌رود.
+  const origin = requestOrigin(req);
   const token = url.searchParams.get("token") ?? "";
   const status = url.searchParams.get("status") === "fail" ? "fail" : "ok";
 
+  // بدون فیلتر وضعیت خوانده می‌شود تا رفرش/بازگشت کاربر از درگاه، رسیدِ
+  // سفارشِ قبلاً پرداخت‌شده را ببیند — قبلاً state=notfound می‌گرفت.
   const payment = await db.payment.findFirst({
-    where: { providerRef: token, provider: "mock", status: "PENDING" },
+    where: { providerRef: token, provider: "mock" },
     include: { order: { include: { items: true } }, request: true },
   });
 
   if (!payment) {
-    return NextResponse.redirect(new URL("/#/checkout?state=notfound", url.origin));
+    return NextResponse.redirect(new URL("/#/checkout?state=notfound", origin));
+  }
+
+  // پرداخت بسته‌شده (PAID/FAILED/…): فقط هدایت، بدون هیچ اثر جانبی —
+  // موجودی دوباره کم نمی‌شود و رویداد/کارتابل تازه ساخته نمی‌شود.
+  if (payment.status !== "PENDING") {
+    const state = payment.status === "PAID" ? "ok" : "fail";
+    if (payment.request) {
+      return NextResponse.redirect(new URL(`/#/track/${payment.request.code}?state=${state}`, origin));
+    }
+    if (payment.order) {
+      return NextResponse.redirect(
+        new URL(`/#/checkout/receipt/${payment.order.code}?t=${payment.order.cartToken ?? ""}&state=${state}`, origin),
+      );
+    }
+    return NextResponse.redirect(new URL("/#/checkout?state=notfound", origin));
   }
 
   // ── مسیر ۱: پیش‌پرداخت پروژه (بدون سفارش) ──
-  if (!payment.order && payment.requestId) {
-    const request = payment.request;
+  const request = payment.request;
+  if (!payment.order && request) {
     if (status === "ok") {
-      await db.$transaction(async (tx) => {
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            status: "PAID",
-            paidAt: new Date(),
-            referenceId: `MOCK-${Math.floor(Math.random() * 900000 + 100000)}`,
-            cardMask: "6037-99**-**-4412",
-            verificationCode: `RV-${Math.floor(Math.random() * 900000 + 100000)}`,
-          },
-        });
+      // تک‌دستور است؛ تراکنش تعاملی فقط ریسک P1008 اضافه می‌کرد.
+      await db.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "PAID",
+          paidAt: new Date(),
+          referenceId: `MOCK-${Math.floor(Math.random() * 900000 + 100000)}`,
+          cardMask: "6037-99**-**-4412",
+          verificationCode: `RV-${Math.floor(Math.random() * 900000 + 100000)}`,
+        },
       });
       await logEvent(db, {
         requestId: request.id,
@@ -48,61 +67,80 @@ export async function GET(req: Request) {
         payload: { amount: payment.amount, milestone: payment.milestone },
         customerVisible: true,
       });
-      return NextResponse.redirect(new URL(`/#/track/${request.code}?state=paid`, url.origin));
+      return NextResponse.redirect(new URL(`/#/track/${request.code}?state=paid`, origin));
     }
     await db.payment.update({
       where: { id: payment.id },
       data: { status: "FAILED", failedAt: new Date(), failReason: "لغو توسط کاربر در درگاه" },
     });
-    return NextResponse.redirect(new URL(`/#/track/${request.code}?state=fail`, url.origin));
+    return NextResponse.redirect(new URL(`/#/track/${request.code}?state=fail`, origin));
   }
 
   // ── مسیر ۲: سفارش فروشگاه ──
   const order = payment.order;
   if (!order) {
-    return NextResponse.redirect(new URL("/#/checkout?state=notfound", url.origin));
+    return NextResponse.redirect(new URL("/#/checkout?state=notfound", origin));
   }
   const orderToken = order.cartToken ?? "";
 
   if (status === "ok") {
-    // کاهش اتمیک موجودی (قاعدهٔ ۱۰) + ثبت پرداخت
-    try {
-      await db.$transaction(async (tx) => {
-        for (const item of order.items) {
-          if (!item.productId) continue;
-          const product = await tx.product.findUnique({ where: { id: item.productId } });
-          if (product?.trackInventory) {
-            if (product.stock < item.quantity) {
-              throw new Error(`موجودی «${item.titleSnapshot}» کافی نیست.`);
-            }
-            await tx.product.update({
-              where: { id: product.id },
-              data: { stock: { decrement: item.quantity } },
-            });
-          }
-        }
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            status: "PAID",
-            paidAt: new Date(),
-            referenceId: `MOCK-${Math.floor(Math.random() * 900000 + 100000)}`,
-            cardMask: "6037-99**-**-4412",
-            verificationCode: `RV-${Math.floor(Math.random() * 900000 + 100000)}`,
-          },
-        });
-        await tx.order.update({
-          where: { id: order.id },
-          data: { status: "PROCESSING" },
-        });
+    // کاهش موجودی با دستور شرطیِ تک‌مرحله‌ای، نه تراکنش تعاملی.
+    // تراکنش تعاملی روی SQLite زیر بار هم‌زمان سریال می‌شد و از سقف ۵ ثانیه
+    // رد می‌کرد → P1008؛ catch آن را «موجودی ناکافی» می‌دید و پرداختِ موفق را
+    // FAILED می‌کرد. سنجیده‌شده: ۱۰ پرداخت هم‌زمان → ۷ fail + ۳ بی‌وضعیت.
+    // updateMany با شرط stock >= qty در سطح یک دستور SQL اتمیک است.
+    const applied: { id: string; qty: number }[] = [];
+    let short = false;
+
+    for (const item of order.items) {
+      if (!item.productId) continue;
+      const p = await db.product.findUnique({
+        where: { id: item.productId },
+        select: { trackInventory: true },
       });
-    } catch {
+      if (!p?.trackInventory) continue;
+
+      const r = await db.product.updateMany({
+        where: { id: item.productId, stock: { gte: item.quantity } },
+        data: { stock: { decrement: item.quantity } },
+      });
+      if (r.count === 0) {
+        short = true;
+        break;
+      }
+      applied.push({ id: item.productId, qty: item.quantity });
+    }
+
+    if (short) {
+      // برگشت کاهش‌های انجام‌شده، تا سبدهای بعدی با موجودی درست ببینند
+      for (const a of applied) {
+        await db.product
+          .update({ where: { id: a.id }, data: { stock: { increment: a.qty } } })
+          .catch(() => {});
+      }
       await db.payment.update({
         where: { id: payment.id },
         data: { status: "FAILED", failedAt: new Date(), failReason: "موجودی ناکافی هنگام تأیید" },
       });
-      return NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=fail`, url.origin));
+      // سبد به مشتری برگردد تا بتواند تعداد را کم کند و دوباره تلاش کند
+      await db.order.update({ where: { id: order.id }, data: { status: "DRAFT" } });
+      return NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=fail`, origin));
     }
+
+    await db.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "PAID",
+        paidAt: new Date(),
+        referenceId: `MOCK-${Math.floor(Math.random() * 900000 + 100000)}`,
+        cardMask: "6037-99**-**-4412",
+        verificationCode: `RV-${Math.floor(Math.random() * 900000 + 100000)}`,
+      },
+    });
+    await db.order.update({
+      where: { id: order.id },
+      data: { status: "PROCESSING" },
+    });
 
     // کارتابل آماده‌سازی سفارش + رویدادها
     const workCode = await nextCode(db, "WorkItem");
@@ -128,7 +166,7 @@ export async function GET(req: Request) {
       customerVisible: true,
     });
 
-    const res = NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=ok`, url.origin));
+    const res = NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=ok`, origin));
     res.cookies.set(CART_COOKIE, "", { path: "/", maxAge: 0 });
     return res;
   }
@@ -137,5 +175,8 @@ export async function GET(req: Request) {
     where: { id: payment.id },
     data: { status: "FAILED", failedAt: new Date(), failReason: "لغو توسط کاربر در درگاه" },
   });
-  return NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=fail`, url.origin));
+  // برگرداندن سفارش به DRAFT، وگرنه سبد (که فقط DRAFT را می‌بیند) گم می‌شد و
+  // مشتری بعد از لغو در درگاه نمی‌توانست دوباره تلاش کند.
+  await db.order.update({ where: { id: order.id }, data: { status: "DRAFT" } });
+  return NextResponse.redirect(new URL(`/#/checkout/receipt/${order.code}?t=${orderToken}&state=fail`, origin));
 }

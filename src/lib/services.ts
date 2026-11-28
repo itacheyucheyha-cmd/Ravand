@@ -36,32 +36,86 @@ const PREFIXES: Record<CodeModel, string> = {
   GrantRequest: "GRT",
 };
 
+/* ── صدور شناسه: هم‌زمانی‌سنجی‌شده ────────────────────────────────────────────
+ * قبلاً count() و codeExists() بدون هیچ قفلی اجرا می‌شد: دو درخواست هم‌زمان
+ * همان seq را می‌گرفتند، هر دو از «وجود ندارد» رد می‌شدند و create دومی با
+ * P2002 (Unique constraint on `code`) می‌شکست → ۵۰۰.
+ * سنجیده‌شده: ۱۰ سبد خرید هم‌زمان → ۸ خطای Order + ۱ خطای Payment.
+ *
+ * حالا دو لایه: ناحیهٔ بحرانی در همین پروسه سریال می‌شود، و هر شناسهٔ صادرشده
+ * تا لحظهٔ commit در reserved می‌ماند تا دوباره صادر نشود. اگر تراکنش هرگز
+ * commit نشود، رزرو بعد از RESERVE_MS خودش منقضی می‌شود.
+ *
+ * وضعیت روی globalThis نگه داشته می‌شود، نه در scope ماژول: Next هر روت را در
+ * چانک جدا باندل می‌کند و ممکن است این ماژول چند نمونهٔ مستقل داشته باشد؛
+ * آن‌وقت قفلِ cart/add و cart/update به هم نمی‌رسید.
+ */
+const RESERVE_MS = 60_000;
+
+type CodeState = { chain: Promise<unknown>; reserved: Map<string, number> };
+const globalRef = globalThis as unknown as { __rvCodeState?: CodeState };
+const codeState: CodeState = (globalRef.__rvCodeState ??= {
+  chain: Promise.resolve(),
+  reserved: new Map<string, number>(),
+});
+
+function withCodeLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = codeState.chain.then(fn, fn);
+  codeState.chain = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+function stillReserved(code: string, now: number): boolean {
+  const exp = codeState.reserved.get(code);
+  if (exp === undefined) return false;
+  if (exp <= now) {
+    codeState.reserved.delete(code);
+    return false;
+  }
+  return true;
+}
+
 /** شناسهٔ بعدی با فرمت ثابت — منبع واحد (قاعدهٔ ۳ سند تحویل) */
 export async function nextCode(
   db: PrismaClient | Prisma.TransactionClient,
   model: CodeModel,
 ): Promise<string> {
-  const year = persianYear();
-  const prefix = PREFIXES[model];
-  let count = 0;
-  if (model === "Order") count = await db.order.count();
-  else if (model === "ProjectRequest") count = await db.projectRequest.count();
-  else if (model === "Project") count = await db.project.count();
-  else if (model === "Payment") count = await db.payment.count();
-  else if (model === "WorkItem") count = await db.workItem.count();
-  else if (model === "Customer") count = await db.customer.count();
-  else if (model === "CourseRegistration") count = await db.courseRegistration.count();
-  else if (model === "ResearchProject") count = await db.researchProject.count();
-  else if (model === "GrantRequest") count = await db.grantRequest.count();
-  const seq = String(count + 1).padStart(4, "0");
-  let code = `${prefix}-${year}-${seq}`;
-  // در صورت تصادم (دادهٔ حذف‌شده) جلو برو
-  for (let i = 0; i < 50; i++) {
-    const exists = await codeExists(db, model, code);
-    if (!exists) return code;
-    code = `${prefix}-${year}-${String(count + 2 + i).padStart(4, "0")}`;
-  }
-  return `${prefix}-${year}-${Date.now() % 10000}`;
+  return withCodeLock(async () => {
+    const year = persianYear();
+    const prefix = PREFIXES[model];
+    let count = 0;
+    if (model === "Order") count = await db.order.count();
+    else if (model === "ProjectRequest") count = await db.projectRequest.count();
+    else if (model === "Project") count = await db.project.count();
+    else if (model === "Payment") count = await db.payment.count();
+    else if (model === "WorkItem") count = await db.workItem.count();
+    else if (model === "Customer") count = await db.customer.count();
+    else if (model === "CourseRegistration") count = await db.courseRegistration.count();
+    else if (model === "ResearchProject") count = await db.researchProject.count();
+    else if (model === "GrantRequest") count = await db.grantRequest.count();
+
+    const now = Date.now();
+    if (codeState.reserved.size > 500) {
+      for (const [k, exp] of codeState.reserved) if (exp <= now) codeState.reserved.delete(k);
+    }
+
+    // اولین شناسهٔ آزاد از count+1 به بعد (رد کردن ردیف‌های حذف‌شده و رزروشده‌ها)
+    for (let i = 0; i < 200; i++) {
+      const code = `${prefix}-${year}-${String(count + 1 + i).padStart(4, "0")}`;
+      if (stillReserved(code, now)) continue;
+      if (await codeExists(db, model, code)) continue;
+      codeState.reserved.set(code, now + RESERVE_MS);
+      return code;
+    }
+
+    // آخرین راه‌حل: پسوند زمان‌محور، تصادم عملاً صفر
+    const fallback = `${prefix}-${year}-${String(now).slice(-6)}`;
+    codeState.reserved.set(fallback, now + RESERVE_MS);
+    return fallback;
+  });
 }
 
 async function codeExists(

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser, apiError, apiNotFound } from "@/lib/auth";
 import { logEvent } from "@/lib/services";
+import { text, type JsonBody } from "@/lib/form";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +20,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
 
   const body = await req.json().catch(() => null);
   if (!body) return apiError("درخواست نامعتبر است.");
-  const { body: message } = body as { body?: string };
-  if (!message?.trim()) return apiError("متن پیام خالی است.");
+  const message = text((body as JsonBody).body, 4000);
+  if (!message) return apiError("متن پیام خالی است.");
 
   const msg = await db.projectMessage.create({
     data: {
       projectId: project.id,
       authorId: user.id,
-      body: message.trim().slice(0, 4000),
+      body: message,
       isInternal: false,
     },
   });

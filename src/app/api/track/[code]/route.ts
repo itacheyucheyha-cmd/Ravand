@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  * · REQ-… → درخواست ساخت (رویدادها + پرداخت‌های قابل‌مشاهدهٔ مشتری)
  * · ORD-… → سفارش فروشگاه (اقلام، وضعیت، رویدادها، پرداخت‌ها)
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ code: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const c = code.toUpperCase().trim();
 
@@ -24,6 +24,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
         { status: 404 },
       );
     }
+    // کدهای سفارش ترتیبی‌اند (ORD-1405-0001…)، پس «دانستن کد» به‌تنهایی
+    // محرمانگی نیست: هر کسی می‌توانست کل سفارش‌ها را شمارش کند و نام و شهر
+    // خریداران را بخواند. حالا نام/شهر فقط با توکن رسید (?t=) برمی‌گردد؛
+    // وضعیت، اقلام و مبالغ برای پیگیری عادی باقی می‌ماند.
+    const t = new URL(req.url).searchParams.get("t") ?? "";
+    const identified = !!order.cartToken && t === order.cartToken;
+
     const [events, payments] = await Promise.all([
       db.workflowEvent.findMany({
         where: { orderId: order.id, customerVisible: true },
@@ -41,7 +48,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
         code: order.code,
         status: order.status,
         createdAt: order.createdAt,
-        buyerName: order.buyerName,
+        buyerName: identified ? order.buyerName : null,
         items: order.items.map((it) => ({
           title: it.titleSnapshot,
           sku: it.skuSnapshot,
@@ -59,8 +66,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
         total: order.total,
         freightMethod: order.freightMethod,
         trackingNo: order.trackingNo,
-        shipProvince: order.shipProvince,
-        shipCity: order.shipCity,
+        shipProvince: identified ? order.shipProvince : null,
+        shipCity: identified ? order.shipCity : null,
         shippedAt: order.shippedAt,
         deliveredAt: order.deliveredAt,
       },

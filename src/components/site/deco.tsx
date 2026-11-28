@@ -8,6 +8,7 @@
  * ═══════════════════════════════════════════════════════════
  */
 import { motion } from "framer-motion";
+import type { ReactElement } from "react";
 
 const MONO = "var(--font-mono, monospace)";
 const DIM = "var(--muted-foreground)";
@@ -172,7 +173,13 @@ function ProjectsDeco(p: FrameProps = {}) {
 
 /* ═══════════════════ ۵. جزئیات نمونه‌کار — نمایگر دوربین ═══════════════════ */
 function CaseDeco(p: FrameProps = {}) {
-  const corner = (x: number, y: number, dx: number, dy: number) => `M${x + dx * 18} ${y}h-${dx * 6}a12 12 0 0 0-12 12v${dy * 6}`;
+  // براکت فوکوس: (x,y) گوشهٔ کادر است و dx/dy جهت باز شدن بازوها به سمت داخل.
+  // نسخهٔ قبلی `h-${dx * 6}` بود که برای dx=-1 مسیر نامعتبر `h--6` می‌ساخت
+  // و هر دو گوشهٔ سمت راست اصلاً رندر نمی‌شدند.
+  const corner = (x: number, y: number, dx: number, dy: number) => {
+    const a = 14, r = 4;
+    return `M${x} ${y + dy * a}V${y + dy * r}Q${x} ${y} ${x + dx * r} ${y}H${x + dx * a}`;
+  };
   return (
     <Frame {...p}>
       {/* لایه‌های عکس */}
@@ -756,7 +763,7 @@ export type DecoKind =
   | "track" | "order" | "cart" | "checkout" | "receipt" | "auth"
   | "portal" | "console" | "workflow" | "access" | "inbox";
 
-const DECOS: Record<DecoKind, (p?: FrameProps) => JSX.Element> = {
+const DECOS: Record<DecoKind, (p?: FrameProps) => ReactElement> = {
   default: FlangeDeco, services: ServicesDeco, shop: ShopDeco,
   projects: ProjectsDeco, case: CaseDeco, training: TrainingDeco,
   knowledge: KnowledgeDeco, team: TeamDeco, about: AboutDeco,

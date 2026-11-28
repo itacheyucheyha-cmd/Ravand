@@ -33,6 +33,14 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 export async function createSession(userId: string): Promise<string> {
   const token = crypto.randomBytes(24).toString("hex");
   const expiresAt = new Date(Date.now() + 14 * 86400_000);
+
+  // پاک‌سازی فرصت‌طلبانه: نشست منقضی هیچ‌وقت حذف نمی‌شد (فقط logout حذف
+  // می‌کرد)، پس جدول Session بی‌مرز رشد می‌کرد — ۳۰ ردیف از ۳۰ ورود.
+  // به‌جای حذف در هر ورود (هزینهٔ کوئری)، یک‌بار از هر ۱۰ ورود.
+  if (Math.random() < 0.1) {
+    await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => {});
+  }
+
   await db.session.create({ data: { id: token, userId, expiresAt } });
   return token;
 }

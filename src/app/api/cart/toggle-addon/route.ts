@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { apiError } from "@/lib/auth";
 import { getCart, recalcCart, serializeCart } from "@/lib/cart";
+import { text, type JsonBody } from "@/lib/form";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body) return apiError("درخواست نامعتبر است.");
-  const { serviceId } = body as { serviceId?: string };
+  const serviceId = text((body as JsonBody).serviceId, 64);
   if (!serviceId) return apiError("خدمت مشخص نیست.");
 
   const service = await db.addonService.findUnique({ where: { id: serviceId } });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, isValidElement, cloneElement, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { motion, animate, useInView } from "framer-motion";
 import { formatMoney } from "@/lib/format";
 import { navigate, href } from "@/lib/router";
@@ -245,15 +245,52 @@ export function Figure({
 }
 
 /* ── حالت خالی ── */
-export function Empty({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
+export function Empty({ title, sub, action, as = "p" }: {
+  title: string; sub?: string; action?: ReactNode;
+  /** سطح تیتر. پیش‌فرض p است چون بیشتر صفحات خودشان h1 دارند؛
+   *  در حالت «پیدا نشد» که کل محتوا را جایگزین می‌کند باید h1 باشد. */
+  as?: "p" | "h1" | "h2";
+}) {
+  const Title = as;
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-line-strong bg-surface-2/40 px-6 py-14 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-subtle text-brand" aria-hidden="true">
         <Box size={26} />
       </span>
-      <p className="mt-4 font-extrabold text-heading">{title}</p>
+      <Title className="mt-4 font-extrabold text-heading">{title}</Title>
       {sub && <p className="mt-2 max-w-sm text-[13px] leading-6 text-muted-foreground">{sub}</p>}
       {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+/**
+ * «پیدا نشد» — جای نوار خطای تک‌خطی در صفحات جزئیات.
+ * قبلاً یک ErrorBox لاغر بالای یک صفحهٔ خالی می‌نشست و ناحیهٔ بزرگی خالی می‌ماند؛
+ * اینجا یک حالت مرکزی با مسیر بازگشت (و تلاش دوباره، اگر داده بود) می‌دهد.
+ */
+export function NotFoundState({ message, backTo, backLabel = "بازگشت", onRetry }: {
+  message: string; backTo: string; backLabel?: string; onRetry?: () => void;
+}) {
+  return (
+    <div className="container-site py-20">
+      <div className="mx-auto max-w-md">
+        <Empty
+          as="h1"
+          title="چیزی برای نمایش نیست"
+          sub={message}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <LinkButton to={backTo} variant="soft">{backLabel}</LinkButton>
+              {onRetry && (
+                <button type="button" onClick={onRetry} className="btn-outline">
+                  تلاش دوباره
+                </button>
+              )}
+            </div>
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -312,20 +349,45 @@ export function A({ to, children, className = "", onClick, ariaLabel }: {
 }
 
 /* ── فیلد فرم ── */
+/**
+ * برچسب باید به کنترل «وصل» باشد، نه فقط کنارش.
+ *
+ * قبلاً <label> بدون htmlFor رندر می‌شد و input بدون id؛ نتیجه این بود که
+ * صفحه‌خوان به‌جای «نام و نام خانوادگی، ویرایش متن» فقط «ویرایش متن» می‌گفت
+ * و کلیک روی برچسب هم فوکوس نمی‌داد. اینجا یک id پایدار ساخته و به فرزند
+ * تزریق می‌شود؛ خطا و راهنما هم با aria-describedby به همان کنترل بسته
+ * می‌شوند تا هنگام فوکوس خوانده شوند.
+ */
 export function Field({
   label, hint, error, children, required,
 }: {
   label: string; hint?: string; error?: string; children: ReactNode; required?: boolean;
 }) {
+  const autoId = useId();
+  const errId = `${autoId}-err`;
+  const hintId = `${autoId}-hint`;
+
+  const child = isValidElement(children) ? (children as ReactElement<Record<string, unknown>>) : null;
+  // اگر کنترل خودش id دارد، همان را محترم می‌شماریم.
+  const controlId = (child?.props?.id as string | undefined) ?? autoId;
+
+  const control = child
+    ? cloneElement(child, {
+        id: controlId,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": error ? errId : hint ? hintId : undefined,
+      } as Record<string, unknown>)
+    : children;
+
   return (
     <div>
-      <label className="field-label">
+      <label htmlFor={controlId} className="field-label">
         {label}
         {required && <span className="text-err"> *</span>}
       </label>
-      {children}
-      {hint && !error && <p className="field-hint">{hint}</p>}
-      {error && <p className="field-error">{error}</p>}
+      {control}
+      {hint && !error && <p className="field-hint" id={hintId}>{hint}</p>}
+      {error && <p className="field-error" id={errId} role="alert">{error}</p>}
     </div>
   );
 }

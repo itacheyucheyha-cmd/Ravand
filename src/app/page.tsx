@@ -6,24 +6,25 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRoute } from "@/lib/router";
 import { SiteHeader, SiteFooter, BackToTop } from "@/components/site/chrome";
 import { LogoIntro } from "@/components/site/brand";
-import { HomePage } from "@/pages/home";
-import { ServicesPage, ServiceDetailPage } from "@/pages/services";
-import { ProjectsPage, ProjectDetailPage } from "@/pages/projects";
-import { ShopPage, ProductDetailPage } from "@/pages/shop";
-import { TrainingPage, CourseDetailPage } from "@/pages/training";
-import { KnowledgePage, ArticleDetailPage } from "@/pages/knowledge";
-import { TeamPage, TeamDetailPage } from "@/pages/team";
-import { RndPage } from "@/pages/rnd";
-import { AboutPage } from "@/pages/about";
-import { ContactPage } from "@/pages/contact";
-import { RequestPage, RequestSuccessPage } from "@/pages/request";
-import { TrackPage, TrackDetailPage } from "@/pages/track";
-import { AuthPage, ProfilePage } from "@/pages/auth";
-import { CartPage } from "@/pages/cart";
-import { CheckoutPage, GatewayPage, ReceiptPage } from "@/pages/checkout";
-import { PortalPage, PortalProjectPage, PortalOrdersPage } from "@/pages/portal";
-import { ConsolePage, InboxPage, ConsoleRequestsPage, ConsoleRequestDetailPage, ConsoleOrdersPage, WorkflowPage, AccessPage } from "@/pages/console";
-import { NotFoundPage } from "@/pages/notfound";
+import { SeoTitle } from "@/components/site/seo";
+import { HomePage } from "@/screens/home";
+import { ServicesPage, ServiceDetailPage } from "@/screens/services";
+import { ProjectsPage, ProjectDetailPage } from "@/screens/projects";
+import { ShopPage, ProductDetailPage } from "@/screens/shop";
+import { TrainingPage, CourseDetailPage } from "@/screens/training";
+import { KnowledgePage, ArticleDetailPage } from "@/screens/knowledge";
+import { TeamPage, TeamDetailPage } from "@/screens/team";
+import { RndPage } from "@/screens/rnd";
+import { AboutPage } from "@/screens/about";
+import { ContactPage } from "@/screens/contact";
+import { RequestPage, RequestSuccessPage } from "@/screens/request";
+import { TrackPage, TrackDetailPage } from "@/screens/track";
+import { AuthPage, ProfilePage } from "@/screens/auth";
+import { CartPage } from "@/screens/cart";
+import { CheckoutPage, GatewayPage, ReceiptPage } from "@/screens/checkout";
+import { PortalPage, PortalProjectPage, PortalOrdersPage } from "@/screens/portal";
+import { ConsolePage, InboxPage, ConsoleRequestsPage, ConsoleRequestDetailPage, ConsoleOrdersPage, WorkflowPage, AccessPage } from "@/screens/console";
+import { NotFoundPage } from "@/screens/notfound";
 
 function Router() {
   const route = useRoute();
@@ -37,7 +38,9 @@ function Router() {
     case "projects":
       return p[1] ? <ProjectDetailPage slug={p[1]} /> : <ProjectsPage />;
     case "shop":
-      return p[1] ? <ProductDetailPage slug={p[1]} /> : <ShopPage />;
+      // key={slug}: با تغییر محصول، کامپوننت از نو سوار می‌شود و
+      // تعداد/تصویر فعال بدون setState در effect ریست می‌شود.
+      return p[1] ? <ProductDetailPage key={p[1]} slug={p[1]} /> : <ShopPage />;
     case "training":
       return p[1] ? <CourseDetailPage slug={p[1]} /> : <TrainingPage />;
     case "knowledge":
@@ -104,11 +107,48 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SeoTitle />
       {mounted ? (
         <div className="flex min-h-screen flex-col">
-          <LogoIntro />
+          {/*
+            پرش به محتوا برای کاربر کیبورد.
+            مهم: نمی‌گذاریم هش عوض شود — مسیریاب این اپ روی هش کار می‌کند و
+            href="#main" بدون preventDefault کاربر را به مسیر «main» می‌برد
+            و صفحهٔ ۴۰۴ می‌دهد. پس فوکوس را دستی می‌بریم.
+          */}
+          <a
+            href="#main"
+            onClick={(e) => {
+              e.preventDefault();
+              const el = document.getElementById("main");
+              if (!el) return;
+              el.focus({ preventScroll: true });
+              el.scrollIntoView({ block: "start" });
+            }}
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[100] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-2.5 focus:text-[13px] focus:font-bold focus:text-brand-foreground focus:shadow-lg"
+          >
+            پرش به محتوا
+          </a>
+          {/*
+            افتتاحیه فقط در صفحهٔ اصلی. قبلاً روی هر مسیری پخش می‌شد — از جمله
+            رسید سفارش، کارتابل و پیگیری — و ۳٫۸ ثانیه تمام‌صفحه را می‌پوشاند
+            (overflow هم قفل می‌شد). مشتری‌ای که لینک رسید را باز می‌کرد
+            سفارشش را نمی‌دید.
+          */}
+          {route.path === "/" && <LogoIntro />}
           <SiteHeader />
-          <main className="relative flex-1" id="main">
+          {/*
+            min-h: چرا لازم است — همهٔ محتوا سمت کلاینت با react-query می‌آید.
+            اول یک اسپینر کوچک رندر می‌شد و فوترِ دیده‌شدنی (y≈۳۸۷) ناگهان
+            به y≈۹۰۲۲ پرت می‌شد؛ CLS صفحهٔ اصلی ۰٫۵۷ می‌شد (آستانهٔ «ضعیف»
+            گوگل ۰٫۲۵ است). با رزرو ارتفاع ویوو، فوتر از همان اول زیر خط دید
+            می‌ماند و جهش دیده‌شدنی حذف می‌شود. ۶۵/۱۰۲ ارتفاع واقعی هدر است.
+          */}
+          <main
+            className="relative flex-1 min-h-[calc(100dvh-60px)] md:min-h-[calc(100dvh-96px)]"
+            id="main"
+            tabIndex={-1}
+          >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={route.path}

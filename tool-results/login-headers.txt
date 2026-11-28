@@ -1,0 +1,13 @@
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: SAMEORIGIN
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/json
+set-cookie: rv_session=0e90697f306c0131bee50dba95d2a830cccdd98ff332eaff; Path=/; Expires=Wed, 09 Dec 2026 12:43:31 GMT; Max-Age=1209600; HttpOnly; SameSite=lax
+Date: Wed, 25 Nov 2026 12:43:31 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

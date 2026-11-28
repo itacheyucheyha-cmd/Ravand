@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { apiError } from "@/lib/auth";
 import { getCart, recalcCart, serializeCart } from "@/lib/cart";
+import { text, flag, type JsonBody } from "@/lib/form";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,16 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
+  const body = (await req.json().catch(() => null)) as JsonBody | null;
   if (!body) return apiError("درخواست نامعتبر است.");
-  const { freightMethod, province, city, address, postalCode, packagingProtocol, insuranceRequired } = body as Record<string, string | boolean>;
+
+  const freightMethod = text(body.freightMethod);
+  const province = text(body.province, 50);
+  const city = text(body.city, 50);
+  const address = text(body.address, 2000);
+  const postalCode = text(body.postalCode);
+  const packagingProtocol = text(body.packagingProtocol, 150);
+  const insuranceRequired = flag(body.insuranceRequired);
 
   const { cart } = await getCart(false);
   if (!cart || cart.items.length === 0) return apiError("سبد خرید خالی است.");
@@ -29,27 +37,27 @@ export async function POST(req: Request) {
   if (!freightMethod || !FREIGHT_OPTIONS[freightMethod]) return apiError("روش ارسال را انتخاب کنید.");
   const opt = FREIGHT_OPTIONS[freightMethod];
   if (freightMethod !== "pick") {
-    if (!province?.trim() || !city?.trim() || !address?.trim()) {
+    if (!province || !city || !address) {
       return apiError("استان، شهر و نشانی تحویل الزامی است.");
     }
-    if (postalCode && !/^\d{10}$/.test(postalCode.trim())) {
+    if (postalCode && !/^\d{10}$/.test(postalCode)) {
       return apiError("کد پستی باید ۱۰ رقم باشد.");
     }
   }
 
-  const insurance = Boolean(insuranceRequired);
+  const insurance = insuranceRequired;
   // بیمهٔ حمل: ۱٪ ارزش کالا
   const insuranceCost = insurance ? Math.round(cart.subtotal * 0.01) : 0;
 
   await db.order.update({
     where: { id: cart.id },
     data: {
-      shipProvince: (province ?? "").trim().slice(0, 50),
-      shipCity: (city ?? "").trim().slice(0, 50),
-      shipAddress: (address ?? "").trim().slice(0, 2000),
-      shipPostalCode: (postalCode ?? "").trim(),
+      shipProvince: province,
+      shipCity: city,
+      shipAddress: address,
+      shipPostalCode: postalCode,
       freightMethod: opt.title,
-      packagingProtocol: (packagingProtocol ?? "").trim().slice(0, 150),
+      packagingProtocol,
       insuranceRequired: insurance,
       shippingCost: opt.cost,
       insuranceCost,
