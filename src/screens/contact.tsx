@@ -112,10 +112,10 @@ export function ContactPage() {
   }
 
   const INFO: { icon: typeof MapPin; label: string; value: string; ltr?: boolean; tint: string }[] = [
-    { icon: MapPin, label: "نشانی کارگاه", value: settings["seller.address"] ?? "پارک علم و فناوری سیستان و بلوچستان، زاهدان، ایران", tint: "bg-brand-subtle text-brand" },
-    { icon: Phone, label: "تلفن", value: settings["contact.phone"] ?? "—", tint: "bg-brand-2-subtle text-brand-2" },
+    { icon: MapPin, label: "نشانی", value: settings["seller.address"] ?? "زاهدان، بلوار دانشگاه، پارک علم و فناوری سیستان و بلوچستان", tint: "bg-brand-subtle text-brand" },
+    { icon: Phone, label: "واتساپ", value: settings["contact.phone"] ?? "—", ltr: true, tint: "bg-brand-2-subtle text-brand-2" },
     { icon: Mail, label: "ایمیل", value: settings["contact.email"] ?? "—", ltr: true, tint: "bg-brand-subtle text-brand" },
-    { icon: Clock, label: "ساعت کاری", value: settings["contact.hours"] ?? "شنبه تا چهارشنبه، ۸ تا ۱۶", tint: "bg-brand-2-subtle text-brand-2" },
+    { icon: Clock, label: "ساعت کاری", value: settings["contact.hours"] ?? "شنبه تا چهارشنبه ۸ تا ۱۷ · پنجشنبه ۸ تا ۱۴", tint: "bg-brand-2-subtle text-brand-2" },
   ];
 
   return (
@@ -123,8 +123,8 @@ export function ContactPage() {
       <PageHead
         variant="contact"
         kicker="تماس"
-        title="تماس با کارگاه"
-        lead="برای استعلام قیمت، سؤال فنی یا رزرو بازدید کارگاه. پیام‌ها در ساعات کاری خوانده و پاسخ داده می‌شوند؛ اگر عجله دارید، تلفن سریع‌تر است."
+        title="تماس با ما"
+        lead="برای بررسی یک مسئلهٔ فنی، درخواست همکاری یا هماهنگی بازدید از کارگاه. پیام‌ها در ساعات کاری خوانده و پاسخ داده می‌شوند؛ اگر عجله دارید، واتساپ سریع‌تر است."
       />
 
       <Section>
@@ -211,7 +211,7 @@ export function ContactPage() {
                   )}
 
                   <Field label="موضوع" required error={errors.subject}>
-                    <Input value={form.subject} onChange={set("subject")} className="h-11 rounded-xl" placeholder="مثلاً: استعلام قیمت ماشین‌کاری آلومینیوم" />
+                    <Input value={form.subject} onChange={set("subject")} className="h-11 rounded-xl" placeholder="مثلاً: بررسی امکان‌سنجی یک تجهیز اختصاصی" />
                   </Field>
 
                   <Field label="متن پیام" required error={errors.body}>
@@ -219,7 +219,7 @@ export function ContactPage() {
                       value={form.body}
                       onChange={set("body")}
                       className="min-h-36 rounded-xl"
-                      placeholder="جزئیات قطعه، متریال، تعداد و مهلت تحویل را بنویسید؛ پاسخ دقیق‌تری می‌گیرید."
+                      placeholder="مسئله، محدودیت‌ها و خروجی مورد انتظار را بنویسید؛ پاسخ دقیق‌تری می‌گیرید."
                     />
                   </Field>
 
@@ -258,10 +258,10 @@ export function ContactPage() {
                     <Bolt size={15} className="text-brand-2" /> سریع‌تر جواب می‌گیرید
                   </h2>
                   <p className="mt-2 text-[12.5px] leading-7 text-muted-foreground">
-                    برای درخواست ساخت قطعه، از فرم درخواست استفاده کنید — فایل و نقشه ضمیمه می‌شود و
-                    پاسخ ساخت قیمت‌دار می‌گیرید.
+                    برای بررسی یک پروژه، از فرم درخواست استفاده کنید — مسئله و فایل‌های فنی را
+                    همان‌جا ثبت می‌کنید و پاسخ ساخت‌یافته می‌گیرید.
                   </p>
-                  <LinkButton to="/request" className="mt-4 w-full justify-center">فرم درخواست ساخت</LinkButton>
+                  <LinkButton to="/request" className="mt-4 w-full justify-center">فرم درخواست</LinkButton>
                 </div>
               </Reveal>
             </aside>

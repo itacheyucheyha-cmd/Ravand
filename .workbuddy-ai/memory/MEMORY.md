@@ -115,9 +115,11 @@ npm start                                       # node .next/standalone/server.j
 
 - `.zscripts/` و `Caddyfile` مخصوص پلتفرم z.ai هستند، روی ویندوز بی‌مصرف.
 - `bun` نصب نیست، ولی دیگر لازم نیست: `start` با `node` اجرا می‌شود.
+- `curl -s -o` به مسیری **بیرون از workspace** بی‌صدا چیزی نمی‌نویسد (۲۰۰ و
+  size می‌دهد ولی فایل صفر می‌ماند). برای دانلود از `Invoke-WebRequest -OutFile`
+  استفاده کن؛ برای نوشتن داخل `G:\ravand` مشکلی نیست.
 
 ### ⚠️ راه‌اندازی dev داخل WorkBuddy (مهم)
-
 WorkBuddy یک shim ایمنی روی `fs.unlink` تزریق می‌کند (`node-safe-delete-shim.cjs`).
 Turbopack در `.next/dev` مدام فایل موقت پاک می‌کند و بعد از ۵۰ حذف، shim
 `SAFE_DELETE_BULK_CONFIRM_REQUIRED` پرتاب می‌کند → کامپایل قطع و سرور هنگ/کرش.
@@ -162,3 +164,35 @@ CODEBUDDY_SAFE_DELETE_ENABLED=0 node node_modules/next/dist/bin/next dev -p 3000
   درست کار می‌کند.
 - تغییر هش در همان سند (`goto` از `#/auth` به `#/`) در puppeteer رندر را
   به‌روز نمی‌کند — برای هر روت یک تب/لود تازه بگیر.
+
+## محتوای کاتالوگ = منبع حقیقت متن سایت (۲۹ نوامبر ۲۰۲۶)
+
+- همهٔ متن‌های ظاهری از `src/content/catalog.ts` می‌آیند (۱۴ صفحهٔ `catalog.pdf`).
+  اگر متن عوض شد، همین فایل + `scripts/apply-catalog.ts` را به‌روز کن؛ صفحه‌ها خودشان
+  می‌خوانند. `home` و `about` کاملاً استاتیک از کاتالوگ می‌خوانند؛ `services` / `projects` /
+  `team` از DB می‌خوانند و DB با همان اسکریپت پر می‌شود.
+- **تصمیم محمد:** `shop` / `training` / `knowledge` (فروشگاه، دوره‌ها، مقاله‌ها) دست
+  نمی‌خورند — محتوای قبلی‌شان می‌ماند. ظاهرشان فقط از توکن‌های پالت جدید ارث می‌برد.
+- `scripts/apply-catalog.ts` حذف نمی‌کند؛ فقط `isActive/isPublished/isPublic` را برای
+  رکوردهای خارج از کاتالوگ false می‌کند. برگشت‌پذیر و idempotent.
+- `tsconfig.json` پوشهٔ `scripts` را exclude می‌کند (وگرنه `tsc` روی ایمپورت `.ts` خطای
+  TS5097 می‌دهد). اسکریپت‌ها با `node --experimental-strip-types` اجرا می‌شوند.
+- پالت پیش‌فرض: کرم/سبز تیره/طلایی (`#f4f1e6`, `#12382a`, `#b8912f`) — از کاتالوگ.
+
+## قواعد سنجش و تست UI (۲۹ نوامبر ۲۰۲۶)
+
+- **رسید پرداخت را با توکن جعلی تست نکن.** `GET /api/checkout/receipt/[code]`
+  بدون مالکیت کاربر یا `t` برابر `order.cartToken` عمداً ۴۰۴ می‌دهد و `cartToken`
+  سفارش‌های seed همه `null` است. تست درست: `tool-results/receipt-fixture-test.mjs`
+  (سفارش موقت می‌سازد، دو حالت را می‌سنجد، خودش پاک می‌کند). اسکریپت‌های ESM
+  باید `puppeteer-core` را با `createRequire(".../node/workspace/")` بگیرند —
+  `NODE_PATH` در ESM اثر ندارد.
+- **`h1Count === 1` معیار است، نه `<= 1`.** صفحات گارد ورود (پورتال/کنسول)،
+  حالت خطای رسید و ۴۰۴ همه باید h1 داشته باشند؛ `Empty` پراپ `as` دارد
+  (`as="h1"` وقتی کل صفحه را جایگزین می‌کند، `as="h2"` زیر یک `PageHead`).
+- **افتتاحیهٔ لوگو:** تایمر ۱۸۰۰ms + خروج ۰٫۶s، کلید در `localStorage`
+  (`rv-logo-intro-played`) نه `sessionStorage` — فقط اولین بازدید هر مرورگر.
+  LCP را تغییر نمی‌دهد (تصویر hero تعیین‌کننده است)؛ فقط زمان قفل تعامل را کم می‌کند.
+  بکاپ نسخهٔ قبلی: `src/components/site/brand.tsx.bak-intro`.
+- **فونت‌ها:** ۶ وزن وزیرمتن؛ برای اندازه‌گیری کش سرد هر بار مرورگر تازه لازم است،
+  وگرنه «بدون افتتاحیه» با کش مقایسه می‌شود و نتیجه بی‌معنی است.

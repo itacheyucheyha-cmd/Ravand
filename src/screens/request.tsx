@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { PageHead, Section, Field, CodeChip, LinkButton, ErrorBox } from "@/components/site/ui";
+import { PageHead, Section, Field, CodeChip, LinkButton, ErrorBox, Reveal, Stagger, StaggerItem } from "@/components/site/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api, post } from "@/lib/client";
 import { navigate } from "@/lib/router";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, FileText, Paperclip, Send } from "@/components/site/icons";
+import { COLLAB_STEPS, PAYMENT_MODELS, COLLAB_INTRO, CONFIDENTIALITY, CONTACT } from "@/content/catalog";
+import { CheckCircle, FileText, Paperclip, Send, Lock } from "@/components/site/icons";
 
 type ServicesData = { services: { slug: string; title: string }[] };
 
@@ -127,9 +128,9 @@ export function RequestPage() {
     <>
       <PageHead
         variant="request"
-        kicker="درخواست ساخت"
-        title="درخواست ساخت قطعه"
-        lead="فرم را پر کنید؛ تا پایان روز کاری بعد تماس می‌گیریم و مسیر ساخت را مشخص می‌کنیم."
+        kicker="درخواست همکاری"
+        title="مسئله‌تان را برای ما ارسال کنید"
+        lead="مسئله، نیاز یا ایده را شرح دهید؛ پس از دریافت اطلاعات اولیه، پروژه از نظر فنی بررسی و مسیر پیشنهادی همکاری مشخص می‌شود."
       />
 
       <Section>
@@ -194,13 +195,13 @@ export function RequestPage() {
             {/* ── ب) مشخصات قطعه ── */}
             <fieldset className="divide-y divide-line border-t border-line" disabled={pending}>
               <div className="space-y-5 p-5 md:p-7">
-                <FieldsetTitle n={"۲"}>مشخصات قطعه</FieldsetTitle>
+                <FieldsetTitle n={"۲"}>مشخصات فنی پروژه</FieldsetTitle>
                 <div className="grid gap-5 md:grid-cols-2">
-                  <Field label="عنوان قطعه یا نیاز" required error={errors.title}>
+                  <Field label="عنوان مسئله یا پروژه" required error={errors.title}>
                     <Input
                       value={form.title}
                       onChange={(e) => set("title")(e.target.value)}
-                      placeholder="مثلاً: فلنج شفت پمپ"
+                      placeholder="مثلاً: بازطراحی مکانیزم انتقال دستگاه بسته‌بندی"
                       className="h-11 rounded-xl"
                     />
                   </Field>
@@ -220,38 +221,38 @@ export function RequestPage() {
                   </Field>
                 </div>
 
-                <Field label="شرح مشکل یا نیاز فنی" required error={errors.problem}>
+                <Field label="شرح مسئله یا نیاز فنی" required error={errors.problem}>
                   <Textarea
                     value={form.problem}
                     onChange={(e) => set("problem")(e.target.value)}
-                    placeholder="مثلاً: ساخت ۵ عدد فلنج از آلومینیوم ۷۰۷۵ با تلرانس ±۰٫۰۵"
+                    placeholder="مسئله چیست، چه محدودیتی دارید و خروجی مورد انتظار شما چه چیزی است؟"
                     rows={4}
                     className="min-h-24 rounded-xl"
                   />
                 </Field>
 
                 <div className="grid gap-5 md:grid-cols-2">
-                  <Field label="متریال">
+                  <Field label="متریال / مواد">
                     <Input
                       value={form.material}
                       onChange={(e) => set("material")(e.target.value)}
-                      placeholder="مثلاً: آلومینیوم ۷۰۷۵"
+                      placeholder="مثلاً: آلومینیوم ۷۰۷۵ یا مشخص نیست"
                       className="h-11 rounded-xl"
                     />
                   </Field>
-                  <Field label="ابعاد قطعه">
+                  <Field label="ابعاد یا مشخصات فنی">
                     <Input
                       value={form.dimensions}
                       onChange={(e) => set("dimensions")(e.target.value)}
-                      placeholder="مثلاً: ۱۲۰×۸۰×۲۰ میلیمتر"
+                      placeholder="مثلاً: ۱۲۰×۸۰×۲۰ میلی‌متر"
                       className="h-11 rounded-xl"
                     />
                   </Field>
-                  <Field label="تلرانس">
+                  <Field label="تلرانس / دقت موردنیاز">
                     <Input
                       value={form.tolerance}
                       onChange={(e) => set("tolerance")(e.target.value)}
-                      placeholder="مثلاً: ±۰٫۰۵ میلیمتر"
+                      placeholder="مثلاً: ±۰٫۰۵ میلی‌متر"
                       className="h-11 rounded-xl"
                     />
                   </Field>
@@ -307,12 +308,12 @@ export function RequestPage() {
                   </span>
                   <div>
                     <p className="flex items-center gap-2 text-[13.5px] font-extrabold text-heading">
-                      فایل‌های فنی قطعه
+                      فایل‌های فنی پروژه
                       <Paperclip size={14} className="text-brand" />
                     </p>
                     <p className="mt-1.5 text-[13px] leading-[1.95] text-muted-foreground">
-                      فایل‌های فنی (STEP، STL، DWG یا PDF) را می‌توانید پس از تماس اولیه ارسال کنید یا به
-                      <span className="font-mono text-[12px] text-foreground" dir="ltr"> info@ravandfablab.ir </span>
+                      فایل‌های فنی (STEP، STL، DWG، PDF یا تصویر نمونه) را می‌توانید پس از تماس اولیه ارسال کنید یا به
+                      <span className="font-mono text-[12px] text-foreground" dir="ltr"> {CONTACT.email} </span>
                       ایمیل کنید.
                     </p>
                   </div>
@@ -323,7 +324,7 @@ export function RequestPage() {
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button type="submit" disabled={pending} className="btn-primary h-12 w-full px-8 text-[14.5px] sm:w-auto">
-              {pending ? "در حال ثبت…" : "ثبت درخواست ساخت"}
+              {pending ? "در حال ثبت…" : "ثبت درخواست"}
               {!pending && <Send size={16} />}
             </Button>
             <p className="flex items-center text-[12.5px] leading-6 text-muted-foreground sm:ps-2">
@@ -332,15 +333,56 @@ export function RequestPage() {
           </div>
         </form>
       </Section>
+
+      {/* ── مدل همکاری ── */}
+      <Section
+        kicker="مدل همکاری"
+        title="مسیر همکاری از درخواست تا تحویل"
+        sub={COLLAB_INTRO}
+        className="border-t border-line bg-surface-2/40"
+      >
+        <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {COLLAB_STEPS.map((s) => (
+            <StaggerItem key={s.no}>
+              <div className="card-hover h-full p-5">
+                <span className="num flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-brand-strong text-[13px] font-black text-primary-foreground shadow-sm">
+                  {s.no}
+                </span>
+                <h3 className="mt-3 text-[14px] font-extrabold text-heading">{s.title}</h3>
+                <p className="mt-1.5 text-[12px] leading-6 text-muted-foreground">{s.desc}</p>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          {PAYMENT_MODELS.map((p) => (
+            <Reveal key={p.title}>
+              <div className="card-base h-full p-6">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-brand-2" dir="ltr">{p.titleEn}</p>
+                <h3 className="mt-1 text-[15px] font-extrabold text-heading">{p.title}</h3>
+                <p className="mt-2 text-[13px] leading-[2] text-muted-foreground">{p.desc}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal className="mt-6">
+          <div className="flex items-start gap-3 rounded-2xl border border-ok/25 bg-ok-subtle px-5 py-4">
+            <Lock size={17} className="mt-0.5 shrink-0 text-ok" />
+            <p className="text-[13px] font-bold leading-7 text-ok">{CONFIDENTIALITY}</p>
+          </div>
+        </Reveal>
+      </Section>
     </>
   );
 }
 
 export function RequestSuccessPage({ code }: { code: string }) {
   const steps: [string, string, string][] = [
-    ["۱", "کارشناس تماس می‌گیرد", "تا پایان روز کاری بعد، برای تکمیل اطلاعات فنی با شما تماس می‌گیریم."],
-    ["۲", "بررسی DFM و پیشنهاد قیمت", "قابلیت ساخت قطعه بررسی و قیمت و زمان تحویل کتبی اعلام می‌شود."],
-    ["۳", "پیش‌پرداخت و شروع ساخت", "با پیش‌پرداخت، پروژهٔ ساخت در کارگاه باز می‌شود و پیشرفت را در پرتال می‌بینید."],
+    ["۱", "بررسی اولیه", "پس از دریافت اطلاعات، درخواست از نظر فنی بررسی و امکان‌سنجی می‌شود."],
+    ["۲", "تعیین محدوده و برآورد", "محدودهٔ کار، خروجی‌های قابل تحویل، زمان‌بندی و برآورد هزینه مشخص می‌شود."],
+    ["۳", "شروع اجرا", "با توافق روی محدوده و شرایط، پروژه به‌صورت مرحله‌ای اجرا می‌شود."],
   ];
   return (
     <Section>
@@ -389,9 +431,9 @@ export function RequestSuccessPage({ code }: { code: string }) {
         </motion.div>
 
         <p className="mt-4 text-center text-[12px] text-muted-foreground">
-          عجله دارید؟ با شمارهٔ
-          <span className="num"> ۰۵۴-۳۳۲۴۵۶۷۸ </span>
-          کارگاه تماس بگیرید و کد
+          عجله دارید؟ در واتساپ به شمارهٔ
+          <span className="num" dir="ltr"> {CONTACT.whatsapp} </span>
+          پیام بدهید و کد
           <CodeChip code={code} /> را بگویید.
         </p>
       </div>

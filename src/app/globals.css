@@ -97,60 +97,60 @@
   --shadow-2xl: 0 8px 16px -6px var(--shadow-ink-2), 0 40px 80px -20px var(--shadow-ink-3);
 }
 
-/* ═════════════════ پالت ۱: جنگل روند (پیش‌فرض — رنگ لوگو) ═════════════════ */
+/* ═════════════════ پالت ۱: جنگل روند (پیش‌فرض — رنگ کاتالوگ) ═════════════════ */
 :root,
 html[data-palette="forest"] {
   --radius: 12px;
 
-  /* روشن — کاغذ گرم */
-  --background: #f6f5f0;
-  --foreground: #2b3831;
+  /* روشن — کاغذ کرم کاتالوگ */
+  --background: #f4f1e6;
+  --foreground: #2a362f;
   --heading: #14231a;
-  --card: #ffffff;
-  --card-foreground: #2b3831;
-  --popover: #ffffff;
-  --popover-foreground: #2b3831;
+  --card: #fffdf7;
+  --card-foreground: #2a362f;
+  --popover: #fffdf7;
+  --popover-foreground: #2a362f;
 
-  --primary: #1d5038;
-  --primary-foreground: #f2f7f0;
-  --brand: #1d5038;
-  --brand-strong: #143a29;
-  --brand-subtle: rgba(29, 80, 56, 0.08);
-  --brand-2: #a87f56;
-  --brand-2-subtle: rgba(168, 127, 86, 0.12);
+  --primary: #12382a;
+  --primary-foreground: #f6f2e6;
+  --brand: #12382a;
+  --brand-strong: #0b2a1e;
+  --brand-subtle: rgba(18, 56, 42, 0.08);
+  --brand-2: #7f6421;
+  --brand-2-subtle: rgba(132, 104, 34, 0.13);
 
-  --secondary: #ecebe2;
-  --secondary-foreground: #2b3831;
-  --muted: #efeee6;
-  --muted-foreground: #66736a;
-  --accent: #f0e7d8;
-  --accent-foreground: #5d4527;
+  --secondary: #ece7d8;
+  --secondary-foreground: #2a362f;
+  --muted: #efeade;
+  --muted-foreground: #5b655d;
+  --accent: #f2e9d2;
+  --accent-foreground: #6b5320;
 
-  --surface-2: #f1f0e8;
-  --surface-3: #e8e6da;
-  --line: #e2e0d3;
-  --line-strong: #c9c6b4;
-  --border: #e2e0d3;
-  --input: #d6d3c2;
-  --ring: #1d5038;
+  --surface-2: #efeadd;
+  --surface-3: #e6dfcd;
+  --line: #e0d8c4;
+  --line-strong: #c6bca2;
+  --border: #e0d8c4;
+  --input: #d4cab0;
+  --ring: #12382a;
 
-  --ok: #2f7d4f; --ok-subtle: rgba(47, 125, 79, 0.1);
-  --warn: #a1731f; --warn-subtle: rgba(161, 115, 31, 0.12);
-  --err: #bb4738; --err-subtle: rgba(187, 71, 56, 0.1);
-  --info: #3e7a68; --info-subtle: rgba(62, 122, 104, 0.1);
+  --ok: #2c754a; --ok-subtle: rgba(45, 119, 75, 0.1);
+  --warn: #88611a; --warn-subtle: rgba(142, 101, 27, 0.12);
+  --err: #b24435; --err-subtle: rgba(187, 71, 56, 0.1);
+  --info: #3a7261; --info-subtle: rgba(59, 116, 99, 0.1);
   --destructive: #bb4738;
   --destructive-foreground: #fdf6f4;
 
   --sidebar: #ffffff;
   --sidebar-foreground: #2b3831;
-  --sidebar-primary: #1d5038;
+  --sidebar-primary: #12382a;
   --sidebar-primary-foreground: #f2f7f0;
   --sidebar-accent: #efeee6;
   --sidebar-accent-foreground: #14231a;
   --sidebar-border: #e2e0d3;
-  --sidebar-ring: #1d5038;
+  --sidebar-ring: #12382a;
 
-  --chart-1: #1d5038; --chart-2: #a87f56; --chart-3: #5e9c78;
+  --chart-1: #12382a; --chart-2: #b8912f; --chart-3: #5e9c78;
   --chart-4: #c9a87c; --chart-5: #7ba58c;
 
   --shadow-ink-1: rgba(20, 35, 26, 0.06);
@@ -164,36 +164,36 @@ html[data-palette="forest"] {
 
 :root.dark,
 html[data-palette="forest"].dark {
-  --background: #0c1310;
-  --foreground: #c7d5c9;
-  --heading: #edf3ec;
-  --card: #121e17;
-  --card-foreground: #c7d5c9;
-  --popover: #14211a;
-  --popover-foreground: #dfe9df;
+  --background: #0a1711;
+  --foreground: #cbd8cc;
+  --heading: #f0f4ea;
+  --card: #10231a;
+  --card-foreground: #cbd8cc;
+  --popover: #12271d;
+  --popover-foreground: #e4ece0;
 
-  --primary: #66b585;
-  --primary-foreground: #08130c;
-  --brand: #66b585;
-  --brand-strong: #84cc9f;
-  --brand-subtle: rgba(102, 181, 133, 0.11);
-  --brand-2: #c9a87c;
-  --brand-2-subtle: rgba(201, 168, 124, 0.13);
+  --primary: #d9b95f;
+  --primary-foreground: #10190f;
+  --brand: #d9b95f;
+  --brand-strong: #ead189;
+  --brand-subtle: rgba(217, 185, 95, 0.12);
+  --brand-2: #8fbf9e;
+  --brand-2-subtle: rgba(143, 191, 158, 0.14);
 
-  --secondary: #182620;
-  --secondary-foreground: #dbe6dc;
-  --muted: #16231c;
-  --muted-foreground: #8ba092;
-  --accent: #22332a;
-  --accent-foreground: #e6d9c2;
+  --secondary: #16291f;
+  --secondary-foreground: #dde7dc;
+  --muted: #14261d;
+  --muted-foreground: #93a596;
+  --accent: #22352a;
+  --accent-foreground: #ecd9a8;
 
-  --surface-2: #16231c;
-  --surface-3: #1d2d24;
-  --line: #223428;
-  --line-strong: #35493c;
-  --border: #223428;
-  --input: #2c4033;
-  --ring: #66b585;
+  --surface-2: #14261d;
+  --surface-3: #1b3125;
+  --line: #20372a;
+  --line-strong: #334c3c;
+  --border: #20372a;
+  --input: #2a4334;
+  --ring: #d9b95f;
 
   --ok: #79c795; --ok-subtle: rgba(121, 199, 149, 0.12);
   --warn: #d9b25e; --warn-subtle: rgba(217, 178, 94, 0.13);
@@ -204,22 +204,22 @@ html[data-palette="forest"].dark {
 
   --sidebar: #101b14;
   --sidebar-foreground: #c7d5c9;
-  --sidebar-primary: #66b585;
-  --sidebar-primary-foreground: #08130c;
-  --sidebar-accent: #1c2b22;
-  --sidebar-accent-foreground: #edf3ec;
-  --sidebar-border: #223428;
-  --sidebar-ring: #66b585;
+  --sidebar-primary: #d9b95f;
+  --sidebar-primary-foreground: #0a1711;
+  --sidebar-accent: #1b3125;
+  --sidebar-accent-foreground: #eef3e9;
+  --sidebar-border: #20372a;
+  --sidebar-ring: #d9b95f;
 
-  --chart-1: #66b585; --chart-2: #c9a87c; --chart-3: #3f8f63;
-  --chart-4: #a8895f; --chart-5: #4d7a60;
+  --chart-1: #d9b95f; --chart-2: #8fbf9e; --chart-3: #b8912f;
+  --chart-4: #7d9e86; --chart-5: #ead189;
 
   --shadow-ink-1: rgba(0, 0, 0, 0.3);
   --shadow-ink-2: rgba(0, 0, 0, 0.42);
   --shadow-ink-3: rgba(0, 0, 0, 0.55);
-  --hero-a: rgba(102, 181, 133, 0.08);
-  --hero-b: rgba(201, 168, 124, 0.07);
-  --glow: rgba(102, 181, 133, 0.2);
+  --hero-a: rgba(217, 185, 95, 0.08);
+  --hero-b: rgba(143, 191, 158, 0.07);
+  --glow: rgba(217, 185, 95, 0.2);
   --skeleton: #1a2820;
 }
 
@@ -238,13 +238,13 @@ html[data-palette="emerald"] {
   --brand: #0b6b4a;
   --brand-strong: #085439;
   --brand-subtle: rgba(11, 107, 74, 0.08);
-  --brand-2: #b08a1e;
-  --brand-2-subtle: rgba(176, 138, 30, 0.12);
+  --brand-2: #856817;
+  --brand-2-subtle: rgba(136, 106, 23, 0.12);
 
   --secondary: #e7f0ea;
   --secondary-foreground: #243630;
   --muted: #eaf1ec;
-  --muted-foreground: #5c7268;
+  --muted-foreground: #566b62;
   --accent: #f3ecd7;
   --accent-foreground: #5c4712;
 
@@ -257,9 +257,9 @@ html[data-palette="emerald"] {
   --ring: #0b6b4a;
 
   --ok: #25784f; --ok-subtle: rgba(37, 120, 79, 0.1);
-  --warn: #9a6d15; --warn-subtle: rgba(154, 109, 21, 0.12);
+  --warn: #8e6414; --warn-subtle: rgba(145, 102, 20, 0.12);
   --err: #b5453a; --err-subtle: rgba(181, 69, 58, 0.1);
-  --info: #2e7d6d; --info-subtle: rgba(46, 125, 109, 0.1);
+  --info: #2c7869; --info-subtle: rgba(46, 125, 109, 0.1);
   --destructive: #b5453a;
   --destructive-foreground: #fdf5f4;
 
@@ -359,13 +359,13 @@ html[data-palette="sage"] {
   --brand: #55704e;
   --brand-strong: #43593e;
   --brand-subtle: rgba(85, 112, 78, 0.09);
-  --brand-2: #b56b4b;
-  --brand-2-subtle: rgba(181, 107, 75, 0.12);
+  --brand-2: #9a5b40;
+  --brand-2-subtle: rgba(157, 93, 65, 0.12);
 
   --secondary: #e9ece1;
   --secondary-foreground: #333a32;
   --muted: #edefe5;
-  --muted-foreground: #6b7367;
+  --muted-foreground: #61685d;
   --accent: #f4e8df;
   --accent-foreground: #6b3c25;
 
@@ -377,10 +377,10 @@ html[data-palette="sage"] {
   --input: #d2d8c5;
   --ring: #55704e;
 
-  --ok: #47784a; --ok-subtle: rgba(71, 120, 74, 0.1);
-  --warn: #96701c; --warn-subtle: rgba(150, 112, 28, 0.12);
+  --ok: #467649; --ok-subtle: rgba(71, 120, 74, 0.1);
+  --warn: #886519; --warn-subtle: rgba(140, 104, 26, 0.12);
   --err: #ab4a3c; --err-subtle: rgba(171, 74, 60, 0.1);
-  --info: #5d7a72; --info-subtle: rgba(93, 122, 114, 0.1);
+  --info: #557169; --info-subtle: rgba(88, 116, 108, 0.1);
   --destructive: #ab4a3c;
   --destructive-foreground: #fbf4f2;
 
@@ -480,13 +480,13 @@ html[data-palette="olive"] {
   --brand: #5c6330;
   --brand-strong: #464c23;
   --brand-subtle: rgba(92, 99, 48, 0.09);
-  --brand-2: #b3801f;
-  --brand-2-subtle: rgba(179, 128, 31, 0.12);
+  --brand-2: #8c6419;
+  --brand-2-subtle: rgba(143, 102, 25, 0.12);
 
   --secondary: #ebecdd;
   --secondary-foreground: #38392d;
   --muted: #efefe3;
-  --muted-foreground: #737462;
+  --muted-foreground: #666757;
   --accent: #f5ecd6;
   --accent-foreground: #6b4e13;
 
@@ -498,10 +498,10 @@ html[data-palette="olive"] {
   --input: #d5d7bd;
   --ring: #5c6330;
 
-  --ok: #4e7d38; --ok-subtle: rgba(78, 125, 56, 0.1);
-  --warn: #96690f; --warn-subtle: rgba(150, 105, 15, 0.12);
+  --ok: #497634; --ok-subtle: rgba(74, 119, 53, 0.1);
+  --warn: #8e630e; --warn-subtle: rgba(143, 100, 14, 0.12);
   --err: #ad4234; --err-subtle: rgba(173, 66, 52, 0.1);
-  --info: #6b7a4a; --info-subtle: rgba(107, 122, 74, 0.1);
+  --info: #626f43; --info-subtle: rgba(102, 116, 70, 0.1);
   --destructive: #ad4234;
   --destructive-foreground: #fbf3f1;
 
@@ -601,13 +601,13 @@ html[data-palette="cypress"] {
   --brand: #17493d;
   --brand-strong: #0f352b;
   --brand-subtle: rgba(23, 73, 61, 0.08);
-  --brand-2: #9a7b4f;
-  --brand-2-subtle: rgba(154, 123, 79, 0.13);
+  --brand-2: #7f6641;
+  --brand-2-subtle: rgba(132, 106, 68, 0.13);
 
   --secondary: #e4ecea;
   --secondary-foreground: #28352f;
   --muted: #e9efed;
-  --muted-foreground: #5f7269;
+  --muted-foreground: #586a62;
   --accent: #eee7da;
   --accent-foreground: #54401f;
 
@@ -620,9 +620,9 @@ html[data-palette="cypress"] {
   --ring: #17493d;
 
   --ok: #25755a; --ok-subtle: rgba(37, 117, 90, 0.1);
-  --warn: #93701b; --warn-subtle: rgba(147, 112, 27, 0.12);
+  --warn: #866618; --warn-subtle: rgba(138, 105, 25, 0.12);
   --err: #b04a3f; --err-subtle: rgba(176, 74, 63, 0.1);
-  --info: #34778a; --info-subtle: rgba(52, 119, 138, 0.1);
+  --info: #327285; --info-subtle: rgba(52, 119, 138, 0.1);
   --destructive: #b04a3f;
   --destructive-foreground: #fbf4f3;
 
@@ -726,6 +726,15 @@ html[data-palette="cypress"].dark {
   h1, h2, h3, h4, h5, h6 {
     @apply text-heading;
     line-height: 1.45;
+  }
+  /* تیتر روی نوار برند/گرادیان: رنگ از والد ارث می‌برد، نه از --heading
+     (قاعدهٔ بالا هر h2 را تیره می‌کرد و روی گرادیان سبز ناخوانا می‌شد). */
+  .on-brand,
+  .on-brand h1,
+  .on-brand h2,
+  .on-brand h3,
+  .on-brand h4 {
+    color: var(--primary-foreground);
   }
   ::selection {
     background: var(--brand);

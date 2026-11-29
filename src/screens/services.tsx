@@ -21,7 +21,7 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
     <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
       {items.map((it, i) => (
         <span key={`${it.label}-${i}`} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true" className="text-line-strong">/</span>}
+          {i > 0 && <span aria-hidden="true" className="text-muted-foreground">/</span>}
           {it.to ? (
             <A to={it.to} className="transition-colors hover:text-foreground">{it.label}</A>
           ) : (
@@ -52,6 +52,7 @@ type ServiceCategory = { id: string; slug: string; title: string; titleEn: strin
 type Service = {
   slug: string;
   title: string;
+  titleEn: string;
   summary: string;
   tolerance: string | null;
   leadTime: string | null;
@@ -95,9 +96,9 @@ export function ServicesPage() {
     <>
       <PageHead
         variant="services"
-        kicker="خدمات کارگاه"
-        title="خدمات ساخت و مهندسی"
-        lead="هشت خدمت فعال — از طراحی CAD/CAM تا بازرسی نهایی. هر خدمت با تلرانس و زمان تحویل مشخص نوشته شده است؛ اگر مطمئن نیستید کدام مسیر برای قطعهٔ شما درست است، درخواست بدهید تا کارشناس راهنمایی کند."
+        kicker="خدمات تخصصی"
+        title="دوازده خدمت مهندسی"
+        lead="از طراحی مهندسی و شبیه‌سازی تا مهندسی معکوس، نمونه‌سازی، ساخت دیجیتال و مشاورهٔ فنی. هر خدمت به‌صورت پروژه‌ای و با محدودهٔ مشخص ارائه می‌شود؛ اگر مطمئن نیستید کدام مسیر برای مسئلهٔ شما درست است، درخواست بدهید تا کارشناس راهنمایی کند."
       />
       <Section>
         {/* h2 پنهانِ دیداری: عنوان کارت‌ها h3 است؛ بدون آن پرش h1→h3 رخ می‌دهد. */}
@@ -140,6 +141,7 @@ export function ServicesPage() {
                         <h3 className="mt-1.5 text-[15.5px] font-extrabold leading-6 text-heading">{s.title}</h3>
                         <p className="mt-2 line-clamp-2 text-[12.5px] leading-6 text-muted-foreground">{s.summary}</p>
                         <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
+                          {s.titleEn && <span className="chip" dir="ltr">{s.titleEn}</span>}
                           {s.tolerance && (
                             <span className="chip"><Ruler size={12} className="text-brand" />{s.tolerance}</span>
                           )}

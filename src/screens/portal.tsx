@@ -18,15 +18,24 @@ const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
 /* ── گارد ورود ── */
 function LoginRequired() {
   return (
-    <Section>
-      <div className="mx-auto max-w-md text-center">
-        <p className="text-[15px] font-bold text-heading">ابتدا وارد شوید.</p>
-        <p className="mt-2 text-[13px] leading-7 text-muted-foreground">
-          پرتال مشتری برای پیگیری پروژه‌ها، سفارش‌ها و پرداخت‌های شماست.
-        </p>
-        <LinkButton to="/auth" className="mt-5">ورود / ثبت‌نام</LinkButton>
-      </div>
-    </Section>
+    <>
+      <PageHead
+        kicker="حساب من"
+        title="پرتال مشتری"
+        lead="پیگیری پروژه‌ها، سفارش‌ها و پرداخت‌های شما در یک‌جا."
+        variant="portal"
+      />
+      <Section>
+        <div className="mx-auto max-w-md">
+          <Empty
+            as="h2"
+            title="برای دیدن پرتال وارد شوید"
+            sub="با حساب کاربری خود وارد شوید تا سفارش‌ها، پروژه‌ها و رسیدهای پرداختتان را ببینید."
+            action={<LinkButton to="/auth">ورود / ثبت‌نام</LinkButton>}
+          />
+        </div>
+      </Section>
+    </>
   );
 }
 
@@ -130,7 +139,7 @@ export function PortalPage() {
               <Empty
                 title="هنوز پروژه‌ای ثبت نشده"
                 sub="از فرم درخواست ساخت شروع کنید؛ پس از تأیید و پیش‌پرداخت، پروژهٔ شما اینجا دیده می‌شود."
-                action={<LinkButton to="/request">درخواست ساخت قطعه</LinkButton>}
+                action={<LinkButton to="/request">درخواست همکاری</LinkButton>}
               />
             ) : (
               <div className="grid gap-4 md:grid-cols-2">

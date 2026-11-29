@@ -107,7 +107,7 @@ export function CartPage() {
           <div className="mx-auto max-w-xl">
             <Empty
               title="سبد خرید خالی است"
-              sub="از فروشگاه متریال و ابزار، محصولات را به سبد اضافه کنید."
+              sub="از فروشگاه، محصولات را به سبد اضافه کنید."
               action={<LinkButton to="/shop">رفتن به فروشگاه</LinkButton>}
             />
           </div>

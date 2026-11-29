@@ -28,7 +28,7 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
     <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
       {items.map((it, i) => (
         <span key={`${it.label}-${i}`} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true" className="text-line-strong">/</span>}
+          {i > 0 && <span aria-hidden="true" className="text-muted-foreground">/</span>}
           {it.to ? (
             <A to={it.to} className="transition-colors hover:text-foreground">{it.label}</A>
           ) : (

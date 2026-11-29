@@ -206,7 +206,7 @@ export function EventBody({ ev, stages = REQUEST_STAGES }: { ev: TrackEvent; sta
       {ev.kind === "STAGE" && (ev.fromStage || ev.toStage) && (
         <p className="text-[12.5px] text-muted-foreground">
           {stages[ev.fromStage] ?? "—"}
-          <span className="mx-2 text-line-strong" aria-hidden="true">→</span>
+          <span className="mx-2 text-muted-foreground" aria-hidden="true">→</span>
           {stages[ev.toStage] ?? "—"}
         </p>
       )}
@@ -558,7 +558,7 @@ export function TrackDetailPage({ code }: { code: string }) {
               )}
 
               <div className="rounded-2xl border border-dashed border-line-strong px-5 py-4 text-[12.5px] leading-6 text-muted-foreground">
-                سؤالی دربارهٔ این سفارش دارید؟ با کارگاه تماس بگیرید و کد
+                سؤالی دربارهٔ این سفارش دارید؟ با ما تماس بگیرید و کد
                 <CodeChip code={o.code} /> را بگویید.
               </div>
             </aside>
@@ -724,7 +724,7 @@ export function TrackDetailPage({ code }: { code: string }) {
             )}
 
             <div className="rounded-2xl border border-dashed border-line-strong px-5 py-4 text-[12.5px] leading-6 text-muted-foreground">
-              سؤالی دربارهٔ این درخواست دارید؟ با کارگاه تماس بگیرید و کد
+              سؤالی دربارهٔ این درخواست دارید؟ با ما تماس بگیرید و کد
               <CodeChip code={r.code} /> را بگویید.
             </div>
           </aside>

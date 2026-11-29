@@ -20,14 +20,15 @@ export function NotFoundPage() {
           <Cog size={30} />
         </motion.span>
 
-        <motion.h1
+        <motion.div
+          aria-hidden="true"
           initial={{ opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
           className="num relative mt-4 bg-gradient-to-l from-brand to-brand-2 bg-clip-text text-[104px] font-black leading-[1.2] text-transparent md:text-[140px]"
         >
           ۴۰۴
-        </motion.h1>
+        </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -35,9 +36,9 @@ export function NotFoundPage() {
           transition={{ duration: 0.55, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
           className="relative"
         >
-          <h2 className="text-[20px] font-extrabold text-heading md:text-[24px]">
+          <h1 className="text-[20px] font-extrabold text-heading md:text-[24px]">
             صفحه‌ای که دنبالش بودید اینجا نیست.
-          </h2>
+          </h1>
           <p className="mt-3 text-[14px] leading-[2] text-muted-foreground">
             نشانی اشتباه است یا صفحه جابه‌جا شده. از ناوبری بالا مسیر را ادامه دهید.
           </p>
@@ -53,7 +54,7 @@ export function NotFoundPage() {
             بازگشت به خانه <ArrowLeft size={16} />
           </LinkButton>
           <LinkButton to="/services" variant="outline" className="!min-h-12 px-7 text-[14px]">
-            خدمات کارگاه
+            خدمات تخصصی
           </LinkButton>
         </motion.div>
       </div>

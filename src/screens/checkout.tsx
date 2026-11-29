@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { PageHead, Section, Field, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, A } from "@/components/site/ui";
+import { PageHead, Section, Field, CodeChip, Money, StatusChip, SpecTable, Empty, LinkButton, Loading, ErrorBox, NotFoundState, A } from "@/components/site/ui";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -635,7 +635,7 @@ export function GatewayPage() {
             <div className="flex items-start justify-between gap-4 border-b border-[#d8d5cc] pb-4">
               <div>
                 <p className="text-[12px] text-[#6b6b66]">پذیرنده</p>
-                <p className="mt-1 text-[13.5px] font-bold">فبلب روند — کارگاه ساخت دیجیتال</p>
+                <p className="mt-1 text-[13.5px] font-bold">فبلب روند — طراحی مهندسی و ساخت دیجیتال</p>
               </div>
               <div className="text-end">
                 <p className="text-[12px] text-[#6b6b66]">کد پیگیری</p>
@@ -720,14 +720,12 @@ export function ReceiptPage({ code }: { code: string }) {
   if (isLoading) return <Loading />;
   if (isError || !data) {
     return (
-      <Section>
-        <div className="mx-auto max-w-2xl">
-          <ErrorBox message={error instanceof Error ? error.message : "دریافت رسید ناموفق بود."} retry={() => refetch()} />
-          <div className="mt-6 text-center">
-            <LinkButton to="/shop" variant="outline">بازگشت به فروشگاه</LinkButton>
-          </div>
-        </div>
-      </Section>
+      <NotFoundState
+        message={error instanceof Error ? error.message : "دریافت رسید ناموفق بود."}
+        backTo="/shop"
+        backLabel="بازگشت به فروشگاه"
+        onRetry={() => refetch()}
+      />
     );
   }
 
@@ -751,7 +749,7 @@ export function ReceiptPage({ code }: { code: string }) {
             >
               <XCircle size={30} />
             </motion.span>
-            <p className="mt-4 text-[18px] font-extrabold text-heading">پرداخت انجام نشد</p>
+            <h1 className="mt-4 text-[18px] font-extrabold text-heading">پرداخت انجام نشد</h1>
             <div className="mt-4">
               <ErrorBox message={`پرداخت ناموفق بود: ${payment?.failReason || "لغو یا خطای درگاه"}`} />
             </div>

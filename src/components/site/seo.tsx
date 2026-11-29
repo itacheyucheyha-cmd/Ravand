@@ -24,21 +24,21 @@ import { useEffect } from "react";
 import { useRoute } from "@/lib/router";
 
 const SITE = "فبلب روند";
-const BASE_TITLE = "فبلب روند | کارگاه ساخت دیجیتال و ماشین‌کاری CNC";
+const BASE_TITLE = "فبلب روند | طراحی مهندسی، نمونه‌سازی و ساخت دیجیتال";
 
 /** عنوان بخش، برای وقتی h1 هنوز نرسیده یا طولانی/بی‌ربط است. */
 const SECTION: Record<string, string> = {
-  shop: "فروشگاه متریال، ابزار و قطعه",
-  services: "خدمات ساخت و مهندسی",
+  shop: "فروشگاه",
+  services: "خدمات تخصصی مهندسی",
   projects: "نمونه‌کارها",
   training: "دوره‌ها و کارگاه‌های آموزشی",
   knowledge: "دانش‌نامهٔ فنی",
   team: "تیم ما",
   rnd: "تحقیق و توسعه",
-  about: "دربارهٔ کارگاه",
-  contact: "تماس با کارگاه",
-  request: "درخواست ساخت قطعه",
-  track: "پیگیری سفارش",
+  about: "دربارهٔ ما",
+  contact: "تماس با ما",
+  request: "درخواست همکاری",
+  track: "پیگیری درخواست",
   auth: "ورود به حساب",
   profile: "پروفایل من",
   cart: "سبد خرید",

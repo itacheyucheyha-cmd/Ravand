@@ -7,9 +7,18 @@ import {
   Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
 import { TEAM_GROUPS } from "@/lib/labels";
+import { TEAM_INTRO, KNOWLEDGE_TRANSFER } from "@/content/catalog";
 import { ArrowLeft, GraduationCap, Award } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
+
+/** مهارت‌ها و مدارک در کاتالوگ با «|» و در دیتابیس قدیمی با خط جدید جدا شده‌اند. */
+function splitList(value: string): string[] {
+  return value
+    .split(/[|\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : "خطایی رخ داد. دوباره تلاش کنید.";
@@ -21,7 +30,7 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
     <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
       {items.map((it, i) => (
         <span key={`${it.label}-${i}`} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true" className="text-line-strong">/</span>}
+          {i > 0 && <span aria-hidden="true" className="text-muted-foreground">/</span>}
           {it.to ? (
             <A to={it.to} className="transition-colors hover:text-foreground">{it.label}</A>
           ) : (
@@ -41,6 +50,7 @@ type Member = {
   degree: string;
   specialty: string;
   skills: string;
+  photo: string;
   publicationsCount: number;
   patentsCount: number;
   isAvailableForMeeting: boolean;
@@ -68,10 +78,17 @@ export function TeamPage() {
       <PageHead
         variant="team"
         kicker="تیم"
-        title="دستاندرکاران کارگاه"
-        lead="از هیئت علمی تا تکنسین‌های دستگاه — همان افرادی که روی پروژهٔ شما کار می‌کنند، اینجا معرفی شده‌اند. برای جلسهٔ فنی، از صفحهٔ هر نفر رزرو کنید."
+        title="تیمی متناسب با مسئله"
+        lead={TEAM_INTRO.desc}
       />
       <Section>
+        <Reveal className="mb-10">
+          <div className="flex flex-wrap gap-2">
+            {TEAM_INTRO.disciplines.map((d) => (
+              <span key={d} className="chip">{d}</span>
+            ))}
+          </div>
+        </Reveal>
         {isLoading && <Loading />}
         {isError && <ErrorBox message={errMsg(error)} retry={() => refetch()} />}
         {data && data.members.length === 0 && <Empty title="عضوی معرفی نشده است" />}
@@ -91,12 +108,18 @@ export function TeamPage() {
                   </Reveal>
                   <Stagger className="grid gap-5 md:grid-cols-2">
                     {members.map((m) => {
-                      const skills = m.skills.split("\n").map((s) => s.trim()).filter(Boolean);
+                      const skills = splitList(m.skills);
                       return (
                         <StaggerItem key={m.slug}>
                           <article className="card-hover flex h-full flex-col p-5">
                             <div className="flex items-start gap-4">
-                              <Monogram name={m.fullName} size={56} />
+                              {m.photo ? (
+                                <span className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-2">
+                                  <img src={m.photo} alt={m.fullName} className="h-full w-full object-cover" loading="lazy" />
+                                </span>
+                              ) : (
+                                <Monogram name={m.fullName} size={56} />
+                              )}
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <h3 className="text-[15.5px] font-extrabold leading-7 text-heading">{m.fullName}</h3>
@@ -115,15 +138,16 @@ export function TeamPage() {
                               {skills.length > 3 && <span className="chip">و <span className="num">{fa(skills.length - 3)}</span> مهارت دیگر</span>}
                             </div>
                             <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 text-[12px] text-muted-foreground">
-                              <p>
-                                {m.publicationsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.publicationsCount)}</span> مقاله</>}
-                                {m.publicationsCount > 0 && m.patentsCount > 0 && " · "}
-                                {m.patentsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.patentsCount)}</span> پتنت</>}
-                                {m.publicationsCount === 0 && m.patentsCount === 0 && "—"}
-                              </p>
+                              {(m.publicationsCount > 0 || m.patentsCount > 0) && (
+                                <p className="line-clamp-1">
+                                  {m.publicationsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.publicationsCount)}</span> مقاله</>}
+                                  {m.publicationsCount > 0 && m.patentsCount > 0 && " · "}
+                                  {m.patentsCount > 0 && <><span className="num font-bold text-foreground">{fa(m.patentsCount)}</span> پتنت</>}
+                                </p>
+                              )}
                               <A
                                 to={`/team/${m.slug}`}
-                                className="group/link flex items-center gap-1.5 font-bold text-brand transition-colors hover:text-brand-strong"
+                                className="group/link ms-auto flex items-center gap-1.5 font-bold text-brand transition-colors hover:text-brand-strong"
                               >
                                 جزئیات
                                 <ArrowLeft size={14} className="transition-transform duration-300 group-hover/link:-translate-x-0.5" />
@@ -139,6 +163,29 @@ export function TeamPage() {
             })}
           </div>
         )}
+      </Section>
+
+      {/* ── آموزش و منتورینگ ── */}
+      <Section
+        kicker="دانش‌آموزی"
+        title={KNOWLEDGE_TRANSFER.title}
+        sub={KNOWLEDGE_TRANSFER.desc}
+        className="border-t border-line bg-surface-2/40"
+      >
+        <Stagger className="grid gap-5 md:grid-cols-3">
+          {KNOWLEDGE_TRANSFER.cards.map((c) => (
+            <StaggerItem key={c.title}>
+              <div className="card-hover h-full p-6">
+                <h3 className="text-[15px] font-extrabold text-heading">{c.title}</h3>
+                <p className="mt-2 text-[12.5px] leading-7 text-muted-foreground">{c.desc}</p>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+        <Reveal className="mt-8 flex flex-wrap gap-3">
+          <LinkButton to="/training">دوره‌های آموزشی <ArrowLeft size={15} /></LinkButton>
+          <LinkButton to="/contact" variant="outline">هماهنگی جلسهٔ فنی</LinkButton>
+        </Reveal>
       </Section>
     </>
   );
@@ -164,8 +211,8 @@ export function TeamDetailPage({ slug }: { slug: string }) {
   }
 
   const m = data.member;
-  const skills = m.skills.split("\n").map((s) => s.trim()).filter(Boolean);
-  const certifications = m.certifications.split("\n").map((s) => s.trim()).filter(Boolean);
+  const skills = splitList(m.skills);
+  const certifications = splitList(m.certifications);
   const firstName = m.fullName.replace(/^(دکتر|مهندس|سرکار)\s+/, "").split(" ")[0];
 
   return (
@@ -175,7 +222,13 @@ export function TeamDetailPage({ slug }: { slug: string }) {
       {/* سربرگ */}
       <Reveal>
         <div className="mt-8 flex flex-wrap items-start gap-5">
-          <Monogram name={m.fullName} size={72} />
+          {m.photo ? (
+            <span className="h-20 w-20 shrink-0 overflow-hidden rounded-3xl border border-line bg-surface-2 shadow-sm">
+              <img src={m.photo} alt={m.fullName} className="h-full w-full object-cover" />
+            </span>
+          ) : (
+            <Monogram name={m.fullName} size={72} />
+          )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-black leading-[1.4] text-heading">{m.fullName}</h1>

@@ -36,27 +36,37 @@ type StaffMember = { id: string; fullName: string; role: string };
 
 function NoAccess() {
   return (
-    <Section>
-      <div className="mx-auto max-w-lg">
-        <Empty
-          title="دسترسی به این بخش برای نقش شما تعریف نشده است."
-          sub="این نما برای پرسنل کارگاه است. اگر نقش شما باید دسترسی داشته باشد، با مدیر سیستم تماس بگیرید."
-          action={<LinkButton to="/" variant="outline">صفحهٔ اصلی</LinkButton>}
-        />
-      </div>
-    </Section>
+    <>
+      <PageHead variant="access" kicker="کنسول مدیریت" title="دسترسی محدود" lead="این نما برای پرسنل کارگاه است." />
+      <Section>
+        <div className="mx-auto max-w-lg">
+          <Empty
+            as="h2"
+            title="دسترسی به این بخش برای نقش شما تعریف نشده است."
+            sub="این نما برای پرسنل کارگاه است. اگر نقش شما باید دسترسی داشته باشد، با مدیر سیستم تماس بگیرید."
+            action={<LinkButton to="/" variant="outline">صفحهٔ اصلی</LinkButton>}
+          />
+        </div>
+      </Section>
+    </>
   );
 }
 
 function LoginRequired() {
   return (
-    <Section>
-      <div className="mx-auto max-w-md text-center">
-        <p className="text-[15px] font-bold text-heading">ابتدا وارد شوید.</p>
-        <p className="mt-2 text-[13px] leading-7 text-muted-foreground">کنسول مدیریت برای پرسنل کارگاه است.</p>
-        <LinkButton to="/auth" className="mt-5">ورود / ثبت‌نام</LinkButton>
-      </div>
-    </Section>
+    <>
+      <PageHead variant="console" kicker="کنسول مدیریت" title="ورود به کنسول" lead="کنسول مدیریت برای پرسنل کارگاه است." />
+      <Section>
+        <div className="mx-auto max-w-md">
+          <Empty
+            as="h2"
+            title="ابتدا وارد شوید"
+            sub="با حساب پرسنلی خود وارد شوید تا کارتابل، درخواست‌ها و گردش کار را ببینید."
+            action={<LinkButton to="/auth">ورود / ثبت‌نام</LinkButton>}
+          />
+        </div>
+      </Section>
+    </>
   );
 }
 

@@ -10,7 +10,7 @@ export async function GET() {
     select: {
       slug: true, fullName: true, position: true, group: true, degree: true,
       specialty: true, skills: true, isAvailableForMeeting: true,
-      publicationsCount: true, patentsCount: true,
+      publicationsCount: true, patentsCount: true, photo: true,
     },
   });
   return NextResponse.json({ members });

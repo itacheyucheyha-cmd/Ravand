@@ -19,22 +19,22 @@ export function RavandMarkVector({ className = "", animate = true }: { className
   const ring = {
     initial: animate ? { pathLength: 0, opacity: 0 } : false,
     animate: { pathLength: 1, opacity: 1 },
-    transition: { pathLength: { duration: 1, ease: "easeInOut" as const }, opacity: { duration: 0.2 } },
+    transition: { pathLength: { duration: 0.75, ease: "easeInOut" as const }, opacity: { duration: 0.18 } },
   };
   const stem = {
     initial: animate ? { pathLength: 0 } : false,
     animate: { pathLength: 1 },
-    transition: { pathLength: { duration: 0.45, delay: 0.5, ease: "easeOut" as const } },
+    transition: { pathLength: { duration: 0.34, delay: 0.38, ease: "easeOut" as const } },
   };
   const leaf = {
     initial: animate ? { pathLength: 0, opacity: 0 } : false,
     animate: { pathLength: 1, opacity: 1 },
-    transition: { pathLength: { duration: 0.55, delay: 0.72, ease: "easeInOut" as const }, opacity: { duration: 0.2, delay: 0.72 } },
+    transition: { pathLength: { duration: 0.42, delay: 0.54, ease: "easeInOut" as const }, opacity: { duration: 0.18, delay: 0.54 } },
   };
   const dot = {
     initial: animate ? { scale: 0, opacity: 0 } : false,
     animate: { scale: 1, opacity: 1 },
-    transition: { type: "spring" as const, stiffness: 380, damping: 14, delay: 1.02 },
+    transition: { type: "spring" as const, stiffness: 380, damping: 14, delay: 0.78 },
   };
   return (
     <svg viewBox="0 0 120 120" fill="none" className={className} aria-hidden="true">
@@ -104,7 +104,7 @@ export function BrandMark({ compact = false, size = "md" }: { compact?: boolean;
       {!compact && (
         <span className="flex flex-col leading-none">
           <span className={`${title} font-extrabold tracking-tight text-heading`}>فبلب روند</span>
-          <span className="mt-1.5 text-[10.5px] font-medium text-muted-foreground">کارگاه ساخت دیجیتال</span>
+          <span className="mt-1.5 text-[10.5px] font-medium text-muted-foreground">طراحی مهندسی و ساخت دیجیتال</span>
         </span>
       )}
     </A>
@@ -119,13 +119,22 @@ export function LogoIntro() {
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // یک‌بار در هر نشست + احترام به کاهش حرکت
-    if (sessionStorage.getItem(INTRO_KEY)) return;
+    // یک‌بار برای همیشه در همین مرورگر + احترام به کاهش حرکت.
+    // قبلاً sessionStorage بود: هر تب تازه افتتاحیه را دوباره پخش می‌کرد و
+    // ~۳٫۵ ثانیه کل صفحه را قفل می‌کرد؛ برای مشتری برگشتی آزاردهنده بود.
+    const store = (() => {
+      try {
+        return window.localStorage;
+      } catch {
+        return null; // حالت private/مسدود — افتتاحیه نمایش داده می‌شود
+      }
+    })();
+    if (store?.getItem(INTRO_KEY)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      sessionStorage.setItem(INTRO_KEY, "1");
+      store?.setItem(INTRO_KEY, "1");
       return;
     }
-    sessionStorage.setItem(INTRO_KEY, "1");
+    store?.setItem(INTRO_KEY, "1");
     const raf = requestAnimationFrame(() => setPhase("play"));
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -133,11 +142,14 @@ export function LogoIntro() {
   useEffect(() => {
     if (phase !== "play") return;
     document.body.style.overflow = "hidden";
-    // افتتاحیه کل صفحه را می‌پوشاند و ۳ ثانیه محتوا را قفل می‌کند؛
+    // افتتاحیه کل صفحه را می‌پوشاند و محتوا را قفل می‌کند؛
     // فوکوس باید داخلش باشد وگرنه کاربر کیبورد راهی برای رد کردن ندارد
     // (قبلاً فقط onClick روی div بود — ماوس‌محور).
+    // مدت ۱٫۸ ثانیه: قبلاً ۳٫۰۵ ثانیه بود و با ۰٫۷۲ ثانیه خروج، ~۳٫۸ ثانیه
+    // صفحه را قفل می‌کرد (LCP اولین بازدید ۲٫۲۹s در برابر ۱٫۱۸s بدون افتتاحیه).
+    // همان نوبت‌های انیمیشن حفظ شده، فقط فشرده‌تر.
     overlayRef.current?.focus({ preventScroll: true });
-    const t = setTimeout(() => setPhase("done"), 3050);
+    const t = setTimeout(() => setPhase("done"), 1800);
     return () => {
       document.body.style.overflow = "";
       clearTimeout(t);
@@ -165,7 +177,7 @@ export function LogoIntro() {
           onKeyDown={onKeyDown}
           initial={{ y: 0 }}
           exit={{ y: "-100%" }}
-          transition={{ duration: 0.72, ease: [0.76, 0, 0.24, 1] }}
+          transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
           onClick={skip}
           className="noise fixed inset-0 z-[90] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-background outline-none"
         >
@@ -181,7 +193,7 @@ export function LogoIntro() {
             <motion.span
               initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1.9, opacity: [0, 0.5, 0] }}
-              transition={{ duration: 1.1, delay: 1.05, ease: "easeOut" }}
+              transition={{ duration: 0.95, delay: 0.95, ease: "easeOut" }}
               className="absolute start-[27%] top-[27%] h-10 w-10 rounded-full border-2 border-brand-2"
               aria-hidden="true"
             />
@@ -191,7 +203,7 @@ export function LogoIntro() {
               aria-hidden="true"
               initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, delay: 1.12, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.42, delay: 0.62, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0 m-auto h-16 w-16 object-contain dark:hidden md:h-[72px] md:w-[72px]"
             />
             <motion.img
@@ -199,7 +211,7 @@ export function LogoIntro() {
               aria-hidden="true"
               initial={{ opacity: 0, scale: 0.7 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, delay: 1.12, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.42, delay: 0.62, ease: [0.22, 1, 0.36, 1] }}
               className="absolute inset-0 m-auto hidden h-16 w-16 object-contain dark:block md:h-[72px] md:w-[72px]"
             />
           </div>
@@ -209,7 +221,7 @@ export function LogoIntro() {
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 1.35, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.5, delay: 0.92, ease: [0.22, 1, 0.36, 1] }}
             className="mt-8 text-[30px] font-black text-heading md:text-[36px]"
           >
             فبلب روند
@@ -217,17 +229,17 @@ export function LogoIntro() {
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 1.58, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.45, delay: 1.08, ease: [0.22, 1, 0.36, 1] }}
             className="mt-2 text-[14px] font-medium text-muted-foreground"
           >
-            کارگاه ساخت دیجیتال
+            طراحی مهندسی و ساخت دیجیتال
           </motion.p>
 
           {/* خط گرادیان برند */}
           <motion.span
             initial={{ width: 0, opacity: 0 }}
             animate={{ width: 170, opacity: 1 }}
-            transition={{ duration: 0.85, delay: 1.25, ease: "easeInOut" }}
+            transition={{ duration: 0.7, delay: 0.9, ease: "easeInOut" }}
             className="mt-6 h-[3px] rounded-full"
             style={{ background: "linear-gradient(to left, var(--brand), var(--brand-2))" }}
             aria-hidden="true"
@@ -237,7 +249,7 @@ export function LogoIntro() {
           <motion.p
             initial={{ opacity: 0, letterSpacing: "0.1em" }}
             animate={{ opacity: 1, letterSpacing: "0.32em" }}
-            transition={{ duration: 1, delay: 1.85, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: 1.22, ease: "easeOut" }}
             className="mt-7 font-mono text-[10px] uppercase text-muted-foreground/70"
             dir="ltr"
           >
@@ -248,7 +260,7 @@ export function LogoIntro() {
           <motion.span
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 2.4, duration: 0.5 }}
+            transition={{ delay: 1.4, duration: 0.45 }}
             className="absolute bottom-8 text-[11px] text-muted-foreground/60"
           >
             برای رد کردن کلیک کنید

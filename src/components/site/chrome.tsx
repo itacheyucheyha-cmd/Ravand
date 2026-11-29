@@ -35,7 +35,7 @@ const NAV = [
 const MENU_EXTRA = [
   { to: "/team", label: "تیم ما", icon: Users },
   { to: "/rnd", label: "تحقیق و توسعه", icon: FlaskConical },
-  { to: "/track", label: "پیگیری سفارش", icon: Truck },
+  { to: "/track", label: "پیگیری درخواست", icon: Truck },
 ];
 
 const DEFAULT_SETTINGS: Record<string, string> = {
@@ -226,7 +226,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           {/* دسترسی سریع */}
           <div className="relative flex items-center gap-2.5 border-b border-line px-4 py-4">
             <ThemeToggle />
-            <A to="/track" onClick={onClose} ariaLabel="پیگیری سفارش" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md">
+            <A to="/track" onClick={onClose} ariaLabel="پیگیری درخواست" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md">
               <PackageSearch size={19} />
             </A>
             <A to="/cart" onClick={onClose} ariaLabel={`سبد خرید (${cartCount})`} className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-brand hover:shadow-md">
@@ -308,7 +308,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               </A>
             )}
             <p className="pt-1 text-center text-[11px] text-muted-foreground">
-              فبلب روند — کارگاه ساخت دیجیتال
+              فبلب روند — طراحی مهندسی و ساخت دیجیتال
             </p>
           </motion.div>
         </motion.div>
@@ -353,7 +353,7 @@ export function SiteHeader() {
             </div>
             <div className="flex items-center gap-5">
               <A to="/track" className="flex items-center gap-1.5 opacity-90 transition-opacity hover:opacity-100">
-                <PackageSearch size={13} /> پیگیری سفارش
+                <PackageSearch size={13} /> پیگیری درخواست
               </A>
               <span className="h-3 w-px bg-current opacity-25" aria-hidden="true" />
               {user ? (
@@ -433,7 +433,7 @@ export function SiteHeader() {
               </Button>
 
               <Button asChild size="sm" className="btn-primary hidden h-10 rounded-xl px-5 text-[13px] sm:inline-flex">
-                <A to="/request">درخواست ساخت قطعه</A>
+                <A to="/request">درخواست همکاری</A>
               </Button>
 
               {/* حساب کاربری */}
@@ -582,13 +582,13 @@ export function SiteFooter() {
           <div className="md:pe-6">
             <BrandMark />
             <p className="mt-4 max-w-xs text-[12.5px] leading-[2] text-muted-foreground">
-              کارگاه ساخت دیجیتال در پارک علم و فناوری سیستان و بلوچستان. ماشین‌کاری CNC،
-              چاپ سه‌بعدی صنعتی و مترولوژی برای صنایع و تیم‌های محصول.
+              مرکز طراحی مهندسی، نمونه‌سازی و ساخت دیجیتال در پارک علم و فناوری سیستان و بلوچستان.
+              از فهم مسئله تا محصول قابل ساخت.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="chip border-ok/25 bg-ok-subtle text-ok"><Sparkles size={12} /> ISO 9001</span>
-              <span className="chip border-ok/25 bg-ok-subtle text-ok"><Sparkles size={12} /> ISO 13485</span>
-              <span className="chip border-brand/25 bg-brand-subtle text-brand"><Leaf size={12} /> ساخت پایدار</span>
+              <span className="chip border-brand/25 bg-brand-subtle text-brand"><Sparkles size={12} /> طراحی مهندسی</span>
+              <span className="chip border-brand/25 bg-brand-subtle text-brand"><Sparkles size={12} /> مهندسی معکوس</span>
+              <span className="chip border-ok/25 bg-ok-subtle text-ok"><Leaf size={12} /> ساخت دیجیتال</span>
             </div>
           </div>
 
@@ -597,21 +597,21 @@ export function SiteFooter() {
               <span className="inline-block h-5 w-1.5 rounded-full bg-gradient-to-b from-brand to-brand-2" aria-hidden="true" /> دسترسی سریع
             </p>
             <ul className="space-y-2.5 text-[13px] text-muted-foreground">
-              <li><A to="/services" className="link-underline transition-colors hover:text-brand">خدمات کارگاه</A></li>
-              <li><A to="/shop" className="link-underline transition-colors hover:text-brand">فروشگاه متریال و ابزار</A></li>
+              <li><A to="/services" className="link-underline transition-colors hover:text-brand">خدمات تخصصی</A></li>
+              <li><A to="/shop" className="link-underline transition-colors hover:text-brand">فروشگاه</A></li>
               <li><A to="/projects" className="link-underline transition-colors hover:text-brand">نمونه‌کارها</A></li>
               <li><A to="/training" className="link-underline transition-colors hover:text-brand">دوره‌های آموزشی</A></li>
               <li><A to="/knowledge" className="link-underline transition-colors hover:text-brand">دانش‌نامه</A></li>
             </ul>
           </nav>
 
-          <nav aria-label="کارگاه">
+          <nav aria-label="همکاری">
             <p className="mb-4 flex items-center gap-2.5 text-[13.5px] font-extrabold text-heading">
               <span className="inline-block h-5 w-1.5 rounded-full bg-gradient-to-b from-brand to-brand-2" aria-hidden="true" /> کارگاه
             </p>
             <ul className="space-y-2.5 text-[13px] text-muted-foreground">
-              <li><A to="/request" className="link-underline transition-colors hover:text-brand">درخواست ساخت قطعه</A></li>
-              <li><A to="/track" className="link-underline transition-colors hover:text-brand">پیگیری سفارش</A></li>
+              <li><A to="/request" className="link-underline transition-colors hover:text-brand">درخواست همکاری</A></li>
+              <li><A to="/track" className="link-underline transition-colors hover:text-brand">پیگیری درخواست</A></li>
               <li><A to="/team" className="link-underline transition-colors hover:text-brand">تیم ما</A></li>
               <li><A to="/rnd" className="link-underline transition-colors hover:text-brand">تحقیق و توسعه</A></li>
               <li><A to="/contact" className="link-underline transition-colors hover:text-brand">تماس و رزرو بازدید</A></li>
@@ -641,7 +641,7 @@ export function SiteFooter() {
               </li>
             </ul>
 
-            <p className="mt-5 text-[13px] font-extrabold text-foreground">خبرنامهٔ فنی کارگاه</p>
+            <p className="mt-5 text-[13px] font-extrabold text-foreground">خبرنامهٔ فنی</p>
             <p className="mt-1 text-[11.5px] leading-5 text-muted-foreground">هر ماه یک نکتهٔ ساخت؛ بدون تبلیغ.</p>
             <NewsletterForm />
           </div>

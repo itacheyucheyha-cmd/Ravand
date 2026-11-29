@@ -6,7 +6,7 @@ import {
   Section, PageHead, Figure, RichText, A, LinkButton, Loading, ErrorBox, Empty, NotFoundState,
   Reveal, Stagger, StaggerItem,
 } from "@/components/site/ui";
-import { formatDate } from "@/lib/format";
+import { PORTFOLIO_SCOPE } from "@/content/catalog";
 import { Ruler, ArrowLeft, Sparkles } from "@/components/site/icons";
 
 const fa = (n: number) => new Intl.NumberFormat("fa-IR").format(n);
@@ -21,7 +21,7 @@ function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
     <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
       {items.map((it, i) => (
         <span key={`${it.label}-${i}`} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true" className="text-line-strong">/</span>}
+          {i > 0 && <span aria-hidden="true" className="text-muted-foreground">/</span>}
           {it.to ? (
             <A to={it.to} className="transition-colors hover:text-foreground">{it.label}</A>
           ) : (
@@ -44,6 +44,7 @@ type CaseItem = {
   cover: string;
   isFeatured: boolean;
   publishedAt: string;
+  customerDisplayName: string | null;
   service: { title: string; slug: string } | null;
 };
 
@@ -68,8 +69,8 @@ export function ProjectsPage() {
       <PageHead
         variant="projects"
         kicker="نمونه‌کارها"
-        title="کارهای تحویل‌شده"
-        lead="پروژه‌های مشتری برای ما محرمانه‌اند؛ فقط مواردی که اجازهٔ انتشار دارند اینجا می‌آیند. برای هر پروژه متریال، تلرانس و زمان اجرا را هم نوشته‌ایم تا کیفیت کار قابل قضاوت باشد."
+        title="پروژه‌های اجراشده"
+        lead={`${PORTFOLIO_SCOPE} برای هر پروژه، کارفرما و محدودهٔ کار ذکر شده تا بتوانید دربارهٔ کیفیت و مسیر اجرا قضاوت کنید.`}
       />
       <Section>
         {/* h2 پنهانِ دیداری: عنوان کارت‌ها h3 است؛ بدون آن پرش h1→h3 رخ می‌دهد. */}
@@ -92,8 +93,8 @@ export function ProjectsPage() {
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex flex-wrap gap-2">
-                      <span className="chip">{c.industry}</span>
-                      <span className="chip">{c.material}</span>
+                      {c.industry && <span className="chip">{c.industry}</span>}
+                      {c.material && <span className="chip">{c.material}</span>}
                       {c.tolerance && (
                         <span className="chip"><Ruler size={12} className="text-brand" />{c.tolerance}</span>
                       )}
@@ -101,11 +102,8 @@ export function ProjectsPage() {
                     <h3 className="mt-3 text-[17px] font-extrabold leading-7 text-heading">{c.title}</h3>
                     <p className="mt-2 line-clamp-3 text-[13px] leading-7 text-muted-foreground">{c.summary}</p>
                     <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-4 text-[12px] text-muted-foreground">
-                      <span>
-                        زمان اجرا: <span className="num font-black text-brand">{fa(c.leadTime)} روز</span>
-                      </span>
-                      {c.service && <span>مسیر: {c.service.title}</span>}
-                      <span className="ms-auto">{formatDate(c.publishedAt)}</span>
+                      <span>کارفرما: <span className="font-bold text-foreground">{c.customerDisplayName ?? "—"}</span></span>
+                      {c.service && <span className="ms-auto">مسیر: {c.service.title}</span>}
                     </div>
                   </div>
                 </A>
@@ -156,12 +154,14 @@ export function ProjectDetailPage({ slug }: { slug: string }) {
 
       <PageHead variant="case" kicker="نمونه‌کارها" title={item.title} lead={item.summary}>
         <div className="mt-5 flex flex-wrap gap-2">
-          <span className="chip">{item.industry}</span>
-          <span className="chip">{item.material}</span>
+          {item.industry && <span className="chip">{item.industry}</span>}
+          {item.material && <span className="chip">{item.material}</span>}
           {item.tolerance && (
             <span className="chip"><Ruler size={12} className="text-brand" />{item.tolerance}</span>
           )}
-          <span className="chip">زمان اجرا: <span className="num font-bold text-foreground">{fa(item.leadTime)} روز</span></span>
+          {item.leadTime > 0 && (
+            <span className="chip">زمان اجرا: <span className="num font-bold text-foreground">{fa(item.leadTime)} روز</span></span>
+          )}
           {item.customerDisplayName && <span className="chip">کارفرما: {item.customerDisplayName}</span>}
           {item.service && (
             <A to={`/services/${item.service.slug}`} className="chip border-brand/40 bg-brand-subtle text-brand transition-colors hover:border-brand">
@@ -243,7 +243,7 @@ export function ProjectDetailPage({ slug }: { slug: string }) {
 
         {/* فراخوان */}
         <Reveal className="mt-12">
-          <div className="relative overflow-hidden rounded-3xl p-8 text-primary-foreground shadow-xl md:p-12" style={{ background: "linear-gradient(130deg, var(--brand) 0%, var(--brand-strong) 55%, var(--brand-2) 145%)" }}>
+          <div className="on-brand relative overflow-hidden rounded-3xl p-8 text-primary-foreground shadow-xl md:p-12" style={{ background: "linear-gradient(130deg, var(--brand) 0%, var(--brand-strong) 55%, var(--brand-2) 145%)" }}>
             <div className="grid-bg absolute inset-0 opacity-20" aria-hidden="true" />
             <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
               <div>
